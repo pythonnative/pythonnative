@@ -389,9 +389,11 @@ def _build_request(
     params: Optional[Mapping[str, Any]],
     files: Optional[Mapping[str, UploadFile]] = None,
 ) -> urllib.request.Request:
-    if params:
-        sep = "&" if "?" in url else "?"
-        url = url + sep + urllib.parse.urlencode(params, doseq=True)
+    added = urllib.parse.urlencode(params, doseq=True) if params else ""
+    if added:
+        parts = urllib.parse.urlsplit(url)
+        query = f"{parts.query}&{added}" if parts.query else added
+        url = urllib.parse.urlunsplit(parts._replace(query=query))
 
     header_dict: Dict[str, str] = dict(headers or {})
     payload: Optional[bytes] = None
