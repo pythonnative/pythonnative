@@ -8,7 +8,8 @@ import socket
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from typing import Generator
+from typing import Any, Generator, Mapping, Optional
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -233,6 +234,57 @@ def test_mapping_body_defaults_to_application_json() -> None:
     assert content_types == ["application/json"]
     assert isinstance(request.data, bytes)
     assert json.loads(request.data.decode("utf-8")) == {"name": "Ada"}
+
+
+@pytest.mark.parametrize(
+    ("url", "selector", "fragment"),
+    [
+        pytest.param("https://example.test/items", "/items?q=hello+world", "", id="plain"),
+        pytest.param("https://example.test/items?existing=1", "/items?existing=1&q=hello+world", "", id="query"),
+        pytest.param("https://example.test/items#details", "/items?q=hello+world", "details", id="fragment"),
+        pytest.param(
+            "https://example.test/items?existing=1#details",
+            "/items?existing=1&q=hello+world",
+            "details",
+            id="query-and-fragment",
+        ),
+        pytest.param(
+            "https://example.test/#/route?tab=1", "/?q=hello+world", "/route?tab=1", id="question-in-fragment"
+        ),
+    ],
+)
+def test_params_are_added_before_the_fragment(url: str, selector: str, fragment: str) -> None:
+    request = _build_request(url=url, method="GET", headers=None, body=None, params={"q": "hello world"})
+    assert request.selector == selector
+    assert urlsplit(request.full_url).fragment == fragment
+
+
+def test_params_keep_the_existing_query_verbatim() -> None:
+    existing = "tag=a&tag=b&name=J%C3%BCrgen%20K&blank="
+    request = _build_request(
+        url=f"https://example.test/items?{existing}#details", method="GET", headers=None, body=None, params={"q": 1}
+    )
+    assert request.selector == f"/items?{existing}&q=1"
+    assert urlsplit(request.full_url).fragment == "details"
+
+
+def test_list_params_become_repeated_parameters() -> None:
+    request = _build_request(
+        url="https://example.test/items?tag=a#details",
+        method="GET",
+        headers=None,
+        body=None,
+        params={"tag": ["b", "c"], "limit": 5},
+    )
+    assert request.selector == "/items?tag=a&tag=b&tag=c&limit=5"
+    assert urlsplit(request.full_url).fragment == "details"
+
+
+@pytest.mark.parametrize("params", [None, {}, {"tag": []}], ids=["absent", "empty", "empty-list"])
+@pytest.mark.parametrize("url", ["https://example.test/items", "https://example.test/items?existing=1#details"])
+def test_empty_params_leave_the_url_unchanged(url: str, params: Optional[Mapping[str, Any]]) -> None:
+    request = _build_request(url=url, method="GET", headers=None, body=None, params=params)
+    assert request.full_url == url
 
 
 # ======================================================================
