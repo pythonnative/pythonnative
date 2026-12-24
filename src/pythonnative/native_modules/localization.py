@@ -87,7 +87,7 @@ def _fetch_locales() -> List[Locale]:
 
 
 class Localization:
-    """Locale and time-zone interface (synchronous).
+    """The user's languages, region, and time zone.
 
     Raises:
         NativeModuleError: If the native module fails.

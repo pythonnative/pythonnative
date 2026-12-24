@@ -35,7 +35,7 @@ _NOT_MOUNTED = "Navigation container is not mounted"
 
 
 class NavigationRef:
-    """Handle to the root navigator, usable outside components.
+    """Navigate from outside the component tree.
 
     Create one at module level and bind it with
     ``NavigationContainer(ref=...)``, so push-notification handlers,

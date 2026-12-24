@@ -10,7 +10,7 @@ instead of performing one. The reconciler invokes the function body
 later, with hook state installed.
 
 The decorator preserves the function's signature for type checkers via
-:class:`typing.ParamSpec`, so ``Greeting(nme="x")`` is a static error
+``typing.ParamSpec``, so ``Greeting(nme="x")`` is a static error
 and editors autocomplete props from the function definition.
 
 Children
@@ -182,7 +182,7 @@ class _CallPlan:
 
 
 class Component(Generic[P]):
-    """A render-function wrapped by [`@component`][pythonnative.component.component].
+    """What [`@component`][pythonnative.component.component] returns: a function whose calls describe UI.
 
     Calling a ``Component`` does not run the function; it returns an
     [`Element`][pythonnative.Element] describing the call so the

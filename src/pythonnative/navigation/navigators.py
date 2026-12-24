@@ -92,7 +92,7 @@ _TRANSPARENT = "#00000000"
 
 
 class Navigator:
-    """A navigator definition: its screens, initial screen, and shared options.
+    """The base of the three navigator types.
 
     Create one with [`StackNavigator`][pythonnative.StackNavigator],
     [`TabNavigator`][pythonnative.TabNavigator], or

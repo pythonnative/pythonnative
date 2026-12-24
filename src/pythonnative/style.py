@@ -124,11 +124,13 @@ class DynamicColor(TypedDict):
 
 
 Color = Union[str, DynamicColor]
-"""Color value: ``"#RRGGBB"``, ``"#AARRGGBB"``, any string a platform
-handler recognizes (e.g., ``"red"``), or a
-[`DynamicColor`][pythonnative.DynamicColor] ``{"light": ..., "dark": ...}``
-pair. Strings are stored verbatim and parsed by the handler at apply-time,
-so palettes from third-party libraries pass through unchanged."""
+"""A color: a name, a hex string, an ``0xAARRGGBB`` integer, or a [`DynamicColor`][pythonnative.DynamicColor].
+
+``"#RRGGBB"``, ``"#AARRGGBB"``, any string a platform handler recognizes
+(e.g., ``"red"``), or a [`DynamicColor`][pythonnative.DynamicColor]
+``{"light": ..., "dark": ...}`` pair. Strings are stored verbatim and parsed
+by the handler at apply-time, so palettes from third-party libraries pass
+through unchanged."""
 
 Dimension = Union[int, float, str]
 """A length value. Numbers are points/dp; strings ending in ``"%"`` are
@@ -441,7 +443,7 @@ PointerEvents = Literal["auto", "none", "box_none", "box_only"]
 
 
 class Style(TypedDict, total=False):
-    """Statically-typed style dictionary.
+    """Every style property, as a typed dictionary.
 
     Lists every style property recognized by the built-in components
     plus their layout engine, with enum-shaped values constrained via
@@ -611,7 +613,7 @@ class AnimatedStyle:
 
 
 StyleProp = Union[Style, AnimatedStyle, Sequence[Union[Style, AnimatedStyle, None]], None]
-"""Public type for the ``style`` parameter on every component factory.
+"""What a component's ``style`` accepts.
 
 Accepts a [`Style`][pythonnative.Style] TypedDict, an
 [`AnimatedStyle`][pythonnative.AnimatedStyle], a sequence of them with
@@ -628,7 +630,7 @@ MOTION_STYLE_KEY = "_pn_motion_style"
 
 
 def style(**properties: Unpack[Style]) -> Style:
-    """Construct a [`Style`][pythonnative.Style] from keyword arguments.
+    """Build a [`Style`][pythonnative.Style] from keyword arguments.
 
     Equivalent to ``Style(...)`` but reads more naturally inside
     expressions, and typed with ``Unpack[Style]`` so a type checker

@@ -1,4 +1,4 @@
-"""System color-scheme (light / dark mode) tracking.
+"""Light and dark mode: read the current one, or override the system's.
 
 The platform screen host publishes the operating system's current
 appearance here (Android: ``Configuration.uiMode``; iOS:

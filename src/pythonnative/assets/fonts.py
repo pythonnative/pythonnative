@@ -9,7 +9,7 @@ carries the family and PostScript names and the ``OS/2`` table carries
 the weight class and the italic flag.
 
 This module reads exactly those tables (plus ``head`` as a fallback for
-the style bits) with :mod:`struct`; it never parses glyph data. It
+the style bits) with ``struct``; it never parses glyph data. It
 handles ``.ttf``, ``.otf`` (CFF outlines), and the first face of a
 ``.ttc`` collection.
 """

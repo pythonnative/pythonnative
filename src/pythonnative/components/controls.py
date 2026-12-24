@@ -28,7 +28,7 @@ def Switch(
     key: Optional[str] = None,
     **props: Unpack[CommonProps],
 ) -> Element:
-    """Display a toggle switch.
+    """An on and off toggle.
 
     Args:
         value: Current on/off state.
@@ -74,7 +74,7 @@ def Slider(
     key: Optional[str] = None,
     **props: Unpack[CommonProps],
 ) -> Element:
-    """Continuous-value slider between ``min_value`` and ``max_value``.
+    """A handle to drag between ``min_value`` and ``max_value``.
 
     Args:
         value: Current slider value.
@@ -125,7 +125,7 @@ def ProgressBar(
     style: StyleProp = None,
     key: Optional[str] = None,
 ) -> Element:
-    """Show determinate progress as a value between ``0.0`` and ``1.0``.
+    """A bar that fills from 0 to 1 as work completes.
 
     For a spinner instead of a bar, use
     [`ActivityIndicator`][pythonnative.ActivityIndicator]; for an
@@ -163,7 +163,7 @@ def ActivityIndicator(
     style: StyleProp = None,
     key: Optional[str] = None,
 ) -> Element:
-    """Show an indeterminate loading spinner.
+    """The platform's loading spinner.
 
     Args:
         animating: When ``False``, the spinner is hidden.
@@ -197,7 +197,7 @@ def Checkbox(
     key: Optional[str] = None,
     **props: Unpack[CommonProps],
 ) -> Element:
-    """A boolean checkbox with an optional inline label.
+    """A box to check, with an optional label.
 
     Backed by ``android.widget.CheckBox`` on Android and a checkmark
     ``UIButton`` on iOS. Tapping the control (or its label) toggles the
@@ -242,7 +242,7 @@ def SegmentedControl(
     key: Optional[str] = None,
     **props: Unpack[CommonProps],
 ) -> Element:
-    """A horizontal multi-choice control (one selected segment at a time).
+    """A row of choices, one selected at a time.
 
     Backed by ``UISegmentedControl`` on iOS and a styled toggle row on
     Android. Selecting a segment fires ``on_change(index)``.
@@ -287,7 +287,7 @@ def DatePicker(
     key: Optional[str] = None,
     **props: Unpack[CommonProps],
 ) -> Element:
-    """A native date / time picker.
+    """The platform's date and time picker.
 
     Backed by ``UIDatePicker`` on iOS and a trigger button that opens
     the platform ``DatePickerDialog`` / ``TimePickerDialog`` on
@@ -339,7 +339,7 @@ def Picker(
     key: Optional[str] = None,
     **props: Unpack[CommonProps],
 ) -> Element:
-    """A real native dropdown / select widget.
+    """A menu for choosing one value from a list.
 
     Renders a tappable trigger labelled with the selected item; the
     iOS handler attaches a ``UIMenu`` (system dropdown) and the Android
@@ -386,7 +386,7 @@ def RefreshControl(
     on_refresh: Optional[Callable[[], Any]] = None,
     tint_color: Optional[Color] = None,
 ) -> Element:
-    """Pull-to-refresh control for [`ScrollView`][pythonnative.ScrollView] and the list components.
+    """Pull to refresh, for a [`ScrollView`][pythonnative.ScrollView] or a list.
 
     Pass the result as the ``refresh_control=`` prop of a
     [`ScrollView`][pythonnative.ScrollView],
@@ -446,7 +446,7 @@ def StatusBar(
     animated: bool = False,
     key: Optional[str] = None,
 ) -> Element:
-    """Configure the device's status bar appearance.
+    """Set the status bar's appearance.
 
     StatusBar is a side-effect element: it doesn't render any visible
     content but applies its props to the host platform's status bar.

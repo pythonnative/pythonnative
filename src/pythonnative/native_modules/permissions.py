@@ -73,7 +73,7 @@ def _validate(permission: str) -> str:
 
 
 class Permissions:
-    """Runtime permission interface.
+    """Check and request system permissions.
 
     The plugin that uses a permission provides it, so a name works only when
     that plugin is in the build: ``camera`` needs ``camera`` in

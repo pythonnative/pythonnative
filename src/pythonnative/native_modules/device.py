@@ -82,7 +82,7 @@ def _number(info: Dict[str, Any], key: str, default: float) -> float:
 
 
 class Device:
-    """Device information interface (synchronous).
+    """The device's model, system version, and app details.
 
     Raises:
         NativeModuleError: If the native module fails.

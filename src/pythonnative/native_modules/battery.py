@@ -22,7 +22,7 @@ _listeners: List[Callable[[Dict[str, object]], None]] = []
 
 
 class Battery:
-    """Battery interface (synchronous getters + change listener).
+    """The battery's level and charging state.
 
     Raises:
         NativeModuleError: If the native module fails.

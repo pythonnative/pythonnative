@@ -219,7 +219,7 @@ def run_urgently(fn: Callable[[], None]) -> None:
 
 
 def start_transition(fn: Callable[[], None]) -> None:
-    """Mark the state updates ``fn`` makes as a transition.
+    """Mark the state updates ``fn`` makes as low priority.
 
     Use it where no [`use_transition`][pythonnative.use_transition] is
     at hand, such as a helper that receives a component's state setter.

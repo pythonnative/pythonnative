@@ -25,7 +25,7 @@ from .registry import native_module
 
 
 class Share:
-    """System share-sheet interface."""
+    """Open the system share sheet."""
 
     @staticmethod
     async def share(

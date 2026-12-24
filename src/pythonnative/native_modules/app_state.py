@@ -37,7 +37,7 @@ _listeners: List[Callable[[AppStateStatus], None]] = []
 
 
 class AppState:
-    """App lifecycle state interface."""
+    """Whether the app is active or in the background."""
 
     @staticmethod
     def current_state() -> AppStateStatus:
@@ -83,7 +83,7 @@ on_event("AppState", "change", lambda payload: dispatch_app_state(str(payload)))
 
 
 def use_app_state() -> AppStateStatus:
-    """Subscribe a component to [`AppState`][pythonnative.AppState].
+    """Whether the app is active or in the background. Re-renders when it changes.
 
     Returns:
         The current lifecycle phase; the component re-renders whenever

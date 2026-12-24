@@ -44,7 +44,7 @@ def Text(
     key: Optional[str] = None,
     **props: Unpack[CommonProps],
 ) -> Element:
-    """Display a string of text, optionally with styled nested spans.
+    """Text, optionally with styled spans inside it.
 
     Style properties: ``font_size``, ``color``, ``bold``,
     ``font_weight``, ``font_family``, ``italic``, ``text_align``,
@@ -139,7 +139,7 @@ def Button(
     key: Optional[str] = None,
     **props: Unpack[CommonProps],
 ) -> Element:
-    """Display a tappable button.
+    """A button with a text label.
 
     Style properties: ``color``, ``background_color``, ``font_size``,
     ``border_radius``, ``border_width``, ``border_color``, ``shadow_*``,
@@ -216,7 +216,7 @@ def TextInput(
     key: Optional[str] = None,
     **props: Unpack[CommonProps],
 ) -> Element:
-    """Display a text-entry field (single-line by default, or ``multiline``).
+    """An editable text field, with one line or many.
 
     Style properties: ``font_size``, ``color``, ``background_color``,
     ``border_*``, plus the common layout props.

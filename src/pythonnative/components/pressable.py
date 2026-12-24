@@ -118,7 +118,7 @@ def Pressable(
     key: Optional[str] = None,
     **props: Unpack[ViewProps],
 ) -> Element:
-    """Wrap children with tap / long-press / gesture handlers.
+    """Make any content respond to taps, long presses, and gestures.
 
     Useful for making non-button elements (text, images, custom views)
     respond to user taps. The wrapper view fades to ``pressed_opacity``

@@ -1,4 +1,4 @@
-"""Public extension surface for PythonNative.
+"""Declare native components and modules of your own.
 
 The ``pythonnative.sdk`` package collects the *stable* extension
 contract that third-party packages rely on: the

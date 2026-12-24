@@ -121,7 +121,7 @@ def Icon(
     key: Optional[str] = None,
     **props: Unpack[CommonProps],
 ) -> Element:
-    """Render a bundled vector icon.
+    """A bundled Lucide icon, drawn as vectors.
 
     Icons are stroke based: ``color`` sets the stroke, and ``fill`` (off
     by default) fills the enclosed areas, which is how a "solid" variant

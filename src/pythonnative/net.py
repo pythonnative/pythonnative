@@ -1,8 +1,8 @@
 """Async HTTP client (``pn.fetch``).
 
 A small, dependency-free coroutine wrapper around
-:mod:`urllib.request`. Operates on bytes internally and exposes a
-:class:`Response` with `text()`, `json()`, and `bytes` accessors.
+``urllib.request``. Operates on bytes internally and exposes a
+``Response`` with `text()`, `json()`, and `bytes` accessors.
 
 It covers what a mobile app reaches for: JSON APIs, multipart uploads
 (``files=``) with progress, and streamed downloads (``stream=True``). For

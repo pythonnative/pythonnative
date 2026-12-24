@@ -679,7 +679,7 @@ def FlatList(
     ref: Optional[Ref] = None,
     key: Optional[str] = None,
 ) -> Element:
-    """Virtualized scrollable list that renders items from ``data`` lazily.
+    """A scrolling list that mounts only the rows near the screen.
 
     A bounded window of keyed row components supplies content to the
     renderer. UIKit collection views and Android recycler views own native
@@ -942,7 +942,7 @@ def SectionList(
     ref: Optional[Ref] = None,
     key: Optional[str] = None,
 ) -> Element:
-    """Virtualized list with section headers interleaved between row groups.
+    """A virtualized list split into sections with headers.
 
     Flattens ``sections`` into a single virtualized sequence where each
     entry is either a header or an item, then reuses the same windowing

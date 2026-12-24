@@ -1,4 +1,4 @@
-"""Native-backed gesture system with composition and arbitration.
+"""Taps, drags, pinches, and other gestures, recognized natively.
 
 Attach gestures to any view-like element via the ``gestures=`` prop:
 

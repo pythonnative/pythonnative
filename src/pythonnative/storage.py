@@ -50,7 +50,7 @@ def _storage() -> NativeModule:
 
 
 class AsyncStorage:
-    """Async key/value persistence layered on platform-native stores.
+    """Key and value storage that survives restarts.
 
     Every method is a coroutine that returns when the underlying
     native operation completes. Strings round-trip directly via
@@ -117,7 +117,7 @@ class AsyncStorage:
 
 
 def use_persisted_state(key: str, initial: T) -> Tuple[T, "StateSetter[T]"]:
-    """Persisted [`use_state`][pythonnative.use_state] variant.
+    """[`use_state`][pythonnative.use_state] that survives restarts.
 
     Backed by [`AsyncStorage`][pythonnative.storage.AsyncStorage]:
     behaves like ``use_state`` but loads the prior value (if any) on

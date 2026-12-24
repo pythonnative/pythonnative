@@ -87,7 +87,7 @@ def BottomSheet(
     style: StyleProp = None,
     ref: Optional[Ref[Any]] = None,
 ) -> Node:
-    """A sheet that rises from the bottom of the window and snaps to detents.
+    """A sheet that rises from the bottom of the window and settles at the heights you choose.
 
     The sheet presents in a [`Portal`][pythonnative.Portal] above the screen.
     Dragging it follows the finger; on release it settles on the detent the

@@ -130,7 +130,7 @@ def _effect_depth(state: HookState) -> int:
 class Preempted(BaseException):
     """Raised inside a transition pass when urgent input is waiting; the pass rolls back.
 
-    Derives from :class:`BaseException` so neither error boundaries nor
+    Derives from ``BaseException`` so neither error boundaries nor
     application code catch it.
     """
 

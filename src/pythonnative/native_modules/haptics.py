@@ -25,7 +25,7 @@ def _call(method: str, **args: Any) -> None:
 
 
 class Haptics:
-    """Semantic haptic feedback (synchronous).
+    """Short vibrations that confirm an action.
 
     Raises:
         NativeModuleError: If the native module fails.

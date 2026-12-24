@@ -51,7 +51,7 @@ _listeners: List[Callable[[KeyboardEvent], None]] = []
 
 
 class Keyboard:
-    """Keyboard interface (synchronous).
+    """Observe or dismiss the on-screen keyboard.
 
     Raises:
         NativeModuleError: If the native module fails.

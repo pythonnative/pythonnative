@@ -1,9 +1,9 @@
 """Application execution on a standard asyncio event loop.
 
-Mobile hosts start one application thread with :func:`start`. All Python
+Mobile hosts start one application thread with ``start``. All Python
 rendering, callbacks, and tasks run there. Native hosts own their UI threads
 and marshal view operations themselves. Headless programs can instead drive
-an ordinary local loop with :func:`run_blocking` and :func:`drain`.
+an ordinary local loop with ``run_blocking`` and ``drain``.
 """
 
 from __future__ import annotations

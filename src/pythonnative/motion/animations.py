@@ -231,6 +231,7 @@ class _EasingNamespace:
 
 
 Easing = _EasingNamespace()
+"""Curves for timed animations, such as ``Easing.ease_out``."""
 
 
 def _easing_wire(easing: Union[EasingSpec, str, None]) -> Any:
@@ -450,7 +451,7 @@ def with_spring(
     reduce_motion: ReduceMotion = "system",
     on_finish: Optional[Callable[[bool], None]] = None,
 ) -> T:
-    """Spring to ``to``.
+    """Spring to ``to``, with physics instead of a duration.
 
     ``velocity`` is in units per second (a gesture's ``velocity_x`` carries
     over directly). Give ``duration`` (milliseconds) with ``damping_ratio``

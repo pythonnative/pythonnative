@@ -1,6 +1,6 @@
 """Shared private helpers behind the built-in element factories.
 
-Every factory in this package routes through :func:`_make_element`, so
+Every factory in this package routes through ``_make_element``, so
 style resolution, ``ref`` attachment, ``None``-default dropping, typed
 ``on_layout`` delivery, and forced overrides live in exactly one place.
 The rich-text span flattening used by ``Text`` and the accessibility

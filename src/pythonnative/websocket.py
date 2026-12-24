@@ -63,7 +63,7 @@ class WebSocketClosed(WebSocketError):
 
 
 class WebSocket:
-    """One client connection.
+    """A WebSocket connection.
 
     Args:
         url: A ``ws://`` or ``wss://`` URL.

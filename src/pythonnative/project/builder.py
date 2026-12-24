@@ -20,7 +20,7 @@ All shell-outs go through a small
 so the orchestration logic can be unit tested with a recording fake
 instead of a real device toolchain. The default
 [`SubprocessRunner`][pythonnative.project.builder.SubprocessRunner] simply
-delegates to :mod:`subprocess`.
+delegates to ``subprocess``.
 
 Device interaction that genuinely needs a device (booting simulators,
 installing, launching, streaming logs, hot reload) lives in the CLI; the
@@ -119,7 +119,7 @@ class CommandRunner:
 
 
 class SubprocessRunner(CommandRunner):
-    """A [`CommandRunner`][pythonnative.project.builder.CommandRunner] backed by :mod:`subprocess`."""
+    """A [`CommandRunner`][pythonnative.project.builder.CommandRunner] backed by ``subprocess``."""
 
     def run(
         self,
@@ -129,7 +129,7 @@ class SubprocessRunner(CommandRunner):
         env: Optional[dict] = None,
         capture: bool = False,
     ) -> CommandResult:
-        """Execute ``args`` with :func:`subprocess.run`."""
+        """Execute ``args`` with ``subprocess.run``."""
         completed = subprocess.run(
             list(args),
             cwd=str(cwd) if cwd else None,
@@ -226,7 +226,7 @@ def stage_template(template_name: str, destination: Path) -> Path:
 
     Resolution order mirrors the historical CLI: a local source checkout
     first (so dev edits take effect immediately), then installed package
-    data via :mod:`importlib.resources`.
+    data via ``importlib.resources``.
 
     Args:
         template_name: ``"android_template"`` or ``"ios_template"``.
@@ -307,7 +307,7 @@ class Builder:
         config: The validated app configuration.
         runner: Command runner (defaults to
             [`SubprocessRunner`][pythonnative.project.builder.SubprocessRunner]).
-        log: Progress logger (defaults to :func:`print`).
+        log: Progress logger (defaults to ``print``).
         build_root: Override for the ``build/`` directory.
         dev_lib_root: Override for the ``pythonnative`` package directory
             to bundle (defaults to the running package).

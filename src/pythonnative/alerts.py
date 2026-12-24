@@ -71,7 +71,7 @@ async def _present(
 
 
 class Alert:
-    """Imperative alert / action-sheet helper.
+    """Show a system alert or action sheet, and wait for the answer.
 
     All methods are static. Use [`show`][pythonnative.alerts.Alert.show]
     for a fire-and-forget single-button notice,

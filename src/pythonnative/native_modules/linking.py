@@ -43,7 +43,7 @@ def _call_bool(method: str, **args: Any) -> bool:
 
 
 class Linking:
-    """System URL / deep-link interface (synchronous).
+    """Open URLs, and receive the ones that open the app.
 
     Raises:
         NativeModuleError: If the native module fails.

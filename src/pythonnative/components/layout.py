@@ -30,7 +30,7 @@ def View(
     key: Optional[str] = None,
     **props: Unpack[ViewProps],
 ) -> Element:
-    """Universal flex container (like React Native's ``View``).
+    """A flexbox container, in either direction.
 
     Defaults to ``flex_direction: "column"`` (override via ``style``).
 
@@ -86,7 +86,7 @@ def Column(
     key: Optional[str] = None,
     **props: Unpack[ViewProps],
 ) -> Element:
-    """Arrange children vertically.
+    """A container that stacks its children vertically.
 
     Convenience wrapper around [`View`][pythonnative.View] with
     ``flex_direction`` locked to ``"column"``. Use ``View`` directly if
@@ -124,7 +124,7 @@ def Row(
     key: Optional[str] = None,
     **props: Unpack[ViewProps],
 ) -> Element:
-    """Arrange children horizontally.
+    """A container that places its children side by side.
 
     Convenience wrapper around [`View`][pythonnative.View] with
     ``flex_direction`` locked to ``"row"``. Use ``View`` directly if you
@@ -161,7 +161,7 @@ def Spacer(
     flex: Optional[float] = None,
     key: Optional[str] = None,
 ) -> Element:
-    """Insert empty space inside a flex container.
+    """Empty space between siblings, fixed or growing.
 
     Pass ``size`` for a fixed gap, or ``flex`` to expand and absorb
     remaining space.
@@ -231,7 +231,7 @@ def ScrollView(
     ref: Optional[Ref] = None,
     key: Optional[str] = None,
 ) -> Element:
-    """Wrap children in a scrollable container.
+    """A container that scrolls vertically or horizontally.
 
     ``ScrollView`` typically takes a single child (a ``Column`` or
     ``Row`` aggregating the scrollable content). It accepts ``*children``
@@ -398,7 +398,7 @@ def SafeAreaView(
     style: StyleProp = None,
     key: Optional[str] = None,
 ) -> Element:
-    """Container that respects safe-area insets (notch, status bar, home indicator).
+    """A container that pads its children away from the notch, status bar, and home indicator.
 
     Applies the platform-reported insets as extra padding on the
     selected edges and re-renders automatically when the insets change
@@ -485,7 +485,7 @@ def KeyboardAvoidingView(
     style: StyleProp = None,
     key: Optional[str] = None,
 ) -> Element:
-    """Wrap content that should shift up when the keyboard is shown.
+    """A container that makes room for the on-screen keyboard.
 
     Subscribes to the platform-reported keyboard height (via
     [`use_keyboard_height`][pythonnative.use_keyboard_height]

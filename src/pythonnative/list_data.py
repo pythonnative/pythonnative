@@ -23,7 +23,7 @@ class Section(Generic[T]):
 
 @dataclass(frozen=True)
 class ViewableItem(Generic[T]):
-    """An item currently visible in the native viewport."""
+    """An item that's on screen right now."""
 
     key: str
     index: int

@@ -59,7 +59,7 @@ class ScrollOffset:
 
 
 class ViewHandle:
-    """The imperative handle for a mounted built-in element.
+    """Measure, focus, or send commands to a mounted view.
 
     Attributes:
         tag: The reconciler-assigned view tag.
@@ -106,7 +106,7 @@ class ViewHandle:
 
 
 class TextInputHandle(ViewHandle):
-    """Handle for [`TextInput`][pythonnative.TextInput]."""
+    """Focus, blur, clear, or read a [`TextInput`][pythonnative.TextInput]."""
 
     __slots__ = ()
 
@@ -137,7 +137,7 @@ class TextInputHandle(ViewHandle):
 
 
 class ScrollViewHandle(ViewHandle):
-    """Handle for [`ScrollView`][pythonnative.ScrollView]."""
+    """Scroll a [`ScrollView`][pythonnative.ScrollView] from code."""
 
     __slots__ = ()
 
@@ -165,7 +165,7 @@ class ScrollViewHandle(ViewHandle):
 
 
 class WebViewHandle(ViewHandle):
-    """Handle for [`WebView`][pythonnative.WebView]."""
+    """Navigate a [`WebView`][pythonnative.WebView] and run JavaScript in it."""
 
     __slots__ = ()
 

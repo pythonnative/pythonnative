@@ -559,7 +559,7 @@ def _describe(target: Any) -> str:
 
 
 class Navigation:
-    """Imperative navigation API for one screen.
+    """Move between screens, from [`use_navigation`][pythonnative.use_navigation].
 
     Obtained with [`use_navigation`][pythonnative.use_navigation].
     Destinations are screen components called with their params, so the

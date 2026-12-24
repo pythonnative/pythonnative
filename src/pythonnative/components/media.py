@@ -48,7 +48,7 @@ def Image(
     key: Optional[str] = None,
     **props: Unpack[CommonProps],
 ) -> Element:
-    """Display a bundled, local, or remote image.
+    """A picture from the app's bundle, a file, or the network.
 
     Style properties: ``background_color``, ``border_*``, ``opacity``,
     ``transform``, plus the common layout props.
@@ -132,7 +132,7 @@ def ImageBackground(
     key: Optional[str] = None,
     **props: Unpack[CommonProps],
 ) -> Element:
-    """Render ``children`` layered on top of a background image.
+    """A container with a picture behind its children.
 
     Composed entirely from existing primitives: an absolutely-filled
     [`Image`][pythonnative.Image] sits behind a content
@@ -186,7 +186,7 @@ def WebView(
     ref: Optional[Ref] = None,
     key: Optional[str] = None,
 ) -> Element:
-    """Embed web content from a URL or an inline HTML string.
+    """A web page, or HTML you provide.
 
     Args:
         url: HTTP(S) URL to load. Ignored when ``html`` is given.

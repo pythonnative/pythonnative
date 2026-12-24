@@ -62,7 +62,7 @@ __all__ = [
 
 
 class HookOrderError(RuntimeError):
-    """Raised in dev mode when hooks are called in a different order than the previous render.
+    """Raised in development when hooks run in a different order than the previous render.
 
     Hooks map to state slots by call order, so calling them inside
     conditionals or loops (or returning early between hook calls)

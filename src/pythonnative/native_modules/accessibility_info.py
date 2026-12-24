@@ -78,7 +78,7 @@ def _snapshot() -> AccessibilityEvent:
 
 
 class AccessibilityInfo:
-    """Accessibility settings interface (synchronous readers + change listener).
+    """Whether a screen reader or Reduce Motion is on.
 
     Raises:
         NativeModuleError: If the native module fails.

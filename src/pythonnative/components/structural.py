@@ -50,7 +50,7 @@ def root_error_fallback(error: BaseException, reset: Callable[[], None]) -> Node
 
 
 def Fragment(*children: Node, key: Optional[str] = None) -> Element:
-    """Group children without adding a wrapping native view.
+    """Group children without adding a view around them.
 
     Like React's ``<></>``: groups elements without introducing an
     extra container. The fragment occupies one slot of its parent's

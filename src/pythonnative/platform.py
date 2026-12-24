@@ -76,7 +76,7 @@ class _LazyVersion:
 
 
 class Platform:
-    """Platform-aware constants and the ``select`` dispatcher.
+    """Which platform the app runs on, and values that depend on it.
 
     All attributes are read at import time. ``OS`` is one of
     ``"ios"``, ``"android"``, ``"web"`` (the browser preview), or
