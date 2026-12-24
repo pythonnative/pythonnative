@@ -1,4 +1,4 @@
-# Diagnostics
+# Diagnostics and profiling
 
 Development mode, the warnings it prints, and how errors get reported. Use it to
 warn about a mistake from your own component library, or to receive an app's
@@ -30,6 +30,16 @@ numbers, and its entry below says what each phase covers.
 ## Reference
 
 ::: pythonnative.diagnostics
+    options:
+      show_root_heading: false
+      show_root_toc_entry: false
+
+## Profiler
+
+Record how long renders, commits, and layout take. See
+[Profiling](../guides/dev-workflow.md#profiling).
+
+::: pythonnative.profiling
     options:
       show_root_heading: false
       show_root_toc_entry: false

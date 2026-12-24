@@ -1,403 +1,408 @@
 # Troubleshooting
 
-Quick fixes for the errors people hit most often. If you don't see
-yours here, the [FAQ](faq.md) covers conceptual questions, and
-[GitHub issues](https://github.com/pythonnative/pythonnative/issues)
-is a good place to ask.
+Find the message or symptom you're seeing. Your browser's search works well on this page, because
+the headings and code blocks quote errors word for word.
 
-## Setup and the `pn` CLI
+If something won't build or run on a device, start with `pn doctor`. It checks your tools and your
+`pythonnative.toml`, and says how to fix what it finds.
+
+## Setup and the `pn` command
 
 ### `pn: command not found`
 
-The `pn` console script is installed alongside the package. After
-`pip install pythonnative`, make sure your environment's
-`bin/Scripts` directory is on `PATH` (it usually is when you `source
-.venv/bin/activate`). For a quick check:
+The environment you installed PythonNative in isn't active in this terminal. Activate it:
 
 ```bash
-python -c "import pythonnative; print(pythonnative.__file__)"
-which pn
+source .venv/bin/activate
 ```
 
-If `python -c ...` works but `which pn` returns nothing, your shell
-is finding a different Python. Reactivate the venv or run
-`python -m pythonnative.cli.pn ...` directly.
+On Windows, run `.venv\Scripts\activate`. To check whether PythonNative is installed at all, run
+`python -m pythonnative.cli.pn --version`.
 
-### `Refusing to overwrite existing: app/, pythonnative.toml, ...`
+### `Error: no app/ directory in ...`
 
-`pn init` won't clobber existing project files. Pass `--force` or
-remove the listed files first.
+You're not in a project's directory. Change to the one that contains `pythonnative.toml`, or create a
+project with `pn init my_app`.
 
 ### `Refusing to overwrite existing non-empty directory: my_app/`
 
-`pn init my_app` creates `my_app/` and scaffolds into it, so it stops
-when that directory already holds files. Pass `--force` to scaffold over
-it, choose a different name, or run `pn init` from inside the directory
-to use it as is. An existing but empty directory is fine.
-
-### `Refusing to overwrite existing file: my_app`
-
-Something other than a directory is already at `./my_app`. `--force`
-won't help here, since `pn init` can't turn a file into a directory.
-Remove or rename it, or choose a different project name.
-
-### `Refusing to treat a path as a project name: '../app'`
-
-`pn init` takes a single directory name, not a path, so the project always
-lands inside the current directory. Pass a plain name like `my_app`, or
-`cd` to the directory you want the project in and run `pn init` with no
-name at all. `--force` doesn't lift this one.
+`pn init` doesn't replace files unless you ask it to. Choose another name, or add `--force` to write
+the project's files over the ones that are there. The same goes for `Refusing to overwrite
+existing: app/, ...`.
 
 ### `Invalid project name: 'MyApp'`
 
-A name you pass to `pn init` has to match `^[a-z][a-z0-9_-]*$`: lowercase
-letters, digits, `-`, and `_`, starting with a letter. That's the same
-spirit as `flutter create` and `cargo new`, and it keeps the directory
-name and the `name` field in the config identical. The error suggests a
-legal name you can paste straight back, so `MyApp` suggests `myapp` and
-`my app` suggests `my_app`. `--force` doesn't lift this one.
+A project's name can contain lowercase letters, digits, `-`, and `_`, and starts with a letter. The
+error suggests one that works. The name that users see is separate: set `display_name` in
+`pythonnative.toml`.
 
-This applies only to a name you type. `pn init` with no name takes the
-current directory's name as-is, so a directory called `MyProject` is
-fine. To use a display name outside this set, edit `display_name` in
-`pythonnative.toml` after scaffolding.
+`Refusing to treat a path as a project name` means that the name contains a slash. Change to the
+parent directory first, and pass only the name.
 
-### `Refusing to scaffold through a link or outside the current directory: link`
+### A setting in `pythonnative.toml` has no effect
 
-The name resolves somewhere other than a directory directly inside the
-current one, so `pn init` stops rather than writing through it. A symlink
-at `./link` is the usual cause. Scaffold into a real directory, or `cd` to
-the directory the link points at and run `pn init` with no name. `--force`
-doesn't lift this one either.
+- Check the key's spelling and its table against [Configuration](../guides/configuration.md).
+  Unknown keys are ignored without a message.
+- Restart `pn start`, and run `pn run` again.
+- If you replaced the icon or the splash image at the same path, run `pn run` with `--rebuild`.
+
+### `Unknown permission(s): camara.`
+
+The error lists the names you can use. For an Android permission that isn't one of them, use
+[`[android].permissions`](../guides/permissions.md#add-an-android-permission-that-isnt-in-the-catalog).
 
 ### `Do not list 'pythonnative' in [requirements].packages`
 
-The CLI bundles the installed `pythonnative` package directly into
-your app, so listing it in `[requirements].packages` would install a
-second copy and confuse imports. Remove the line and re-run `pn run`.
+Remove it from the list. The app always includes the version you have installed.
 
-### `Could not find bundled template directory ...`
+## Connecting to `pn start`
 
-You're running from a partially-built checkout. Make sure templates
-have been packaged: `pip install -e .` from the repo root, or
-re-install `pythonnative` from PyPI.
+### `Error: could not start the dev server: ... address already in use`
 
-## Android (`pn run android`)
+Another `pn start` is running, perhaps in a terminal you forgot. Quit it, or pick another port with
+`pn start --port 9000`. `pn go` and `pn run` need the same `--port`.
+
+### `This dev server needs its token` or `Forbidden: wrong dev token`
+
+You opened an address without the [dev token](../guides/dev-workflow.md#the-dev-token), or with an old
+one. Use the address that `pn start` printed, which ends in `?token=...`, or press ++w++ for the
+preview and ++j++ for DevTools. In a script, send the token in an `X-PN-Token` header.
+
+### The app doesn't connect
+
+If the app runs but the `pn start` terminal doesn't say `[pn] ios ... connected`:
+
+- **On a phone,** check that it's on the same network as your computer, and that a firewall doesn't
+  block port 8765. Guest and office networks often keep devices apart; a phone's hotspot is a quick
+  way to rule that out.
+- **On an iPhone,** check that the app is allowed under **Settings > Privacy & Security > Local
+  Network**.
+- **If you ran `pn run` before `pn start`,** the app has no server to look for. `pn run` says so:
+
+    ```text
+    Note: no dev server on port 8765. Run 'pn start' in another terminal and relaunch, or the app will run its bundled sources without Fast Refresh.
+    ```
+
+    Leave `pn start` running and run `pn run` again.
+
+- **If the log says `refused the connection: the link is missing the dev token or carries an old
+  one`,** scan the QR code again, or run `pn go` or `pn run` again.
+
+### `can't run this project`
+
+The versions or the native code don't match. The device shows the reason, and the command that fixes
+it:
+
+| Reason | Fix |
+| --- | --- |
+| `PythonNative Go X can't run a project that uses PythonNative Y` | `pn go ios` or `pn go android`, which installs the matching version |
+| `This development build contains PythonNative X, but the project uses Y` | `pn run` with `--rebuild` |
+| `The project's native plugins changed since this build` | `pn run` |
+| `This build doesn't include X from [plugins].use` | `pn run` |
+| `PythonNative Go doesn't include push`, or the project adds native code or packages with compiled code | Use [your own build](../guides/dev-workflow.md#go-or-your-own-build), with `pn run` |
+
+### `[pn] can't sync X: install it in this environment`
+
+`pn start` sends packages from its own environment to your devices, and this one isn't there. Install
+it with `pip`, and restart `pn start`.
+
+## Browser preview
+
+### The page says "Waiting for `pn start`"
+
+- **It ran before.** `pn start` has stopped, or you opened the preview in another tab, which takes
+  over. Start the server again, or reload the tab you want to use.
+- **You opened a bookmark.** The page may not have the dev token. Press ++w++ in the `pn start`
+  terminal.
+
+### The page is blank, or shows an import error
+
+Something failed while importing `app/main.py`. Open the page's console with ++grave++ or look at the
+terminal for the traceback. If it's a `ModuleNotFoundError` for a package, install it in the
+environment that runs `pn start`.
+
+After you fix the code, press ++shift+r++. A save alone doesn't recover from an error at startup.
+
+### The preview shows old code
+
+If you saved while the page was closed, it can come back with the version from before. Save again, or
+choose **Reload** in the [dev menu](../guides/devtools.md#the-dev-menu).
+
+## Fast Refresh
+
+### Nothing happens when I save
+
+Look at the `pn start` terminal while you save:
+
+- **It prints nothing.** The file isn't under `app/`, or `pn start` is running in another project.
+- **It prints `[pn] changed: ...`, but the app stays the same.** The app isn't
+  [connected](#the-app-doesnt-connect), or it's a release build, which never updates.
+- **It prints `[pn] reload failed:`.** The file has an error, shown below that line and in the app.
+
+### My app starts over each time I save
+
+Some edits [reset state](../guides/hot-reload.md#know-when-state-is-kept). Changing a class is the
+usual one, and that includes a `Styles` class.
+
+### `... which doesn't match its annotation Trail`
+
+If the warning names the right class and appears after a save, the value was created before the save,
+by the previous version of the class. Reload the app. If it appears right after a start, the prop
+really has the wrong type.
+
+## Errors in components
+
+### `use_state must be called inside a @component function`
+
+A hook ran where no component was rendering: at the top of a module, in a function without
+`@pn.component`, or in an event handler. Call it at the top of a component, and use the value in the
+handler. [`pn lint`](../guides/linting.md#pn102-hooks-only-run-in-components-and-custom-hooks) finds
+these.
+
+### `HookOrderError: ... rendered fewer hooks than the previous render`
+
+A hook runs in some renders and not in others, usually because it's after an early `return` or inside
+an `if`. Move it above them. The error can also say `rendered more hooks`, or that a component
+`called 'use_ref' at position 2, but the previous render called 'use_state' there`. See
+[PN101](../guides/linting.md#pn101-hooks-must-run-unconditionally).
+
+### `RuntimeError: Too many re-renders`
+
+The component changes its own state each time it renders, so it never settles. Look for an effect
+that sets state and has no dependency list, or a setter that's called instead of passed, as in
+`on_press=set_count(1)`. Write `on_press=lambda: set_count(1)`.
+
+### `Row() got key=...; components don't take a key prop`
+
+Set the key on the element that your component returns:
+`Row(item).with_key(item.id)`.
+
+### `CommitError: ... unknown View prop backgroud_color`
+
+A style key is misspelled. The warning just before the error suggests the right one: `Did you mean
+'background_color'?` Styles written with [`pn.style`][pythonnative.style.style] are checked by your editor
+and `mypy`.
+
+### `Ignoring non-Element child 1 (int) under Column`
+
+Something that isn't a component was passed as a child, often from an expression such as
+`len(items) and pn.Text("...")`, which is `0` for an empty list. Write
+`pn.Text("...") if items else None`. To show a number, use `pn.Text(str(count))`.
+
+### `use_navigation() was called outside a navigator`
+
+The component isn't rendered by a screen of a navigator. Pass it what it needs as a prop, such as an
+`on_open` function, or move the call to the screen. See [Navigation](../guides/navigation.md).
+
+### Rows keep the wrong state when a list changes
+
+Without keys, PythonNative matches rows by position, so state stays in place when an item is
+inserted or removed. Give each row a key from its data; see
+[Keys](../concepts/reconciliation.md#keyed-children).
+
+### An effect or callback uses an old value
+
+It captured the value from an earlier render. Add the value to its dependency list;
+[PN103](../guides/linting.md#pn103-dependency-lists-must-be-complete) finds the ones you missed.
+
+### `breakpoint() at ... was skipped: no debugger is attached`
+
+Start **PythonNative: Attach** in VS Code before that line runs. If the debugger can't connect, check
+the `pn start` output for `[pn] debugger proxy disabled`, which means another program uses port 5678.
+See [Debugging](../guides/debugging.md).
+
+## Capabilities and permissions
+
+### `the 'camera' capability isn't in this build`
+
+The full error is a `NativeModuleError` with the code `plugin_not_enabled`. Importing a capability
+isn't enough: its native code has to be in the app. Add it, then run `pn run` again:
+
+```toml
+[plugins]
+use = ["camera"]
+```
+
+`Permissions.request` raises the same error for a permission that
+[no capability in the build handles](../guides/permissions.md#permission-providers).
+
+### `Plugin 'camera' needs 'camera' declared under [permissions]`
+
+Declare the permission with the reason that users will see:
+
+```toml
+[permissions]
+camera = "Take photos of the trails you hike."
+```
+
+### `Plugin 'push' requires 'notifications': add it to [plugins].use`
+
+List both: `use = ["notifications", "push"]`.
+
+### `Permissions.request` always answers `"undetermined"`
+
+That's the answer in the browser preview and in tests, where there's no prompt. Try it on a simulator
+or a phone.
+
+### The permission prompt doesn't appear
+
+The user has already answered it. `Permissions.request` returns `"blocked"` when only the Settings app
+can change that. To be asked again while you test, delete the app and install it again.
+
+## Packages
+
+### `No matching distribution found for ...` from `pn deps` or a build
+
+There's no build of that package for the platform named above the message, or none for your version of
+Python. [PyPI packages](../guides/pypi-packages.md) explains the options, such as an older version or
+a package that's written in Python only.
+
+### `Multiple top-level packages discovered in a flat-layout`
+
+`pip install -e .` can't tell which directories of your project to install, because there's now
+another one beside `app/`, such as `assets/`. Name it in `pyproject.toml`:
+
+```toml
+[tool.setuptools]
+packages = ["app"]
+```
+
+## Android
 
 ### `'adb' not found on PATH`
 
-Install the Android platform tools and either add their `adb` to
-`PATH` or set `ANDROID_HOME` so Gradle can find it:
+Install the Android platform tools in Android Studio's SDK Manager, and add them to your `PATH`. On a
+Mac:
 
 ```bash
-brew install --cask android-platform-tools
-export ANDROID_HOME=$HOME/Library/Android/sdk
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+export PATH="$PATH:$ANDROID_HOME/platform-tools"
 ```
 
-### Gradle complains about `JAVA_HOME`
+On Linux, the SDK is in `~/Android/Sdk`.
 
-`pn run android` will best-effort detect Homebrew's `openjdk@17`. For
-other setups, point `JAVA_HOME` at a JDK 17 installation:
+### `No Android device or emulator is available`
+
+Create an emulator in Android Studio's **Device Manager**. For a phone, turn on USB debugging and
+accept the prompt on its screen; `pn devices android` then lists it.
+
+### Gradle complains about Java
+
+The build needs a JDK from 17 to 23. Point `JAVA_HOME` at one. On a Mac:
 
 ```bash
 export JAVA_HOME=$(/usr/libexec/java_home -v 17)
 ```
 
+### `Gradle build failed`
+
+The cause is in Gradle's own output, above that line. If it mentions the SDK, NDK, or CMake, install
+the versions in [Set up your computer](../guides/android.md#set-up-your-computer).
+
 ### `INSTALL_FAILED_UPDATE_INCOMPATIBLE`
 
-The signing key changed (e.g., a different machine, or you switched
-between debug and release variants). Uninstall the old copy:
+The device has a copy of your app that was signed with another key, such as a release build or one
+from another computer. Remove it, which also deletes its data:
 
 ```bash
-adb uninstall com.pythonnative.android_template
+adb uninstall "$(pn app-id android)"
 ```
 
-### App launches but `print()` output never appears
+## iOS
 
-`pn run android` streams the relevant logcat tags by default
-(`python.stdout`, `python.stderr`). If you passed `--no-logs`, run
-`adb logcat python.stdout:V python.stderr:V *:S` in a separate
-terminal.
+### `xcodebuild` isn't found, or `pn doctor` doesn't find Xcode
 
-## iOS (`pn run ios`)
-
-### `xcodebuild` not found
-
-Install the Xcode command-line tools:
+Install Xcode from the App Store; the command-line tools alone aren't enough. If it's installed,
+select it:
 
 ```bash
-xcode-select --install
+sudo xcode-select --switch /Applications/Xcode.app
 ```
-
-For full iOS Simulator builds you also need the full Xcode app from
-the Mac App Store; the bare command-line tools are not enough.
 
 ### `No available iOS Simulators found`
 
-Open Xcode at least once to download a runtime, or:
+Open **Xcode > Settings > Components**, and install an iOS Simulator.
 
-```bash
-xcrun simctl list devices available
-```
+### The build for an iPhone fails to sign
 
-If the list is empty, install one via `Xcode -> Settings -> Platforms`.
+Set `[ios].development_team`, and sign in to that team's account in Xcode's settings. The phone needs
+[Developer Mode](../guides/ios.md#run-on-an-iphone), too.
 
 ### `SHA256 mismatch for Python-Apple-support tarball`
 
-The pinned upstream archive was rotated. Update PythonNative (`pip
-install --upgrade pythonnative`); the new release will pin the new
-asset. As a stopgap, you can clear the cached runtime under
-`~/Library/Caches/pythonnative/ios/` (or `$PN_CACHE_DIR/ios/`) and re-run.
-
-### App crashes on launch with `dyld: Library not loaded`
-
-The embedded `Python.framework` did not get copied into the `.app`
-bundle. This usually means the build was cancelled mid-flight; clean
-and try again:
-
-```bash
-pn clean
-pn run ios
-```
-
-### A release build fails with `ModuleNotFoundError: No module named 'pythonnative.devclient'`
-
-Release bundles leave out the development modules (the dev client, Fast
-Refresh, the dev server, the CLI, the test helpers, and the SDK code
-generators), so application code that imports one of them works in
-debug builds only. Move the import into a code path that runs only in
-development. See
-[What a release bundle leaves out](../guides/building-for-release.md#what-a-release-bundle-leaves-out).
-
-### Blank screen on Simulator, no logs
-
-`pn run ios` rewires `sys.stdout` to file descriptor 2 so `print()`
-output reaches the launching terminal alongside `NSLog`. If you don't
-see *any* logs, the simulator isn't attached yet; press `Ctrl+C` to
-stop, then re-run with the default flags (no `--no-logs`).
-
-## Capabilities and permissions
-
-### `NativeModuleError` with the code `plugin_not_enabled`
-
-```text
-NativeModuleError: Camera.take_photo: the 'camera' capability isn't in this build. Add 'camera' to
-[plugins].use in pythonnative.toml and rebuild.
-```
-
-Importing a [capability](../guides/capabilities/index.md) always works, but
-calling it on a device needs its native code in the build. Add the name to
-`[plugins].use` and rerun `pn run ios` or `pn run android`; native code can't
-arrive over Fast Refresh. A component does the same with a
-`PluginNotEnabledError`.
-
-`pn.Permissions.check` and `request` raise the same code, with `No plugin in
-this build provides the camera permission`, because a permission name works only
-when a plugin in the build provides it. See
-[Permission providers](../guides/permissions.md#permission-providers).
-
-### `Plugin 'camera' needs 'camera' declared under [permissions]`
-
-A capability in `[plugins].use` needs a permission you haven't declared. iOS
-crashes an app that reaches a protected API without its usage string, so the build
-stops instead. Add the entry, with the reason the system prompt shows:
-
-```toml
-[permissions]
-camera = "Scan receipts with your camera."
-```
-
-Each [capability's guide](../guides/capabilities/index.md) lists what it needs.
-
-### `Plugin 'push' requires 'notifications': add it to [plugins].use`
-
-Naming a plugin in `use` doesn't pull in the plugins it depends on, so list them
-both.
-
-### Pressing i or a builds my project instead of opening PythonNative Go
-
-Go carries every capability except `push`, because a device token belongs to
-your app's own bundle ID. A project that uses `push`, a native plugin, or a package
-with compiled extensions runs in its own debug build. See
-[What runs in Go](../guides/devtools.md#what-runs-in-go).
+The download of Python for iOS doesn't match what your version of PythonNative expects. Run the
+command again in case the download was damaged. If it fails again, upgrade PythonNative.
 
 ## Release builds
 
-To reproduce a problem that only shows up in a release build, `pn run ios
---release` or `pn run android --release` runs the release configuration on a
-simulator or emulator, with no dev server. Physical devices need `pn build`.
+`pn run ios --release` and `pn run android --release` run the release version on a simulator or an
+emulator, which is the quickest way to reproduce a problem that only a release has.
+
+### `ModuleNotFoundError: No module named 'pythonnative.testing'`
+
+The app imports something that exists only for development. It also happens with `pythonnative.cli`,
+`pythonnative.devclient`, and others. See
+[What a release bundle leaves out](../guides/building-for-release.md#what-a-release-bundle-leaves-out).
 
 ### `Android release builds must be signed`
 
-Set `keystore` and `key_alias` under `[android.signing]`, as
-[Signing](../guides/building-for-release.md#signing) describes. For a smoke
-build that won't reach a store, pass `--allow-unsigned`.
+Create a keystore and name it under `[android.signing]`; see
+[Sign the Android app](../guides/building-for-release.md#sign-the-android-app).
 
 ### `App Store validation requires an app icon` or `Store listings require an app icon`
 
-Set `[assets].icon` to a 1024x1024 PNG. `--allow-unsigned` skips this check too.
+Set `[assets].icon` to a 1024 by 1024 PNG.
 
 ### `Release builds need Pillow to generate the app icon`
 
 Run `pip install 'pythonnative[build]'`.
 
-### `No Python 3.13 interpreter is installed to compile bytecode`
-
-Bytecode is version-specific, so an iOS release build needs an interpreter
-matching `app.python_version`. Install it (`uv python install 3.13`) or run `pn`
-with it. Android needs the same interpreter when the app has
-`[requirements]` packages, and `pn doctor` reports whether it found one.
-
 ### `Release dependencies need pn.lock`
 
-Run `pn deps android --lock` and `pn deps ios --lock`, and commit the result. See
-[Frozen dependencies](../guides/building-for-release.md#frozen-dependencies).
+Run `pn deps --lock` and commit `pn.lock`. If the error says that `pn.lock doesn't match this app`,
+you've changed `[requirements]` since; run it again.
 
-### `No .ipa found` or `No release .aab found` from `pn submit`
+### `Some worklets can't run on the UI thread:`
 
-`pn submit` uploads what `pn build` produced, so build first. On iOS, the `.ipa`
-has to come from `export_method = "app-store"`, and an `--allow-unsigned` build
-stops at the archive. Credentials go in the environment; see
-[Submitting to the stores](../guides/building-for-release.md#submitting-to-the-stores).
+The build lists each [worklet](../guides/worklets.md) that uses Python it can't compile, with the
+line. `pn lint` finds them without a build.
 
-### A release app shows "Try again" instead of crashing
+### `No Python 3.13 interpreter is installed to compile bytecode`
 
-A render error reached the default root boundary, or mounting failed twice within a
-minute. Attach [`pn.set_error_handler`][pythonnative.set_error_handler] to see
-the error, and use `pn run <platform> --release` to reproduce it. See
-[Error boundaries](../guides/error-boundaries.md).
+Your computer needs the version of Python that the app uses. Install it, for example with
+`uv python install 3.13`.
 
-## Renderer
+### `LOAD segment isn't 16 KB aligned`
 
-### `RuntimeError: <hook> called outside a @component function`
+A package contains a library that was built without support for 16 KB memory pages, which Google Play
+requires. Upgrade the package that the message names. Changing your own NDK doesn't help.
 
-Hooks may only be called inside the body of a `@pn.component`
-function (or another hook called from there). Most often this happens
-when:
+### `No .ipa found` or `No release .aab found`
 
-- You called the hook at module scope.
-- You called it inside a regular function that wasn't decorated.
-- You called it inside a callback (e.g., `on_press`); move the hook
-  to the top of the component and use the captured value.
+`pn submit` uploads what `pn build` made, so run that first. For iOS, the build also needs
+`export_method = "app-store"`. A build with `--allow-unsigned` can't be uploaded.
 
-### `RuntimeError: Hooks must be called in the same order on every render`
+### The app shows "Try again" in place of a screen
 
-A hook was called conditionally:
-
-```python
-if user.is_logged_in:
-    name, _ = pn.use_state("")  # bad: only called sometimes
-```
-
-Move the hook above the conditional and gate the *value* instead:
-
-```python
-name, set_name = pn.use_state("")
-displayed = name if user.is_logged_in else "(guest)"
-```
-
-### "It rendered, then the screen went blank"
-
-An exception escaped a render after the first frame. Wrap the
-suspect subtree with [`ErrorBoundary`][pythonnative.ErrorBoundary] to
-see the failure and keep the rest of the page alive. See
-[Error boundaries guide](../guides/error-boundaries.md).
-
-### Children don't update when the underlying list changes
-
-You're either missing keys or using positional keys. See
-[Reconciliation: keyed children](../concepts/reconciliation.md#keyed-children).
-
-## Fast Refresh
-
-### Edits don't appear
-
-- Is `pn start` (or `pn preview`) running? Debug builds connect to it
-  on launch; the terminal prints `[pn] ios <device> connected` when
-  one arrives. If it prints "can't run this project" instead, the
-  device shows the reason and the command that fixes it (usually `pn go
-  <platform>` for an outdated PythonNative Go, or `pn run <platform>
-  --rebuild` for a build that predates a native plugin or a change to
-  `[plugins].use`). If you launched `pn run` with no server up, the app is
-  running its bundled sources: start the server and relaunch.
-- Is the device on the same network? Simulators and emulators reach
-  the server through `localhost` (Android via `adb reverse`), but a
-  physical iPhone needs your Mac's LAN address and an open port. Pass
-  the device URL `pn start` printed (`--dev-server
-  "http://<ip>:8765/?token=..."`) to `pn run` if the auto-detected
-  address is wrong.
-- Did the server refuse the app's token? The app logs "refused the
-  connection" when its URL has no dev token or an old one (after the
-  token file was deleted, say). Scan the QR code `pn start` prints, or
-  relaunch with `pn run` or `pn go`. See
-  [The dev token](../guides/dev-workflow.md#the-dev-token).
-- The watcher only sees files under `app/`. Code outside `app/` needs
-  a rebuild.
-- Top-level side effects re-run on each reload; if your module
-  registers something into a global on import, the *second* import
-  may raise. See [Fast Refresh guide](../guides/hot-reload.md#common-pitfalls).
-
-### `pn run` rebuilt the whole native project after a Python edit
-
-It shouldn't: edits under `app/` sync through the dev server. A
-rebuild means a native input changed (`pythonnative.toml`, the
-`pythonnative` package version, native plugins) or no dev server was
-running when `pn run` started. See
-[When native rebuilds happen](../guides/dev-workflow.md#when-native-rebuilds-happen).
-
-### The browser preview keeps saying it's waiting for `pn start`
-
-The page itself is public, but its connection needs your dev token.
-If you opened `http://localhost:8765/` directly (a bookmark, or a
-browser that cleared its cookies), the page says it doesn't have the
-token. Open the preview URL that `pn start` printed, which ends in
-`?token=...`, once; the page stores the token as a cookie and removes it
-from the address bar. `curl` and other scripts get `401 Unauthorized`
-for the same reason; send the token in an `X-PN-Token` header.
-
-To start over with a new token, stop `pn start`, delete
-`~/.pythonnative/dev-token`, and start it again.
-
-### The browser preview shows a blank frame
-
-Open its console (`` ` ``) and check the `pn start` terminal. The usual
-cause is an import error in the entry module, often a package from
-`[requirements].packages` that isn't installed in the environment
-running `pn start`; the CLI warns about those on startup.
-
-### "Stale closure" errors
-
-A captured reference to the old version of a function survived the
-reload. Restart the app to clear `sys.modules`.
+An error reached the top of the app. Send errors to your own service with
+[`pn.set_error_handler`][pythonnative.set_error_handler], and decide what users see with an
+[error boundary](../guides/error-boundaries.md).
 
 ## Tests
 
-### Tests fail with `RuntimeError: No view backend is available off device`
+### `RuntimeError: No view backend is available off device`
 
-Render through [`render`][pythonnative.testing.render], which installs a
-[`FakeBackend`][pythonnative.testing.FakeBackend], or install one
-yourself with [`set_backend`][pythonnative.native_views.set_backend]
-before the first commit. If you disabled the shipped pytest plugin with
-`-p no:pythonnative`, the runtime is no longer reset between tests;
-re-enable it or reset it in your own fixture.
+Something rendered without [`render`][pythonnative.testing.render]. Use it in tests. To see an app on
+your computer, use `pn preview` rather than running `app/main.py`.
 
-### `RuntimeError: Too many re-renders`
+### `get_by_text('Save'): no matches`
 
-A component kept re-dirtying itself for more than fifty passes in one
-flush: an effect that sets state unconditionally (give it a `deps`
-list), or a setter called during the component's own render (move it
-into an effect or a handler). The error names the component and is
-routed through the nearest `ErrorBoundary`; in dev mode the RedBox
-shows it.
-
-### `mkdocs build --strict` fails on PR with autorefs warnings
-
-Autorefs only resolves names that are actually documented. If you
-referenced `[`Foo`][pythonnative.Foo]` but `Foo` isn't exported (or
-has no docstring), the build fails. Either export it from
-`pythonnative/__init__.py` or use a plain code span.
+The error prints the screen under this line. If the text is there but longer, pass `exact=False`. If
+it appears after some async work, use `find_by_text`. If it's on a screen that's covered by another,
+pass `hidden=True`. See [Testing](../guides/testing.md#find-whats-on-the-screen).
 
 ## Next steps
 
-- Conceptual questions: [FAQ](faq.md).
-- File a bug: [GitHub issues](https://github.com/pythonnative/pythonnative/issues).
+- [FAQ](faq.md): what PythonNative can and can't do.
+- [GitHub issues](https://github.com/pythonnative/pythonnative/issues): search for your error, or
+  report one with the output of `pn doctor`.

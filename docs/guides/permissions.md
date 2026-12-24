@@ -1,103 +1,79 @@
 # Permissions
 
-iOS and Android describe the same device permission in very different
-ways: iOS wants *usage-description* strings in `Info.plist`, Android
-wants `<uses-permission>` entries (and, since API 23, a runtime prompt).
-PythonNative lets you declare permissions **once**, by name, in
-`pythonnative.toml`, and expands each into the correct native artifacts
-for both platforms.
+Before your app can use the camera, the user's location, or other private data, the user has to
+agree. You declare what the app may ask for in `pythonnative.toml`, and ask with
+`pn.Permissions` or the capability itself when the moment comes.
 
 ```toml
 [plugins]
-use = ["camera", "location", "biometrics", "notifications"]
+use = ["camera"]
 
 [permissions]
-camera = "Scan receipts with your camera."
-location_when_in_use = "Show nearby stores."
-face_id = "Unlock the app with Face ID."
-notifications = true
+camera = "Take photos of the trails you hike."
 ```
 
-`[permissions]` describes what your app may ask for. The code that asks
-lives in a [capability](capabilities/index.md), which you enable
-separately with `[plugins].use`. Declaring a permission doesn't compile
-any code into your app, and enabling a capability that needs a permission
-fails the build until you declare it. See
-[Permission providers](#permission-providers).
+```python
+import pythonnative as pn
+from pythonnative.camera import Camera
 
-## Value semantics
 
-Each permission's value can be:
+@pn.component
+def PhotoButton() -> pn.Node:
+    blocked, set_blocked = pn.use_state(False)
+
+    async def take_photo() -> None:
+        status = await pn.Permissions.request("camera")
+        set_blocked(status == "blocked")
+        if status == "granted":
+            await Camera.take_photo()
+
+    return pn.Column(
+        pn.Button("Take a photo", on_press=take_photo),
+        (
+            pn.Button("Allow the camera in Settings", on_press=pn.Linking.open_settings)
+            if blocked
+            else None
+        ),
+    )
+```
+
+The two tables do different things. `[plugins].use` includes the code that can use the camera, and
+`[permissions]` declares that the app may ask. A build that has the first without the second stops
+with an error, because iOS closes an app that reaches for the camera without a declared reason.
+
+## Declare what the app may ask for
 
 | Value | Meaning |
 | --- | --- |
-| a **string** | The permission is declared; the string is used verbatim as the iOS permission-prompt text (the usage description). |
-| **`true`** | The permission is declared using its built-in default reason. |
-| **`false`** | The permission isn't declared, useful for toggling one off without deleting the line. |
+| A string | Declare it, with this text as the reason in the iOS prompt |
+| `true` | Declare it with a generic reason |
+| `false` | Leave it out, as if the line weren't there |
 
-!!! tip "Write a real reason"
-    On iOS, App Review rejects apps whose usage strings are vague or
-    missing. Prefer a concrete sentence (`"Scan receipts with your
-    camera."`) over `true` for any permission that prompts the user.
+Write a specific reason for everything that shows a prompt. Users decide by it, and App Review
+rejects apps whose reasons are vague. Android shows its own text.
 
-Unknown names are rejected when the config is validated, so a typo like
-`camara` fails fast instead of silently doing nothing.
+Declare only what you use. Both stores ask about permissions that don't fit the app.
 
-## Permission catalog
+## Ask while the app runs { #permissions-runtime }
 
-Declaring an entry adds the listed iOS usage keys, Android permissions,
-and (where relevant) iOS background modes.
+[`Permissions.request`][pythonnative.Permissions] shows the system's prompt if the user hasn't
+decided yet. `Permissions.check` returns the current status without a prompt. Both return one of:
 
-| Name | What it's for | iOS usage key(s) | Android permission(s) |
-| --- | --- | --- | --- |
-| `camera` | Capture photos/video | `NSCameraUsageDescription` | `CAMERA` |
-| `microphone` | Record audio | `NSMicrophoneUsageDescription` | `RECORD_AUDIO` |
-| `photo_library` | Read photos/videos | `NSPhotoLibraryUsageDescription` | `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO` |
-| `photo_library_add` | Save to photo library | `NSPhotoLibraryAddUsageDescription` | – |
-| `location_when_in_use` | Foreground location | `NSLocationWhenInUseUsageDescription` | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` |
-| `location_always` | Foreground + background location | `NSLocationAlwaysAndWhenInUseUsageDescription`, `NSLocationWhenInUseUsageDescription` | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `ACCESS_BACKGROUND_LOCATION` |
-| `contacts` | Read the address book, with your own plugin | `NSContactsUsageDescription` | `READ_CONTACTS` |
-| `calendars` | Read/write calendar events, with your own plugin | `NSCalendarsUsageDescription` | `READ_CALENDAR`, `WRITE_CALENDAR` |
-| `reminders` | Read/write reminders (iOS), with your own plugin | `NSRemindersUsageDescription` | – |
-| `motion` | Motion / fitness data | `NSMotionUsageDescription` | `ACTIVITY_RECOGNITION` |
-| `face_id` | Biometric auth | `NSFaceIDUsageDescription` | `USE_BIOMETRIC` |
-| `bluetooth` | Nearby Bluetooth devices, with your own plugin | `NSBluetoothAlwaysUsageDescription` | `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN` |
-| `speech_recognition` | Speech recognition (iOS), with your own plugin | `NSSpeechRecognitionUsageDescription` | – |
-| `notifications` | Show local notifications | – | `POST_NOTIFICATIONS` |
-| `remote_notifications` | Server-sent (remote) push | – (adds the `aps-environment` entitlement and `remote-notification` background mode) | `POST_NOTIFICATIONS` |
-| `vibration` | Haptics / vibration | – | `VIBRATE` |
-| `background_audio` | Play audio in background | – (adds `audio` background mode) | `FOREGROUND_SERVICE` |
-| `background_fetch` | Periodic background fetch | – (adds `fetch` background mode) | – |
+| Status | Meaning |
+| --- | --- |
+| `"undetermined"` | The user hasn't been asked |
+| `"granted"` | The app has access |
+| `"denied"` | The user said no |
+| `"blocked"` | The system won't show the prompt again. Only the user can change it, in Settings; [`Linking.open_settings`][pythonnative.Linking] takes them there. |
 
-Permissions marked "–" for a platform simply contribute nothing there.
-`notifications`, `vibration`, `background_audio`, and `background_fetch`
-need no iOS usage string, so declaring them as `true` is enough.
+Ask when the user does something that needs the permission, not when the app starts. A prompt that
+follows a tap on **Take a photo** explains itself.
 
-### Background modes
+### Which names you can ask for { #permission-providers }
 
-`location_always`, `background_audio`, `background_fetch`, and
-`remote_notifications` also add the corresponding values to the iOS
-`UIBackgroundModes` array (`location`, `audio`, `fetch`,
-`remote-notification`) so the OS keeps your app scheduled.
+A name works when a capability that handles it is in the build:
 
-### Entitlements
-
-Some permissions need a code-signing entitlement rather than an
-`Info.plist` key. Declaring `remote_notifications` generates an
-`.entitlements` file with `aps-environment` and wires it into the
-build, so `await Push.get_device_token()` from
-[`pythonnative.push`](capabilities/push.md) can register with APNs. Release
-builds exported for the App Store, ad hoc, or enterprise distribution use the
-production APNs environment; every other build uses development.
-
-## Permission providers
-
-`pn.Permissions.check` and `request` don't know any permission on their
-own. The core runtime has no reference to a privacy-sensitive framework, so
-each name is provided by the plugin that uses it, and a name works only when
-a plugin in the build provides it:
-
-| Name | Provided by |
+| Name | Capability |
 | --- | --- |
 | `camera` | [`camera`](capabilities/camera.md) |
 | `microphone` | [`camera`](capabilities/camera.md) or [`audio`](capabilities/audio.md) |
@@ -106,89 +82,61 @@ a plugin in the build provides it:
 | `motion` | [`sensors`](capabilities/sensors.md) |
 | `notifications` | [`notifications`](capabilities/notifications.md) |
 
-Any other name, or one of these without its plugin in the build, raises
-[`NativeModuleError`][pythonnative.native_modules.NativeModuleError] with the
-code `plugin_not_enabled`. Add the capability to `[plugins].use` and rebuild.
+Any other name raises [`NativeModuleError`][pythonnative.native_modules.NativeModuleError] with the
+code `plugin_not_enabled`. A [native plugin](native-plugins.md#permissions) of your own can handle
+more names.
 
-The catalog above still accepts names no first-party plugin provides, such
-as `contacts` and `bluetooth`, so a plugin of your own can declare and provide
-them with `PNPermissions.register`. See
-[Native plugins](native-plugins.md#permissions).
+In the browser preview and in tests, the answer is always `"undetermined"`. To test the others, see
+[Fake a device feature](testing.md#fake-a-device-feature).
 
-A capability that needs a permission says so in its manifest, and the build
-checks it: enabling `camera` without a `camera` entry under `[permissions]`
-fails the build, because iOS crashes an app that reaches a protected API
-without its usage string. Each [capability's guide](capabilities/index.md)
-lists what it needs.
+## Permission catalog
 
-## Always-on permissions
+Each name in `[permissions]` adds these to your app:
 
-Every app receives three install-time Android permissions automatically,
-because almost every PythonNative app needs the network (`fetch`,
-`use_query`, `NetInfo`, remote images) and the built-in `Haptics` module
-vibrates:
+| Name | For | iOS usage key | Android permission |
+| --- | --- | --- | --- |
+| `camera` | Taking photos and videos | `NSCameraUsageDescription` | `CAMERA` |
+| `microphone` | Recording sound | `NSMicrophoneUsageDescription` | `RECORD_AUDIO` |
+| `photo_library` | Reading photos and videos | `NSPhotoLibraryUsageDescription` | `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO` |
+| `photo_library_add` | Saving to the photo library | `NSPhotoLibraryAddUsageDescription` | None |
+| `location_when_in_use` | Location while the app is open | `NSLocationWhenInUseUsageDescription` | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` |
+| `location_always` | Location at any time | `NSLocationAlwaysAndWhenInUseUsageDescription`, `NSLocationWhenInUseUsageDescription` | The two above, and `ACCESS_BACKGROUND_LOCATION` |
+| `motion` | Motion and fitness data | `NSMotionUsageDescription` | `ACTIVITY_RECOGNITION` |
+| `face_id` | Face ID and fingerprints | `NSFaceIDUsageDescription` | `USE_BIOMETRIC` |
+| `notifications` | Showing notifications | None | `POST_NOTIFICATIONS` |
+| `remote_notifications` | Push notifications | None | `POST_NOTIFICATIONS` |
+| `background_audio` | Playing sound in the background | None | `FOREGROUND_SERVICE` |
+| `background_fetch` | Fetching in the background on iOS | None | None |
+| `vibration` | Vibration, which every app already has | None | `VIBRATE` |
+| `contacts` | Reading contacts | `NSContactsUsageDescription` | `READ_CONTACTS` |
+| `calendars` | Calendar events | `NSCalendarsUsageDescription` | `READ_CALENDAR`, `WRITE_CALENDAR` |
+| `reminders` | Reminders on iOS | `NSRemindersUsageDescription` | None |
+| `bluetooth` | Bluetooth devices | `NSBluetoothAlwaysUsageDescription` | `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN` |
+| `speech_recognition` | Speech recognition on iOS | `NSSpeechRecognitionUsageDescription` | None |
 
-- `android.permission.INTERNET`
-- `android.permission.ACCESS_NETWORK_STATE`
-- `android.permission.VIBRATE`
+PythonNative has no capability for the last five. They're for native plugins, your own or from a
+package.
 
-These never prompt the user and require no declaration. Runtime
-permissions, such as `POST_NOTIFICATIONS` for notifications, come only
-from what you declare.
+`location_always`, `remote_notifications`, `background_audio`, and `background_fetch` also turn on
+the matching iOS background mode. `remote_notifications` adds the push entitlement, too: production
+in a release build for `app-store`, `ad-hoc`, or `enterprise`, and development in every other build.
 
-## Adding raw Android permissions
+Android apps always have `INTERNET`, `ACCESS_NETWORK_STATE`, and `VIBRATE`. The user isn't asked
+about those.
 
-For anything not in the catalog, append raw permission strings via
-`[android].permissions`. They're merged (de-duplicated) with the
-derived set:
+## Add an Android permission that isn't in the catalog
+
+List it by its full name:
 
 ```toml
 [android]
 permissions = ["com.android.alarm.permission.SET_ALARM"]
 ```
 
-## How it maps to native files
+## Next steps
 
-When you run `pn run` or `pn build`, the configurators write:
-
-- **iOS**: each usage key/string pair into `Info.plist`, plus a
-  `UIBackgroundModes` array when any background-capable entry is
-  declared.
-- **Android**: a `<uses-permission android:name="…"/>` element into
-  `AndroidManifest.xml` for every resolved permission.
-
-=== "Info.plist (iOS)"
-
-    ```xml
-    <key>NSCameraUsageDescription</key>
-    <string>Scan receipts with your camera.</string>
-    <key>NSLocationWhenInUseUsageDescription</key>
-    <string>Show nearby stores.</string>
-    ```
-
-=== "AndroidManifest.xml (Android)"
-
-    ```xml
-    <uses-permission android:name="android.permission.INTERNET"/>
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
-    <uses-permission android:name="android.permission.CAMERA"/>
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
-    ```
-
-## Declaring vs. requesting at runtime
-
-Declaring a permission makes it **available** to your app; it doesn't, by
-itself, show a prompt:
-
-- **iOS** shows the system prompt the first time you call the API that
-  needs it (the camera, location, etc.), using the usage string you
-  configured.
-- **Android 6+ (API 23)** requires a runtime request for "dangerous"
-  permissions before first use, in addition to the manifest entry.
-
-Use [`pn.Permissions`](native-modules.md#permissions-runtime) or the
-[capability](capabilities/index.md) itself to trigger the request at the
-right moment in your UX. Keep your `[permissions]` table to the minimum
-your app actually uses; both stores scrutinize over-broad permission
-requests.
+- [Capabilities](capabilities/index.md): which permission each device feature needs.
+- [Building for release](building-for-release.md#privacy-manifest): declare to Apple what your app
+  does with the data.
+- [Native plugins](native-plugins.md#permissions): add a permission that PythonNative doesn't
+  handle.

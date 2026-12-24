@@ -236,7 +236,7 @@ nav:
       - Command line: api/cli.md
       - Testing: api/testing.md
       - Lint: api/lint.md
-      - Diagnostics: api/diagnostics.md
+      - Diagnostics and profiling: api/diagnostics.md
       - Native SDK: api/sdk.md
     - Internals:
       - Bridge: api/bridge.md

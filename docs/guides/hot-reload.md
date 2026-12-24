@@ -1,185 +1,113 @@
 # Fast Refresh
 
-Fast Refresh turns the edit-save-rebuild loop into edit-save-see. The
-[dev server](dev-workflow.md) watches `app/`, pushes each changed file
-to every connected client (the browser preview, simulators, emulators,
-phones), and each client reloads the affected modules and refreshes its
-mounted screens in place, keeping component state.
+Save a file, and your running app shows the change in a fraction of a second, still on the same
+screen, with the same text in its fields. There's nothing to turn on: it works in the browser
+preview and in every app connected to [`pn start`](dev-workflow.md).
 
-There's nothing to turn on. `pn start` (or `pn preview`) is the server;
-any debug build launched with `pn run` while it's running is a client.
+## Try it
 
-```bash
-pn start            # terminal 1
-pn run ios          # terminal 2 (or android, or open the browser preview)
+Run `pn preview` in a new project and tap **Tap me** a few times. Then change some text in
+`app/main.py` and save:
+
+```python
+pn.Text(f"You've tapped {count} times", style=styles.body)
 ```
 
-## What happens on save
+The text changes and the count doesn't reset. The terminal reports the modules that were reloaded:
 
-1. The server's watcher notices `app/screens/home.py` changed, updates
-   its manifest, and broadcasts an `update` with the new contents.
-2. Each client writes the file into its **overlay**, a writable
-   directory that sits ahead of the bundled sources on `sys.path`
-   (the browser preview has no overlay; the project directory is
-   already on its path).
-3. The client resolves the path to a module (`app.screens.home`) and
-   calls [`apply_reload`][pythonnative.hot_reload.apply_reload] on the
-   application thread.
-4. `apply_reload` re-executes the changed module, then the other
-   imported modules under `app` that may hold bindings to it (the
-   entry module's `from app.screens.home import HomeScreen`, for
-   instance), leaves first.
-5. The application host runs **Fast Refresh**: it walks its VNode
-   tree, finds each component function whose module was reloaded,
-   looks up the replacement by `__module__` + `__qualname__`, and
-   rewrites the `Element.type` references in place. The next
-   reconcile sees the new function with the same `HookState`, so state
-   survives when the captured hook signature is compatible. Hook-order or
-   custom-hook changes remount the affected component, and a changed class
-   definition remounts the application (see
-   [When state survives](#when-state-survives)).
-6. The host re-renders. Layout and native views update incrementally
-   through the normal reconciler path.
-7. The client reports back (`fast_refresh: app.screens.home 42ms`),
-   which prints in the `pn start` terminal and toasts in the preview.
+```text
+[pn] Fast Refresh: app, app.main (18 ms)
+```
 
-If Fast Refresh can't find a clean swap (a component's `__qualname__`
-changed, a render raised with the new function, or the swap itself
-failed), the host falls back to a **full remount** of its root, so you
-never get stuck with a stale tree. Hook state is reset in that case
-and the report says `remount`. When no screen is mounted yet, nothing is
-refreshed and nothing is reported; the first render reads the new files.
+## Know when state is kept
 
-If the saved file fails to import (a syntax error mid-edit), the
-previous module stays in `sys.modules`, the traceback shows in the
-RedBox and the terminal, and the app keeps running. Fix the file and
-save again.
+A save keeps state when you change what a component renders: its text, props, inline styles,
+children, and event handlers. It also keeps state when you change functions and constants that components use.
 
-Refresh walks the application's shared logical tree, including covered screens
-and mounted list rows. Native containers don't create separate Python hosts.
+These edits reset state, because the old state might not fit the new code:
 
-## When state survives
+| You change | What resets |
+| --- | --- |
+| The hooks a component calls: adding, removing, or reordering them, or renaming the variables they're assigned to | Every instance of that component, and everything inside it |
+| A component's name | That component, because it's a new one |
+| A class: its fields, their defaults, or the code of its methods, including a `Styles` class | The whole app |
+| Code that then raises an error while rendering | The whole app |
 
-A save keeps component state unless one of the following is true:
+The hooks of your own custom hooks count too, so adding a `use_effect` to `use_cart` resets the
+components that call `use_cart`.
 
-- **A component's hooks changed.** Fast Refresh records each component's
-  hook calls (their order, kind, and binding names, following custom
-  hooks defined in your app). If the new function's signature differs,
-  only the instances of that component remount; the rest of the tree
-  keeps its state.
-- **A class definition changed.** Before reloading, `apply_reload`
-  fingerprints every class defined in each module it's about to
-  re-execute. The fingerprint covers the class's name, metaclass, and
-  bases; its annotated field names; its dataclass fields and their
-  defaults; its immutable class attributes (numbers, strings, tuples, and
-  `Enum` member values); and the bytecode, constants, names, and defaults
-  of every method, property, `staticmethod`, and `classmethod`. If a class
-  that existed before is removed, renamed, or has a different fingerprint
-  after the reload, the whole application remounts, because an instance
-  of the old class could still sit in `use_state`, `use_memo`, or
-  `use_ref`.
+A changed class resets the app because an instance of the old version could be anywhere in its
+state. Adding a class, editing a docstring, and changing a `TypedDict` or a `Protocol` don't count.
 
-Everything else preserves state. In particular, these never force a
-remount:
+!!! tip "Tune styles outside the class"
+    The class you pass to [`use_styles`][pythonnative.use_styles] is a class like any other, so
+    changing a font size in it resets the app. While you're trying out values, put them in the
+    component, as in `style={**styles.title, "font_size": 30}`. Move them to the class when
+    they're right.
 
-- Editing a component's body, text, styles, or props (as long as its hooks
-  stay the same).
-- Adding, editing, or removing plain functions, lambdas, and constants.
-  They're rebound when the module re-executes, and components pick them
-  up on their next render.
-- Defining or editing a `TypedDict` or `Protocol`. They describe shapes;
-  nothing holds an instance of the class itself.
-- Re-executing a module whose classes didn't change. A dataclass, `Enum`,
-  `NamedTuple`, or exception class that's identical to its previous
-  definition keeps its fingerprint.
-- Moving a class, adding blank lines or comments around it, or editing
-  the text of its docstring or its methods' docstrings. Line numbers,
-  file names, and docstring text aren't part of the fingerprint.
-- Adding a new class. No live instance can refer to it yet.
+The terminal says "Remounted" instead of "Fast Refresh" when the whole app was reset:
 
-!!! note "Unchanged classes are still new objects"
-    Re-executing a module creates new class objects even when their
-    fingerprints match. An instance created before the save keeps its old
-    class, so `isinstance` checks against the new class, or identity
-    comparisons between an old `Enum` member held in state and a new one,
-    return `False`. Compare `Enum` members by `.name` or `.value` if that
-    matters during development, or reload the app.
+```text
+[PN] reload: class definitions changed (app.models.Trail); remounting
+[pn] Remounted: app.models, app, app.main (4 ms)
+```
 
-## What gets reloaded
+To reset the app yourself, press ++r++ in the `pn start` terminal, or use **Reload** in the
+[dev menu](devtools.md#the-dev-menu).
 
-Any `.py` file under `app/`. Assets under `app/` (images, JSON, fonts)
-are synced too, so an `Image` that points at a bundle-relative file
-picks up the new bytes the next time it renders.
+## Recover from a mistake
 
-## What doesn't reload
+If the file you saved has a syntax error, the app keeps running the previous version and shows the
+error on top. If a component raises an error, you see the
+[error screen](devtools.md#the-development-error-screen). In both cases, fix the code and save.
 
-- Native template files (anything under `android_template/` or
-  `ios_template/`) and native plugins. Changes there require a rebuild;
-  `pn run` detects them through the
-  [native fingerprint](dev-workflow.md#when-native-rebuilds-happen) and
-  runs the toolchain automatically.
-- `pythonnative.toml`. Permissions, requirements, and app metadata are
-  native inputs; `pn run` rebuilds when it changes.
-- Files outside `app/`. If you have a shared library next to your
-  project, copy or symlink it under `app/` to pick up changes.
-- C extension modules. Recompiled `.so` / `.dylib` libraries are not
-  reloaded mid-session.
-- The `pythonnative` package itself. Reinstall and rebuild.
+!!! warning "An error at startup needs a reload"
+    If `app/main.py` fails to import when the app starts, there's no screen to refresh yet. Fix the
+    code, then press ++shift+r++ in the preview, or relaunch the app on a device.
 
-## Common pitfalls
+## Avoid work at the top of a module { #common-pitfalls }
 
-!!! warning "Top-level side effects"
-    Code that runs at import time (a global registry that registers
-    itself when the module is imported) runs again on every reload.
-    Idempotent registration is fine; non-idempotent setup (counters,
-    network calls, opening files) needs guarding.
+A save runs the changed module again, and also the other modules of your app that are loaded,
+because they may have imported something from it. Code at the top level of any of them runs again:
 
-!!! warning "References across modules"
-    If module `a` does `from b import Foo` and only `b.py` changes,
-    `a` is re-executed too so its binding updates, but long-lived
-    references stashed elsewhere (a module-level cache, an object held
-    in `use_ref`) can drift. When in doubt, use **Reload app** in the
-    preview or relaunch the device build.
+```python
+print("Connecting...")  # runs on every save
+connection = open_connection()  # opens another one each time
+drafts: list[str] = []  # empty again after each save
+```
 
-!!! warning "Hook signature changes"
-    Adding or removing a hook in a component changes the slot layout.
-    Fast Refresh compares captured hook signatures before preserving
-    state. Hook-order and custom-hook changes remount affected component
-    instances. Changed class definitions remount the application; see
-    [When state survives](#when-state-survives).
+Keep values that have to outlive a save in state, a [store](state.md), or storage. Put connections
+and subscriptions in an effect, which cleans up after itself:
 
-!!! info "Renaming a component"
-    Fast Refresh keys on each function's `__qualname__`. Renaming a
-    component changes the key, so the live VNode keeps its old
-    function until the parent re-renders with the new name. Trigger a
-    navigation or state change, or reload the app.
+```python
+def subscribe() -> pn.EffectCleanup:
+    connection = open_connection()
+    return connection.close
 
-## Without a dev server
 
-Fast Refresh needs `pn start` running. If you `pn run` without one, the
-CLI says so and builds an app that runs its bundled sources; start the
-server and relaunch to connect it. For rebuild-on-every-change (more
-predictable, much slower), pass `--rebuild`.
+pn.use_effect(subscribe, [])
+```
 
-The app also needs your dev token, which `pn run` passes along with the
-server's URL; see [The dev token](dev-workflow.md#the-dev-token). If
-you delete the token file, relaunch installed debug builds with `pn run`
-so they pick up the new one.
+Running a module again also creates its classes again, even when they haven't changed. A value that
+was created before the save belongs to the old class, so comparing it with a new one can surprise
+you until the app reloads: an `Enum` member kept in state isn't equal to the same member in the new
+code, and `isinstance` returns `False`. For the same reason, a warning can say that a prop "doesn't
+match its annotation" and name the right class. Reload the app if one of these gets in your way.
 
-Release builds have no Fast Refresh at all: they leave out
-`pythonnative.hot_reload`, `pythonnative.refresh`, and the dev client.
-See [Building for release](building-for-release.md#what-a-release-bundle-leaves-out).
+## Know what isn't refreshed
 
-## Reading logs
-
-Every dev client mirrors its `print` output, warnings, and tracebacks
-to the `pn start` terminal, so you rarely need a device log viewer. For
-native-level output, `pn logs ios` / `pn logs android` attach to
-`os_log` and `logcat`; `pn run` does the same after launching unless
-you pass `--no-logs`.
+- **Files outside `app/`.** Only the `app/` directory is watched. That includes images and fonts
+  in `app/assets/`, which update on save.
+- **`pythonnative.toml`.** Restart `pn start`, and run `pn run` again if you changed permissions,
+  plugins, or packages.
+- **Native code,** including plugins in your project. Run `pn run` again; it
+  [rebuilds when something native changed](dev-workflow.md#when-native-rebuilds-happen).
+- **Installed packages.** Restart `pn start` after you upgrade one.
+- **Release builds.** They don't connect to `pn start` at all.
 
 ## Next steps
 
-- The whole loop: [Development workflow](dev-workflow.md).
-- Reference: [Hot reload API](../api/hot_reload.md) and
-  [Dev server API](../api/devserver.md).
+- [Development workflow](dev-workflow.md): connect more devices to the same server.
+- [DevTools](devtools.md#devtools): change a component's state without editing code.
+- [Troubleshooting](../meta/troubleshooting.md#fast-refresh): what to check when a save doesn't
+  show up.
