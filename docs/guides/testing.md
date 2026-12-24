@@ -166,6 +166,10 @@ def test_the_toast_goes_away(pn_clock: FakeClock) -> None:
 The test takes no time, although three seconds pass in the app. Outside of `pytest`, use the
 [`fake_clock`][pythonnative.testing.fake_clock] context manager.
 
+!!! tip "A test that takes 50 seconds"
+    An effect that never finishes, such as a loop that waits for messages, keeps the app busy, and
+    each step of the test waits for it until it gives up. Add `pn_clock` to the test, and it won't.
+
 Work that isn't on the app's clock, such as a thread or a real network call, needs a real wait. Use
 a `find_by_` lookup, or [`wait_for`][pythonnative.testing.wait_for] with a condition:
 

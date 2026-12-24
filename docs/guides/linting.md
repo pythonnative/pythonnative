@@ -107,7 +107,7 @@ Your component's parameters are the only arguments it accepts, so `key=` raises 
 the key on the element it returns:
 
 ```python
-pn.Column(*[Row(item).with_key(item.id) for item in items])
+pn.Column([Row(item).with_key(item.id) for item in items])
 ```
 
 Built-in components, such as `pn.View`, do accept `key=`. The rule knows the components defined in

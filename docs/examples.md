@@ -1,161 +1,81 @@
 # Examples
 
-Small, self-contained snippets and full apps that show PythonNative's
-component model and patterns. Each example is also runnable inside a
-project scaffolded with `pn init`.
+Each of these pages takes something most apps need and does it properly. The examples run right here: press
+**Run it live** on one, change the code, and see what happens.
 
-## Featured examples
+<div class="pn-gallery" markdown>
 
-| Page | What it covers |
-|---|---|
-| [Field Notes](examples/fieldnotes.md) | A complete field journal: photos, voice notes, maps, live collaboration, reminders, background sync, video, and a purchase. Start here to see the pieces work together. |
-| [Hello world](examples/hello-world.md) | The smallest possible app and how it boots. |
-| [Counter](examples/counter.md) | `use_state`, event handlers, and basic styling. |
-| [Forms](examples/forms.md) | `TextInput`, controlled inputs, validation, submit. |
-| [Lists](examples/lists.md) | `FlatList`, keyed children, dynamic rendering. |
-| [Navigation](examples/navigation.md) | Typed screens, stack, tab, and drawer navigators, and nesting. |
-| [Collapsing header & bottom sheet](examples/collapsing-header.md) | An `on_scroll` worklet, shared values, animated styles, `BottomSheet`, and stacking. |
+<a class="pn-tile" href="hello-world/" markdown="span"><span class="pn-tile__stage">![](assets/screens/hello-world-greeting-light.webp#only-light){ width="320" loading=lazy } ![](assets/screens/hello-world-greeting-dark.webp#only-dark){ width="320" loading=lazy }</span><span class="pn-tile__name">Hello world</span><span class="pn-tile__text">The smallest app, and a greeting that knows your name.</span></a>
+<a class="pn-tile" href="counter/" markdown="span"><span class="pn-tile__stage">![](assets/screens/counter-stepper-light.webp#only-light){ width="320" loading=lazy } ![](assets/screens/counter-stepper-dark.webp#only-dark){ width="320" loading=lazy }</span><span class="pn-tile__name">Counter</span><span class="pn-tile__text">A stepper with limits that repeats while you hold it.</span></a>
+<a class="pn-tile" href="forms/" markdown="span"><span class="pn-tile__stage">![](assets/screens/forms-validation-light.webp#only-light){ width="320" loading=lazy } ![](assets/screens/forms-validation-dark.webp#only-dark){ width="320" loading=lazy }</span><span class="pn-tile__name">Forms</span><span class="pn-tile__text">Errors at the right moment, sending, and the return key.</span></a>
+<a class="pn-tile" href="lists/" markdown="span"><span class="pn-tile__stage">![](assets/screens/lists-select-light.webp#only-light){ width="320" loading=lazy } ![](assets/screens/lists-select-dark.webp#only-dark){ width="320" loading=lazy }</span><span class="pn-tile__name">Lists</span><span class="pn-tile__text">Search, delete with an undo, and select several rows.</span></a>
+<a class="pn-tile" href="navigation/" markdown="span"><span class="pn-tile__stage">![](assets/screens/navigation-steps-light.webp#only-light){ width="320" loading=lazy } ![](assets/screens/navigation-steps-dark.webp#only-dark){ width="320" loading=lazy }</span><span class="pn-tile__name">Navigation</span><span class="pn-tile__text">Sign-in, a few questions in a row, and deleting a record.</span></a>
+<a class="pn-tile" href="collapsing-header/" markdown="span"><span class="pn-tile__stage">![](assets/screens/collapsing-header-light.webp#only-light){ width="320" loading=lazy } ![](assets/screens/collapsing-header-dark.webp#only-dark){ width="320" loading=lazy }</span><span class="pn-tile__name">Collapsing header</span><span class="pn-tile__text">A header that hides as you scroll, on the UI thread.</span></a>
+<a class="pn-tile" href="fieldnotes/" markdown="span"><span class="pn-tile__stage">![](assets/screens/fieldnotes-store-light.webp#only-light){ width="320" loading=lazy } ![](assets/screens/fieldnotes-store-dark.webp#only-dark){ width="320" loading=lazy }</span><span class="pn-tile__name">Field Notes</span><span class="pn-tile__text">A tour of a complete app, from its database to its tests.</span></a>
 
-## Complete apps
+</div>
 
-The repository also includes runnable projects with their own setup instructions:
+## Start from a whole screen
 
-- [Field Notes](examples/fieldnotes.md): the reference app, which uses
-  capabilities, networking, deep links, and the release path together.
-- [Inbox](https://github.com/pythonnative/pythonnative/tree/main/examples/inbox):
-  the extension SDK's acceptance test, an offline app with variable-height
-  lists, shared state, search, editing, persistence, native navigation, and a
-  generated native extension.
-- [Feature catalog](https://github.com/pythonnative/pythonnative/tree/main/examples/e2e-suite):
-  component and API demonstrations used by the mobile E2E suite.
+The [playground](playground.md) has room for more code, and what you write there gets a link you can share. Start from one of
+these:
 
-## Working from a project
+- [Habits](playground.md#example=habits): cards, a gradient, and a progress bar that springs. It's the app on the home page.
+- [Tasks](playground.md#example=tasks): typing, checking off, and rows that fade and slide into place.
+- [Recipes](playground.md#example=recipes): two tabs, with a list that opens a recipe on its own screen.
+- [Drag](playground.md#example=drag): a card you can throw, and springs that catch it.
+- [Counter](playground.md#example=counter): almost nothing, for starting something of your own.
+
+## Find an example of one thing
+
+| To see | Look at |
+| --- | --- |
+| Any single component, live | [Components](api/components.md) |
+| Rows, columns, footers, and grids | [Layout](guides/layout.md) |
+| Colors, dark mode, shadows, and text | [Styling](guides/styling.md) |
+| State that's shared, saved, or undone | [State](guides/state.md) |
+| Loading data, with its waiting and its failures | [Async and data](guides/async.md) |
+| Springs, gestures, and layout animations | [Motion](guides/motion.md) and [Gestures](guides/gestures.md) |
+| The camera, maps, notifications, and purchases | [Capabilities](guides/capabilities/index.md) |
+
+## Read a complete app { #complete-apps }
+
+These are in the repository's
+[`examples`](https://github.com/pythonnative/pythonnative/tree/main/examples) directory:
+
+- **[Field Notes](https://github.com/pythonnative/pythonnative/tree/main/examples/fieldnotes)** is a journal with photos, voice
+  notes, a map, reminders, and live sync. It keeps working offline. [Take the tour](examples/fieldnotes.md).
+- **[Inbox](https://github.com/pythonnative/pythonnative/tree/main/examples/inbox)** is an issue tracker with 2,000 rows of
+  different heights, search as you type, and edits that show at once and roll back if saving fails. It's also the example to read
+  if you're writing a native extension, because it uses
+  [one](https://github.com/pythonnative/pythonnative/tree/main/examples/inbox-extension).
+- **[The feature catalog](https://github.com/pythonnative/pythonnative/tree/main/examples/e2e-suite)** has a screen per
+  feature. PythonNative's own tests run it on both platforms, so it's a good place to check how something is called.
+
+To run one, clone the repository, go to its directory, and start the preview:
 
 ```bash
-pn init my-app
-cd my-app
-# Edit app/main.py and paste any of the snippets below.
-pn preview       # dev server + browser preview with Fast Refresh
-pn run android   # or: pn run ios
+git clone https://github.com/pythonnative/pythonnative
+cd pythonnative/examples/fieldnotes
+pn preview
 ```
 
-The `app/main.py` that `pn init` writes already renders a small
-counter with a detail screen; replace it with one of the snippets to
-try a different example. The quickest way to iterate is
-[`pn preview`](guides/browser-preview.md), which renders the app in a
-browser tab and Fast Refreshes on every save; `pn run` puts it on a
-device or simulator connected to the same dev server.
+Inbox needs its extension built first. Its
+[README](https://github.com/pythonnative/pythonnative/blob/main/examples/inbox/README.md) has the command.
 
-## Snippets
+## Use an example in your own project
 
-### Reusable components
+Any example here works as an app. Create a project, put the code in `app/main.py`, and make sure the last component is called
+`App`:
 
-Compose small components and pass them as children:
-
-```python
-import pythonnative as pn
-
-
-@pn.component
-def LabeledInput(label: str = "", placeholder: str = "") -> pn.Node:
-    return pn.Column(
-        pn.Text(label, style={"font_size": 14, "bold": True}),
-        pn.TextInput(placeholder=placeholder),
-        style={"gap": 4},
-    )
-
-
-@pn.component
-def SignUp() -> pn.Node:
-    return pn.ScrollView(
-        pn.Column(
-            pn.Text("Sign up", style={"font_size": 24, "bold": True}),
-            LabeledInput(label="Name", placeholder="Enter your name"),
-            LabeledInput(label="Email", placeholder="you@example.com"),
-            pn.Button("Submit", on_press=lambda: print("submitted")),
-            style={"gap": 12, "padding": 16},
-        )
-    )
+```bash
+pn init my_app
+cd my_app
+pn preview
 ```
-
-### Theming
-
-```python
-from dataclasses import replace
-
-import pythonnative as pn
-
-LIGHT = replace(pn.LIGHT_THEME, colors=replace(pn.LIGHT_THEME.colors, primary="#0A84FF"))
-DARK = replace(pn.DARK_THEME, colors=replace(pn.DARK_THEME.colors, primary="#64D2FF"))
-
-
-class HeaderStyles:
-    def __init__(self, theme: pn.Theme) -> None:
-        self.title: pn.Style = {**theme.typography.title, "color": theme.colors.primary}
-        self.container = pn.style(padding=theme.spacing.md, background_color=theme.colors.background)
-
-
-@pn.component
-def Header() -> pn.Node:
-    styles = pn.use_styles(HeaderStyles)  # rebuilt only when the theme changes
-    return pn.View(pn.Text("Hello", style=styles.title), style=styles.container)
-
-
-@pn.component
-def App() -> pn.Node:
-    return pn.ThemeProvider(Header(), light=LIGHT, dark=DARK)
-```
-
-`ThemeProvider` picks `LIGHT` or `DARK` from the color scheme, and the
-navigators use the same theme. See [Styling](guides/styling.md#themes).
-
-### Wrapping with an error boundary
-
-```python
-@pn.component
-def Risky() -> pn.Node:
-    raise RuntimeError("oops")
-
-
-@pn.component
-def Safe() -> pn.Node:
-    return pn.ErrorBoundary(
-        Risky(),
-        fallback=lambda exc: pn.Text(f"Failed: {exc}"),
-    )
-```
-
-### Flex distribution and absolute positioning
-
-```python
-@pn.component
-def LayoutShowcase() -> pn.Node:
-    return pn.Column(
-        pn.Row(
-            pn.View(style={"flex": 1, "height": 60, "background_color": "#FAD"}),
-            pn.View(style={"flex": 2, "height": 60, "background_color": "#ADF"}),
-            pn.View(style={"flex": 1, "height": 60, "background_color": "#DFA"}),
-            style={"gap": 8, "align_items": "stretch"},
-        ),
-        pn.View(
-            pn.View(style={"position": "absolute", "top": 8, "left": 8,
-                           "width": 32, "height": 32,
-                           "background_color": "#F00"}),
-            pn.View(style={"position": "absolute", "bottom": 8, "right": 8,
-                           "width": 32, "height": 32,
-                           "background_color": "#0A0"}),
-            style={"width": 200, "height": 120, "background_color": "#EEE"},
-        ),
-        style={"gap": 12, "padding": 16},
-    )
-```
-
-See [Layout engine](concepts/layout.md) for the full set of supported
-flexbox features.
 
 ## Next steps
 
-- See a complete app: [Field Notes](examples/fieldnotes.md).
-- Walk through the smallest possible app: [Hello world](examples/hello-world.md).
-- Learn the bigger picture: [Mental model](concepts/mental-model.md).
-- See the live API: [Package overview](api/pythonnative.md).
+- [Get started](getting-started.md) if you haven't installed PythonNative yet.
+- [Follow the tutorial](tutorial.md) to build one app from start to finish.
+- [Try the playground](playground.md) if you want to write something before you install anything.
