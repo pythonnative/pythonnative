@@ -4,10 +4,15 @@
 import pythonnative as pn
 from pythonnative.testing import render
 
-def test_counter():
+@pn.component
+def Counter() -> pn.Node:
+    count, set_count = pn.use_state(0)
+    return pn.Button(f"Count: {count}", on_press=lambda: set_count(count + 1))
+
+def test_counter() -> None:
     result = render(Counter())
     assert result.get_by_text("Count: 0")
-    result.press(result.get_by_text("+"))
+    result.press(result.get_by_text("Count: 0"))
     assert result.get_by_text("Count: 1")
 ```
 """

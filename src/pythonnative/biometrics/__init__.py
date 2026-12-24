@@ -19,7 +19,7 @@ Example:
     ```python
     from pythonnative.biometrics import Biometrics
 
-    async def unlock():
+    async def unlock() -> None:
         if await Biometrics.authenticate("Unlock your vault"):
             show_secrets()
     ```

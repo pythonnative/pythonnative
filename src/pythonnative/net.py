@@ -11,30 +11,33 @@ WebSockets are in [`pythonnative.websocket`][pythonnative.websocket].
 
 Example:
     ```python
+    from pathlib import Path
+
     import pythonnative as pn
 
 
-    async def load_user(user_id):
+    async def load_user(user_id: int) -> dict[str, str]:
         resp = await pn.fetch(
             f"https://api.example.com/users/{user_id}",
             headers={"Accept": "application/json"},
         )
         resp.raise_for_status()
-        return resp.json()
+        user: dict[str, str] = resp.json()
+        return user
 
 
-    async def upload_photo(path):
+    async def upload_photo(path: Path) -> None:
         resp = await pn.fetch(
             "https://api.example.com/photos",
             method="POST",
             body={"caption": "Trailhead"},
-            files={"photo": Path(path)},
+            files={"photo": path},
             on_upload_progress=lambda sent, total: print(sent, "of", total),
         )
         resp.raise_for_status()
 
 
-    async def download(url, destination):
+    async def download(url: str, destination: Path) -> None:
         resp = await pn.fetch(url, stream=True)
         with open(destination, "wb") as out:
             async for chunk in resp.chunks():

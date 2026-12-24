@@ -20,15 +20,13 @@ Example:
     import pythonnative as pn
 
 
-    async def remember_user(user):
-        await pn.AsyncStorage.set_json("current_user", user.to_dict())
+    async def save_draft(title: str, tags: list[str]) -> None:
+        await pn.AsyncStorage.set_json("draft", {"title": title, "tags": tags})
 
 
-    async def restore_session():
-        user_dict = await pn.AsyncStorage.get_json("current_user")
-        if user_dict is None:
-            return None
-        return User.from_dict(user_dict)
+    async def restore_title() -> str:
+        draft = await pn.AsyncStorage.get_json("draft")
+        return draft["title"] if draft else ""
     ```
 """
 

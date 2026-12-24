@@ -255,7 +255,7 @@ def lazy(loader: Callable[[], Any]) -> Callable[..., Any]:
         Chart = pn.lazy(lambda: __import__("app.chart", fromlist=["Chart"]).Chart)
 
         @pn.component
-        def Dashboard():
+        def Dashboard() -> pn.Node:
             return pn.Suspense(
                 Chart(points=[1, 2, 3]),
                 fallback=pn.ActivityIndicator(),

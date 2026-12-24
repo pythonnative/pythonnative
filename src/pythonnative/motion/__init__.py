@@ -12,6 +12,7 @@ from pythonnative import gestures
 
 @pn.component
 def Card() -> pn.Node:
+    card = pn.style(width=160, height=100, border_radius=16, background_color="#0287C3")
     x = pn.use_shared_value(0.0)
 
     @pn.worklet
@@ -23,7 +24,7 @@ def Card() -> pn.Node:
         x.value = pn.with_spring(0, velocity=event.velocity_x)
 
     moved = pn.use_animated_style(lambda: {"transform": [{"translate_x": x.value}]})
-    return pn.View(style=[CARD, moved], gestures=[gestures.Pan(on_change=drag, on_end=release)])
+    return pn.View(style=[card, moved], gestures=[gestures.Pan(on_change=drag, on_end=release)])
 ```
 
 The everyday names are exported from ``pythonnative`` itself; this module

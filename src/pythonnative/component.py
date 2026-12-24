@@ -370,7 +370,7 @@ def component(fn: RenderFn[P]) -> Component[P]:
         import pythonnative as pn
 
         @pn.component
-        def Greeting(name: str = "World"):
+        def Greeting(name: str = "World") -> pn.Node:
             return pn.Text(f"Hello, {name}!")
         ```
     """
@@ -419,12 +419,12 @@ def memo(
         ```python
         @pn.memo
         @pn.component
-        def ExpensiveRow(label: str):
+        def ExpensiveRow(label: str) -> pn.Node:
             ...
 
         @pn.memo(equal=lambda a, b: a["id"] == b["id"])
         @pn.component
-        def Row(id: int, extra: dict):
+        def Row(id: int, extra: dict[str, str]) -> pn.Node:
             ...
         ```
     """

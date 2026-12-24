@@ -444,7 +444,10 @@ def set_error_handler(handler: Optional[Callable[[BaseException, str], None]]) -
         ```python
         import pythonnative as pn
 
-        pn.set_error_handler(lambda error, phase: crash_reporter.capture(error, tags={"phase": phase}))
+        def report(error: BaseException, phase: str) -> None:
+            print(f"{phase} failed: {error!r}")  # send it to your crash reporter
+
+        pn.set_error_handler(report)
         ```
     """
     global _error_handler

@@ -161,10 +161,8 @@ def ErrorBoundary(
 
     Example:
         ```python
-        import pythonnative as pn
-
         pn.ErrorBoundary(
-            MyRiskyComponent(),
+            Chart(data=data),
             fallback=lambda err, reset: pn.Column(
                 pn.Text(f"Error: {err}"),
                 pn.Button("Retry", on_press=reset),
@@ -221,15 +219,13 @@ def Suspense(
 
     Example:
         ```python
-        import pythonnative as pn
-
         @pn.component
-        async def Profile(user_id: str):
+        async def Profile(user_id: str) -> pn.Node:
             user = await api.fetch_user(user_id)
             return pn.Text(user.name)
 
         @pn.component
-        def Screen():
+        def Screen() -> pn.Node:
             return pn.Suspense(
                 Profile(user_id="42"),
                 fallback=pn.ActivityIndicator(),

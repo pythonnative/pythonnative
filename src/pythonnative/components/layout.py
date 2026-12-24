@@ -50,7 +50,7 @@ def View(
       resolves ``margin_start`` / ``padding_end`` / absolute ``start``
       / ``end`` insets.
     - ``overflow``: ``"visible"`` (default) or ``"hidden"``.
-    - ``spacing`` (alias ``gap``; per-axis ``row_gap`` /
+    - ``gap`` (or ``row_gap`` /
       ``column_gap``), ``padding``, ``background_color``,
       ``border_radius``, ``border_width``, ``border_color``,
       ``shadow_color``, ``shadow_offset``, ``shadow_opacity``,

@@ -136,7 +136,7 @@ def BlurView(
         pn.ImageBackground(
             pn.BlurView(pn.Text("Caption"), blur_type="dark", style=pn.style(padding=12)),
             source=pn.asset("images/hero.jpg"),
-            style=pn.style(height=200, justify_content="flex-end"),
+            style=pn.style(height=200, justify_content="flex_end"),
         )
         ```
     """

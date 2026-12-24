@@ -9,7 +9,7 @@ Example:
     ```python
     import pythonnative as pn
 
-    async def share_link():
+    async def share_link() -> None:
         await pn.Share.share(
             message="Check out PythonNative!",
             url="https://example.com",

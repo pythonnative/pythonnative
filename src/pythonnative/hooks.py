@@ -37,7 +37,7 @@ Example:
     import pythonnative as pn
 
     @pn.component
-    def Counter(initial: int = 0):
+    def Counter(initial: int = 0) -> pn.Node:
         count, set_count = pn.use_state(initial)
         return pn.Column(
             pn.Text(f"Count: {count}"),
@@ -796,7 +796,7 @@ def use_state(initial: Any = None) -> Tuple[Any, StateSetter[Any]]:
         import pythonnative as pn
 
         @pn.component
-        def Counter():
+        def Counter() -> pn.Node:
             count, set_count = pn.use_state(0)
             return pn.Button(
                 f"Count: {count}",
@@ -989,10 +989,10 @@ def use_effect(effect: Callable[[], Any], deps: Deps = None) -> None:
         import pythonnative as pn
 
         @pn.component
-        def Clock():
+        def Clock() -> pn.Node:
             now, set_now = pn.use_state("")
 
-            async def tick():
+            async def tick() -> None:
                 while True:
                     set_now(time.strftime("%H:%M:%S"))
                     await asyncio.sleep(1)
@@ -1225,10 +1225,19 @@ def use_imperative_handle(
 
     Example:
         ```python
+        from collections.abc import Callable
+
+        import pythonnative as pn
+
+        class Form:
+            def __init__(self, reset: Callable[[], None]) -> None:
+                self.reset = reset
+
         @pn.component
-        def VideoPlayer(source: str, ref: pn.Ref | None = None):
-            pn.use_imperative_handle(ref, lambda: PlayerController(...), [source])
-            return pn.View(...)
+        def NameForm(ref: pn.Ref[Form] | None = None) -> pn.Node:
+            name, set_name = pn.use_state("")
+            pn.use_imperative_handle(ref, lambda: Form(reset=lambda: set_name("")), [])
+            return pn.TextInput(value=name, on_change=set_name)
         ```
     """
 
@@ -1282,7 +1291,7 @@ def use_resource(fetcher: Callable[[], Any], deps: Deps = None) -> Resource[Any]
     Example:
         ```python
         @pn.component
-        async def UserCard(user_id: str):
+        async def UserCard(user_id: str) -> pn.Node:
             user = await pn.use_resource(lambda: api.get_user(user_id), [user_id])
             return pn.Text(user["name"])
         ```
@@ -1340,12 +1349,12 @@ def use_transition() -> Tuple[bool, Callable[[Callable[[], None]], None]]:
     Example:
         ```python
         @pn.component
-        def Search():
+        def Search() -> pn.Node:
             query, set_query = pn.use_state("")
             results_for, set_results_for = pn.use_state("")
             is_pending, start_transition = pn.use_transition()
 
-            def on_change(text):
+            def on_change(text) -> None:
                 set_query(text)  # urgent: keep the input responsive
                 start_transition(lambda: set_results_for(text))
 
@@ -1460,13 +1469,13 @@ def use_query(
     Example:
         ```python
         @pn.component
-        def UserCard(user_id: str):
+        def UserCard(user_id: str) -> pn.Node:
             q = pn.use_query(lambda: api.get_user(user_id), [user_id])
             if q.loading:
                 return pn.Text("Loading...")
             if q.error:
                 return pn.Text(f"Error: {q.error}")
-            return pn.Text(q.data["name"])
+            return pn.Text(q.data["name"] if q.data else "Not found")
         ```
     """
     from .query import default_client
@@ -1525,7 +1534,7 @@ class MutationCall(Generic[T]):
         save_button.on_press = lambda: mutate(post)
 
         # Or await for the result:
-        async def submit():
+        async def submit() -> None:
             try:
                 created = await mutate(post)
             except ApiError as exc:
@@ -1574,13 +1583,13 @@ def use_mutation(
     Example:
         ```python
         @pn.component
-        def NewPostForm():
+        def NewPostForm() -> pn.Node:
             state, save = pn.use_mutation(api.create_post)
 
             return pn.Column(
                 pn.Button("Save", on_press=lambda: save(post)),
                 state.loading and pn.Text("Saving..."),
-                state.error and pn.Text(str(state.error)),
+                pn.Text(str(state.error)) if state.error else None,
             )
         ```
     """
@@ -1813,7 +1822,7 @@ class Context(Generic[T]):
             Theme = pn.create_context({"primary": "#007AFF"})
 
             @pn.component
-            def App():
+            def App() -> pn.Node:
                 return Theme.Provider(Header(), Body(), value={"primary": "#FF0000"})
             ```
         """
@@ -1930,7 +1939,7 @@ def use_back_handler(handler: Callable[[], bool]) -> None:
     Example:
         ```python
         @pn.component
-        def Editor():
+        def Editor() -> pn.Node:
             dirty, set_dirty = pn.use_state(False)
             pn.use_back_handler(lambda: dirty)  # block back while dirty
             ...

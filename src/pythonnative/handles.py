@@ -25,7 +25,7 @@ Example:
     import pythonnative as pn
 
     @pn.component
-    def Search():
+    def Search() -> pn.Node:
         field = pn.use_ref()
         pn.use_effect(lambda: field.current and field.current.focus(), [])
         return pn.TextInput(placeholder="Search", ref=field)

@@ -22,9 +22,9 @@ Example:
     import pythonnative as pn
 
     if url := pn.Linking.get_initial_url():
-        navigate_to(url)
+        print("Opened by", url)
 
-    unsubscribe = pn.Linking.add_listener(navigate_to)
+    unsubscribe = pn.Linking.add_listener(lambda url: print("Received", url))
     ```
 """
 

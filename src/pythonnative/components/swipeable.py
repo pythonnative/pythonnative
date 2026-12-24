@@ -73,8 +73,8 @@ def Swipeable(
         ```python
         pn.Swipeable(
             EntryRow(entry),
-            right_actions=pn.Pressable(pn.Icon("trash-2"), on_press=lambda: delete(entry.id)),
-            on_open=lambda side: haptics(),
+            right_actions=pn.Pressable(pn.Icon("trash"), on_press=lambda: delete(entry.id)),
+            on_open=lambda side: pn.Haptics.selection(),
         )
         ```
 

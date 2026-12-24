@@ -20,7 +20,7 @@ def use_navigation() -> Navigation:
     Example:
         ```python
         @pn.component
-        def HomeScreen():
+        def HomeScreen() -> pn.Node:
             nav = pn.use_navigation()
             return pn.Button("Open", on_press=lambda: nav.push(ItemScreen(id=42)))
         ```
@@ -75,7 +75,7 @@ def use_focus_effect(effect: Callable[[], Any], deps: Optional[Sequence[Any]] = 
     Example:
         ```python
         @pn.component
-        def Feed():
+        def Feed() -> pn.Node:
             pn.use_focus_effect(lambda: refresh(), [])
             ...
         ```

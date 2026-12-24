@@ -15,7 +15,7 @@ Example:
     import pythonnative as pn
 
     @pn.component
-    def Banner():
+    def Banner() -> pn.Node:
         state = pn.use_app_state()
         return pn.Text(f"App is {state}")
     ```

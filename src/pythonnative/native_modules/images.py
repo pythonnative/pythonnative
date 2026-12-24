@@ -11,8 +11,10 @@ Example:
     ```python
     import pythonnative as pn
 
-    size = await pn.Images.get_size(pn.asset("images/hero.jpg"))
-    await pn.Images.prefetch("https://example.com/banner.png")
+    async def prepare() -> None:
+        size = await pn.Images.get_size(pn.asset("images/hero.jpg"))
+        print(size.width, size.height)
+        await pn.Images.prefetch("https://example.com/banner.png")
     ```
 
 Off device (tests, ``pn preview``) sizes are read from the file headers

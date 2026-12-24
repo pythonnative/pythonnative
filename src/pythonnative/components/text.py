@@ -65,7 +65,7 @@ def Text(
         "Read the ",
         pn.Text("terms", on_press=open_terms, style=pn.style(color="#06F")),
         ".",
-        max_lines=2,
+        style=pn.style(max_lines=2),
         ellipsize_mode="tail",
         selectable=True,
     )

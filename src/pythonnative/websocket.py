@@ -13,7 +13,7 @@ Example:
         async with pn.WebSocket("wss://example.com/feed") as socket:
             await socket.send_json({"subscribe": "news"})
             async for message in socket:
-                handle(message)
+                print(message)
     ```
 
 Leaving the block closes the connection, so a task owned by ``use_effect`` cleans

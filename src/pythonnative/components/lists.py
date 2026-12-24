@@ -390,10 +390,8 @@ class ListController:
 
     Example:
         ```python
-        import pythonnative as pn
-
         @pn.component
-        def Chat(messages):
+        def Chat(messages: list[str]) -> pn.Node:
             list_ref = pn.use_ref()
             pn.use_layout_effect(
                 lambda: list_ref.current and list_ref.current.scroll_to_end(animated=False),

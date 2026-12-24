@@ -410,15 +410,17 @@ def RefreshControl(
 
     Example:
         ```python
+        import asyncio
+
         import pythonnative as pn
 
         @pn.component
-        def MyList():
+        def MyList() -> pn.Node:
             refreshing, set_refreshing = pn.use_state(False)
 
-            def reload():
+            async def reload() -> None:
                 set_refreshing(True)
-                # ... fetch data ...
+                await asyncio.sleep(1)  # fetch data here
                 set_refreshing(False)
 
             return pn.ScrollView(

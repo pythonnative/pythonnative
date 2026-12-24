@@ -13,7 +13,7 @@ Example:
     title_size = pn.Platform.select({"ios": 17, "android": 16, "default": 16})
 
     @pn.component
-    def App():
+    def App() -> pn.Node:
         return pn.Text(
             f"Running on {pn.Platform.OS} {pn.Platform.Version}",
             style={"font_size": title_size},

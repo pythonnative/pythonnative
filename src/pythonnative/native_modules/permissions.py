@@ -26,8 +26,9 @@ that plugin is in the build.
 Example:
     ```python
     import pythonnative as pn
+    from pythonnative.camera import Camera
 
-    async def scan():
+    async def scan() -> None:
         if await pn.Permissions.request("camera") != "granted":
             return
         await Camera.take_photo()

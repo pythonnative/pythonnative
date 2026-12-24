@@ -17,14 +17,14 @@ Example:
     import pythonnative as pn
 
 
-    async def maybe_delete():
+    async def maybe_delete() -> None:
         if await pn.Alert.confirm(
             title="Delete item?",
             message="This action cannot be undone.",
             confirm_label="Delete",
             cancel_label="Keep",
         ):
-            await delete_item()
+            print("Deleted")
     ```
 """
 

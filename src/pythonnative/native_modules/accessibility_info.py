@@ -19,7 +19,7 @@ Example:
     import pythonnative as pn
 
     @pn.component
-    def Toast(message: str):
+    def Toast(message: str) -> pn.Node:
         reduce_motion = pn.use_reduce_motion()
         pn.use_effect(lambda: pn.AccessibilityInfo.announce(message), [message])
         return pn.Text(message, style=pn.style(opacity=1 if reduce_motion else 0.9))

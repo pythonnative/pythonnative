@@ -20,7 +20,7 @@ Example:
     async def snap() -> None:
         path = await Camera.take_photo(quality=0.8)
         if path is not None:
-            await upload(path)
+            print("Saved to", path)
 
     @pn.component
     def Scanner() -> pn.Node:

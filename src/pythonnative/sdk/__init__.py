@@ -58,7 +58,7 @@ Example:
 
 
     @pn.component
-    def App():
+    def App() -> pn.Node:
         return pn.Column(
             Badge(text="3", color="#0A84FF"),
             pn.Text("Inbox"),
