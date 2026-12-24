@@ -106,6 +106,11 @@ def on_page_markdown(markdown: str, page: Any, config: Any, files: Any) -> str:
     return API.sub(lambda match: _api_table(match["names"].split()), markdown)
 
 
+def on_page_content(html: str, page: Any, config: Any, files: Any) -> str:
+    """Turn the anchors written as ``[](){ #name }`` from empty links into plain anchors."""
+    return html.replace('<a href="" id=', "<a id=")
+
+
 def on_post_build(config: Any) -> None:
     """Publish the playground runtime, Markdown sources, and ``llms.txt``."""
     site = Path(config.site_dir)

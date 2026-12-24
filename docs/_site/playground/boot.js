@@ -42,6 +42,13 @@ class InPageSocket extends EventTarget {
 }
 window.WebSocket = InPageSocket;
 
+// The error screen and `autofocus` inputs focus themselves. While someone types in the
+// page's editor, that would take the keyboard away from them.
+const realFocus = HTMLElement.prototype.focus;
+HTMLElement.prototype.focus = function (options) {
+  if (document.hasFocus()) realFocus.call(this, options);
+};
+
 const post = (message) => window.parent.postMessage({ source: "pn-playground", ...message }, "*");
 const failure = (error) => ({ ok: false, error: String(error?.message ?? error), ...(error?.code ? { code: error.code } : {}) });
 
@@ -76,7 +83,10 @@ window.pnRequest = (text) => {
   const shell = window.pnPreview;
   if (message[0] === "dev") {
     const payload = message[1] || {};
-    if (payload.type === "error" || payload.ok === false) post({ type: "error", text: payload.text || payload.error });
+    if (payload.type === "error" && payload.text) {
+      failed = true;
+      post({ type: "error", text: payload.text });
+    } else if (payload.type === "error" || payload.ok === false) post({ type: "error" });
     else if (payload.type === "reload") post({ type: "reloaded", mode: payload.mode });
     shell.bridge.onDev(payload);
     return null;
@@ -86,15 +96,18 @@ window.pnRequest = (text) => {
   return result === undefined ? null : result;
 };
 
-/** Resolves once the app has put its first views on the screen. */
+/** Whether the last run raised an error, which the page shows in place of "Running". */
+let failed = false;
+
+/** Resolves once the app has put its first views, or the error screen, on the screen. */
 const mounted = new Promise((resolve) => {
   const screens = document.getElementById("pn-screens");
   const observer = new MutationObserver(() => {
-    if (!screens.querySelector(".pn-root")) return;
+    if (!screens.querySelector(".pn-root") && !document.getElementById("pn-error-overlay")) return;
     observer.disconnect();
     requestAnimationFrame(resolve);
   });
-  observer.observe(screens, { childList: true, subtree: true });
+  observer.observe(document.body, { childList: true, subtree: true });
 });
 
 const progress = (text) => post({ type: "progress", text });
@@ -122,9 +135,10 @@ window.addEventListener("message", async (event) => {
   if (event.source !== window.parent || message?.target !== "pn-playground") return;
   if (message.type === "run") {
     await open;
+    failed = false;
     python.run(message.code, !!message.fresh);
     await mounted;
-    post({ type: "running" });
+    post({ type: "running", failed });
   } else if (message.type === "scheme" && window.pnPreview && window.pnPreview.scheme !== message.scheme) {
     window.pnPreview.toggleScheme();
   } else if (message.type === "device" && window.pnPreview) {

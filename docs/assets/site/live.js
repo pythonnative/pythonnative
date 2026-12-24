@@ -215,19 +215,19 @@ class Runner {
 
   receive(event) {
     if (event.source !== this.frame?.contentWindow || event.data?.source !== "pn-playground") return;
-    const { type, text, level } = event.data;
+    const { type, text, level, failed } = event.data;
     if (type === "progress") this.onStatus(text, "busy");
     else if (type === "ready") this.send({ type: "run", code: this.queued });
     else if (type === "running") {
       this.queued = null;
       this.screen.classList.add("pn-is-live");
-      this.onStatus("Running. Edit the code to update it.", "live");
+      if (!failed) this.onStatus("Running. Edit the code to update it.", "live");
     } else if (type === "log") {
       // PythonNative's own trace lines aren't the example's output.
       if (!/^\[(PN|pn)\](?! WARN)|^\[pn preview\]/.test(text)) this.onLog(text, level);
     } else if (type === "error") {
-      this.onStatus("Something raised an error.", "error");
-      this.onLog(text, "error");
+      this.onStatus("The code raised an error. Edit it to try again.", "error");
+      if (text) this.onLog(text, "error");
     } else if (type === "reloaded") this.onStatus("Updated. Component state was kept where it could be.", "live");
     else if (type === "fatal") {
       this.onLog(text, "error");
@@ -407,6 +407,10 @@ async function mountPlayground(root) {
   root.runner = runner;
   runner.run(editor.value);
 }
+
+// The theme leaves these without a name for screen readers.
+document.querySelector(".md-search")?.setAttribute("aria-label", "Search");
+document.querySelector(".md-progress")?.setAttribute("aria-label", "Loading the page");
 
 // -- page lifecycle -------------------------------------------------------------------
 

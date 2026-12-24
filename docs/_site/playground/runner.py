@@ -6,7 +6,9 @@ directly instead of over a WebSocket. Everything else (mounting, Fast
 Refresh, error screens) is the preview's own code.
 """
 
+import contextlib
 import importlib
+import io
 import os
 import sys
 from typing import Any, List
@@ -16,6 +18,8 @@ import js
 from pythonnative import bridge, diagnostics
 from pythonnative.bridge import codec
 from pythonnative.bridge.web import WebTransport
+from pythonnative.errors import ErrorReport
+from pythonnative.hosts.base import ScreenHost
 from pythonnative.preview import PreviewSession
 
 ROOT = "/home/pyodide"
@@ -59,8 +63,28 @@ class Session(PreviewSession):
         self.transport.on_dev_message = self._on_dev_message
         diagnostics.set_dev_mode(True)
         diagnostics.set_error_reporter(self, self._report_error)
+        diagnostics.add_listener(self._describe_error)
         bridge.set_transport(self.transport)
 
+    def _describe_error(self, report: ErrorReport) -> None:
+        """Tell the page about an error, with the traceback cut down to the example's own code."""
+        if report.level != "error":
+            return
+        lines = [f"{report.type}: {report.message}" if report.message else report.type]
+        for frame in reversed(report.frames):
+            if not frame.framework:
+                lines += [f"  line {frame.line}, in {frame.function}", f"    {frame.code}"]
+        self.transport.send_dev({"type": "error", "phase": report.phase, "text": "\n".join(lines)})
+
+
+def _show_redbox(self: ScreenHost, exc: BaseException, phase: str = "render") -> None:
+    # The page prints `_describe_error`'s version, so drop the full traceback.
+    with contextlib.redirect_stderr(io.StringIO()):
+        _original_show_redbox(self, exc, phase)
+
+
+_original_show_redbox = ScreenHost.show_redbox
+ScreenHost.show_redbox = _show_redbox  # type: ignore[method-assign]
 
 os.makedirs(os.path.dirname(MAIN), exist_ok=True)
 open(f"{ROOT}/app/__init__.py", "w").close()

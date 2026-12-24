@@ -5,7 +5,7 @@ SNAP = pn.Spring(damping=14, stiffness=160)
 
 
 @pn.component
-def App() -> pn.Node:
+def Card() -> pn.Node:
     x = pn.use_shared_value(0.0)
     y = pn.use_shared_value(0.0)
     scale = pn.use_shared_value(1.0)
@@ -63,3 +63,11 @@ def App() -> pn.Node:
         pn.Text(f"Dropped {drops} times", style=pn.style(font_size=16, color="#7C8C99")),
         style=pn.style(flex=1, justify_content="center", align_items="center", gap=48),
     )
+
+
+Root = pn.StackNavigator(pn.Screen(Card, title="Drag"))
+
+
+@pn.component
+def App() -> pn.Node:
+    return pn.NavigationContainer(Root)

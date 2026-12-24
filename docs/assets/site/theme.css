@@ -51,7 +51,7 @@
   --md-code-hl-name-color: #22323f;
   --md-code-hl-operator-color: #526575;
   --md-code-hl-punctuation-color: #526575;
-  --md-code-hl-comment-color: #637786;
+  --md-code-hl-comment-color: #5c6f7e;
   --md-code-hl-variable-color: #526575;
   --md-footer-bg-color: #f5f8fa;
   --md-footer-bg-color--dark: #f5f8fa;
@@ -305,3 +305,5 @@ html .md-footer-meta.md-typeset a:hover { color: var(--md-default-fg-color); }
 @media screen and (max-width: 44.984375em) {
   .md-content__inner > .highlight, .md-content__inner > .tabbed-set, .md-content__inner > .doc-heading ~ .highlight { margin-inline: 0; }
 }
+.md-source__facts { opacity: 1; color: var(--pn-muted); }
+.md-source__fact { opacity: 1; }

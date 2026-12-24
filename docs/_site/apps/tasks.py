@@ -57,7 +57,7 @@ def TaskRow(task: Task, on_toggle: Callable[[], None], on_remove: Callable[[], N
 
 
 @pn.component
-def App() -> pn.Node:
+def Tasks() -> pn.Node:
     theme = pn.use_theme()
     tasks, set_tasks = pn.use_state(FIRST_TASKS)
     title, set_title = pn.use_state("")
@@ -76,7 +76,6 @@ def App() -> pn.Node:
         set_tasks([task for task in tasks if task != target])
 
     return pn.ScrollView(
-        pn.Text("Tasks", style=pn.style(font_size=34, bold=True, color=theme.colors.text)),
         pn.Text(
             f"{remaining} left to do",
             style=pn.style(font_size=16, color=theme.colors.text_secondary),
@@ -95,7 +94,7 @@ def App() -> pn.Node:
                 color=theme.colors.text,
             ),
         ),
-        *[
+        [
             TaskRow(
                 task,
                 on_toggle=partial(toggle, task),
@@ -106,3 +105,11 @@ def App() -> pn.Node:
         style=pn.style(flex=1, background_color=theme.colors.background),
         content_container_style=pn.style(padding=20, gap=12),
     )
+
+
+Root = pn.StackNavigator(pn.Screen(Tasks, title="Tasks", header_large_title=True))
+
+
+@pn.component
+def App() -> pn.Node:
+    return pn.NavigationContainer(Root)
