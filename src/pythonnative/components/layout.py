@@ -30,7 +30,7 @@ def View(
     key: Optional[str] = None,
     **props: Unpack[ViewProps],
 ) -> Element:
-    """Universal flex container (like React Native's ``View``).
+    """A flexbox container, in either direction.
 
     Defaults to ``flex_direction: "column"`` (override via ``style``).
 
@@ -50,7 +50,7 @@ def View(
       resolves ``margin_start`` / ``padding_end`` / absolute ``start``
       / ``end`` insets.
     - ``overflow``: ``"visible"`` (default) or ``"hidden"``.
-    - ``spacing`` (alias ``gap``; per-axis ``row_gap`` /
+    - ``gap`` (or ``row_gap`` /
       ``column_gap``), ``padding``, ``background_color``,
       ``border_radius``, ``border_width``, ``border_color``,
       ``shadow_color``, ``shadow_offset``, ``shadow_opacity``,
@@ -86,7 +86,7 @@ def Column(
     key: Optional[str] = None,
     **props: Unpack[ViewProps],
 ) -> Element:
-    """Arrange children vertically.
+    """A container that stacks its children vertically.
 
     Convenience wrapper around [`View`][pythonnative.View] with
     ``flex_direction`` locked to ``"column"``. Use ``View`` directly if
@@ -124,7 +124,7 @@ def Row(
     key: Optional[str] = None,
     **props: Unpack[ViewProps],
 ) -> Element:
-    """Arrange children horizontally.
+    """A container that places its children side by side.
 
     Convenience wrapper around [`View`][pythonnative.View] with
     ``flex_direction`` locked to ``"row"``. Use ``View`` directly if you
@@ -161,7 +161,7 @@ def Spacer(
     flex: Optional[float] = None,
     key: Optional[str] = None,
 ) -> Element:
-    """Insert empty space inside a flex container.
+    """Empty space between siblings, fixed or growing.
 
     Pass ``size`` for a fixed gap, or ``flex`` to expand and absorb
     remaining space.
@@ -231,7 +231,7 @@ def ScrollView(
     ref: Optional[Ref] = None,
     key: Optional[str] = None,
 ) -> Element:
-    """Wrap children in a scrollable container.
+    """A container that scrolls vertically or horizontally.
 
     ``ScrollView`` typically takes a single child (a ``Column`` or
     ``Row`` aggregating the scrollable content). It accepts ``*children``
@@ -280,7 +280,8 @@ def ScrollView(
         shows_scroll_indicator: When ``False``, hides the scroll bar.
         paging_enabled: When ``True``, the scroll view snaps to
             multiples of its own size (carousel behavior).
-        bounces: When ``False``, disables the iOS rubber-band overscroll.
+        bounces: When ``False``, turns off the bounce past the end on iOS,
+            and the overscroll effect on Android.
         keyboard_dismiss_mode: ``"none"`` (default), ``"on_drag"``, or
             ``"interactive"``. Controls whether scrolling dismisses
             the keyboard.
@@ -288,7 +289,7 @@ def ScrollView(
             view dismisses the keyboard: ``"never"`` (the default; a
             tap dismisses it), ``"always"`` (never dismiss), or
             ``"handled"`` (dismiss only when nothing inside handled the
-            tap).
+            tap). Android treats ``"handled"`` like ``"always"``.
         snap_to_interval: Snap the resting offset to multiples of this
             many points (a carousel of fixed-size cards).
         snap_to_alignment: Which edge of the viewport the snapped
@@ -398,7 +399,7 @@ def SafeAreaView(
     style: StyleProp = None,
     key: Optional[str] = None,
 ) -> Element:
-    """Container that respects safe-area insets (notch, status bar, home indicator).
+    """A container that pads its children away from the notch, status bar, and home indicator.
 
     Applies the platform-reported insets as extra padding on the
     selected edges and re-renders automatically when the insets change
@@ -485,14 +486,9 @@ def KeyboardAvoidingView(
     style: StyleProp = None,
     key: Optional[str] = None,
 ) -> Element:
-    """Wrap content that should shift up when the keyboard is shown.
+    """A container that makes room for the on-screen keyboard.
 
-    Subscribes to the platform-reported keyboard height (via
-    [`use_keyboard_height`][pythonnative.use_keyboard_height]
-    internally) and shifts its content so the focused text input stays
-    visible. On iOS the height comes from
-    ``UIKeyboardWillShowNotification``; on Android from the window's
-    IME insets.
+    Moves its content so the focused field stays above the keyboard.
 
     Args:
         *children: Children rendered inside the avoiding container.

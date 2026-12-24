@@ -1,9 +1,9 @@
 """Application execution on a standard asyncio event loop.
 
-Mobile hosts start one application thread with :func:`start`. All Python
+Mobile hosts start one application thread with ``start``. All Python
 rendering, callbacks, and tasks run there. Native hosts own their UI threads
 and marshal view operations themselves. Headless programs can instead drive
-an ordinary local loop with :func:`run_blocking` and :func:`drain`.
+an ordinary local loop with ``run_blocking`` and ``drain``.
 """
 
 from __future__ import annotations
@@ -181,7 +181,20 @@ def invoke(callback: Callable[..., Any], *args: Any, scope: TaskScope | None = N
 
 
 def run_blocking(awaitable: Awaitlike[T], timeout: float | None = None) -> T:
-    """Wait for work from synchronous code; never block the application loop."""
+    """Wait for async work from ordinary code, off the application thread.
+
+    Args:
+        awaitable: The work to wait for.
+        timeout: Seconds to wait, or ``None`` for no limit.
+
+    Returns:
+        What ``awaitable`` resolved to.
+
+    Raises:
+        TimeoutError: If it takes longer than ``timeout``.
+        RuntimeError: If called on the application thread. ``await`` the work
+            there instead.
+    """
     loop = get_loop()
     if loop.is_running() and _on_loop_thread(loop):
         if inspect.iscoroutine(awaitable):

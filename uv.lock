@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.13"
 resolution-markers = [
     "python_full_version >= '3.15'",
@@ -1034,7 +1034,7 @@ dev = [
     { name = "websockets", specifier = ">=15" },
 ]
 docs = [
-    { name = "mkdocs", specifier = ">=1.5" },
+    { name = "mkdocs", specifier = ">=1.5,<2" },
     { name = "mkdocs-autorefs", specifier = ">=1.0" },
     { name = "mkdocs-material", extras = ["imaging"], specifier = ">=9.5" },
     { name = "mkdocstrings", extras = ["python"], specifier = ">=0.24" },

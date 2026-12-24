@@ -1,12 +1,4 @@
-"""Props shared by the built-in components, declared once as ``TypedDict``s.
-
-Every built-in view accepts the [`AccessibilityProps`][pythonnative.AccessibilityProps]
-keywords, and the plain containers and [`Pressable`][pythonnative.Pressable]
-also accept the [`ViewProps`][pythonnative.ViewProps] layout and gesture
-keywords. Factories declare them as ``**props: Unpack[...]``, so a type
-checker validates each keyword exactly as if it were spelled out in the
-signature, and the reference documentation describes each one here
-instead of in every factory.
+"""Keywords shared by the built-in components, as ``TypedDict`` classes.
 
 ```python
 pn.View(
@@ -34,7 +26,7 @@ __all__ = ["AccessibilityProps", "CommonProps", "MotionProps", "ViewProps"]
 
 
 class AccessibilityProps(TypedDict, total=False):
-    """Assistive-technology and UI-test keywords accepted by every built-in view.
+    """Assistive-technology and UI-test keywords that most components accept.
 
     Attributes:
         accessibility_label: Spoken description for screen readers.
@@ -81,7 +73,7 @@ class AccessibilityProps(TypedDict, total=False):
 
 
 class MotionProps(TypedDict, total=False):
-    """Layout animation and shared-element keywords accepted by every built-in view (RFC 0009).
+    """Layout animation and shared-element keywords that most components accept.
 
     Attributes:
         entering: Animation that runs when the view mounts: a preset from
@@ -108,10 +100,12 @@ class MotionProps(TypedDict, total=False):
 
 
 class CommonProps(AccessibilityProps, MotionProps, total=False):
-    """Keywords every built-in view accepts.
+    """Keywords that most components accept.
 
     That's every [`AccessibilityProps`][pythonnative.AccessibilityProps] and
-    [`MotionProps`][pythonnative.MotionProps] key.
+    [`MotionProps`][pythonnative.MotionProps] key. A component that takes them
+    has ``**props`` in its signature. Wrap one that doesn't in a
+    [`View`][pythonnative.View].
     """
 
 

@@ -1,21 +1,27 @@
 # Async runtime
 
-PythonNative starts one standard `asyncio` event loop on a dedicated application
-thread. Component rendering, effects, event handlers, and async tasks run on
-that thread. UIKit and Android retain their own UI threads; native bridge calls
-marshal view operations there and queue events back to Python.
+Your Python code runs on one standard `asyncio` event loop, on its own thread, the application
+thread.
+Any asyncio library works there. What PythonNative adds is ownership: a task
+started from a component belongs to it, and is canceled when it unmounts.
 
-Ordinary asyncio networking, `TaskGroup`, timeouts, synchronization primitives,
-and third-party async libraries run on this loop. A synchronous
-Python callback can still delay other Python work, so use `asyncio.to_thread`
-for blocking I/O and cooperative async work for long operations.
+| To | Use |
+| --- | --- |
+| Start async work from ordinary code | [`run_async`][pythonnative.run_async] |
+| Keep a task going after its component is gone | [`run_application_task`][pythonnative.runtime.run_application_task] |
+| Own a group of tasks yourself | [`TaskScope`][pythonnative.runtime.TaskScope] |
+| Call back in from another thread | [`call_threadsafe`][pythonnative.runtime.call_threadsafe] |
+| Wait for a result in a script or a test | [`run_blocking`][pythonnative.run_blocking] |
 
-Component effects and async event handlers have component lifetimes. Unmounting
-cancels their tasks. Use `runtime.run_application_task()` when work must survive
-the initiating component, and `TaskScope` for explicitly owned services.
-Native promises can register cancellation handlers; late results are ignored.
-
-Headless tests can use `run_blocking()` and `drain()`. Don't call `run_blocking()`
-from the running application loop; await the operation instead.
+A slow synchronous call holds up everything else on the loop, so move blocking
+work to a thread with `asyncio.to_thread`.
 
 ::: pythonnative.runtime
+    options:
+      show_root_heading: false
+      show_root_toc_entry: false
+
+## See also
+
+- [Async and data](../guides/async.md): how this fits into an app
+- [Lifecycle](../concepts/lifecycle.md): when a component's tasks end

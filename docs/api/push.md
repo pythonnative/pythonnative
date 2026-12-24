@@ -1,14 +1,19 @@
-# Push
+# Push notifications
 
-[`Push`][pythonnative.push.Push] registers for remote push and reports tokens and
-messages. It needs the `notifications` capability too, so use
-`use = ["notifications", "push"]` under `[plugins]`, with `notifications = true` and
-`remote_notifications = true` under `[permissions]`. See the
-[Push guide](../guides/capabilities/push.md).
+Receive notifications that your server sends. It's an opt-in [capability](../guides/capabilities/index.md), so turn it on in
+`pythonnative.toml` first:
+
+```toml title="pythonnative.toml"
+[plugins]
+use = ["notifications", "push"]
+```
+
+`push` builds on `notifications`, so list both.
+
+The [push notifications guide](../guides/capabilities/push.md) covers permissions, platform
+differences, and complete examples.
 
 ::: pythonnative.push
     options:
       show_root_heading: false
       show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]

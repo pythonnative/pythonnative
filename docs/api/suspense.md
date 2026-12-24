@@ -1,28 +1,16 @@
-# Suspense
+# Suspense and resources
 
-Primitives behind PythonNative's async rendering model: the
-[`Suspend`][pythonnative.suspense.Suspend] signal, the
-standard asyncio tasks that run `async def` component bodies, cached async values
-([`Resource`][pythonnative.Resource] /
-[`start_resource`][pythonnative.start_resource]), and code splitting
-with [`lazy`][pythonnative.lazy].
-
-The user-facing pieces are the [`Suspense`][pythonnative.Suspense]
-boundary component (documented with the other
-[components](components.md)) and the
-[`use_resource`][pythonnative.use_resource] hook (documented with the
-other [hooks](hooks.md)); this page covers the underlying machinery.
+Load data while a component renders, and let the nearest
+[`Suspense`](components/suspense.md) boundary show something until it's ready.
+[`use_resource`][pythonnative.use_resource] covers most screens. The functions here
+start a load early, share it, or split code.
 
 ::: pythonnative.suspense
     options:
       show_root_heading: false
       show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
 
-## Next steps
+## See also
 
-- Walk through async components, `Suspense`, and `use_resource`
-  end-to-end: [Async + data guide](../guides/async.md).
-- See how suspension threads through the render pass:
-  [Architecture](../concepts/architecture.md).
+- [Async and data](../guides/async.md): async components, resources, and errors
+- [`Suspense`](components/suspense.md): the boundary itself

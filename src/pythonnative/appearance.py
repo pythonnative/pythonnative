@@ -1,4 +1,4 @@
-"""System color-scheme (light / dark mode) tracking.
+"""Light and dark mode: read the current one, or override the system's.
 
 The platform screen host publishes the operating system's current
 appearance here (Android: ``Configuration.uiMode``; iOS:
@@ -95,7 +95,7 @@ def set_color_scheme(scheme: Optional[str]) -> None:
     Args:
         scheme: ``"light"`` or ``"dark"`` to force that appearance
             regardless of the system setting, or ``None`` to follow
-            the system again.
+            the system again. Any other value is ignored.
     """
     global _override_scheme
     coerced = _coerce(scheme) if scheme is not None else None

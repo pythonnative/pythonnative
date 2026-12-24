@@ -1,7 +1,12 @@
+---
+search:
+  exclude: true
+---
+
 # Changelog
 
-The canonical changelog lives at the repository root in
-[`CHANGELOG.md`](https://github.com/pythonnative/pythonnative/blob/main/CHANGELOG.md).
-The contents are included below so the docs site stays in sync.
+Every release, with its features and fixes. Upgrade with
+`pip install -U pythonnative`, and read the breaking changes first: before 1.0,
+a minor release can have some.
 
---8<-- "CHANGELOG.md"
+--8<-- "CHANGELOG.md:3:"

@@ -1,6 +1,6 @@
 """The layout phase of a reconciler pass.
 
-Layout runs in the renderer core (RFC 0007), beside the shadow tree the
+Layout runs in the renderer core, beside the shadow tree the
 commits build. Each commit carries the screen's layout roots and viewport;
 the core answers with the frames Python observes (views with a ref or an
 ``on_layout`` callback). This mixin publishes those frames to imperative

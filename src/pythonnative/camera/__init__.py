@@ -20,7 +20,7 @@ Example:
     async def snap() -> None:
         path = await Camera.take_photo(quality=0.8)
         if path is not None:
-            await upload(path)
+            print("Saved to", path)
 
     @pn.component
     def Scanner() -> pn.Node:
@@ -223,6 +223,9 @@ class CameraViewHandle(ViewHandle):
 
         Returns:
             The saved picture.
+
+        Raises:
+            ValueError: If ``quality`` isn't between 0 and 1.
         """
         result: Photo = await native_module("Camera").call_async(
             "take_picture", tag=self.tag, quality=_unit(quality, "quality")
@@ -365,6 +368,7 @@ class Camera:
         Raises:
             NativeModuleError: With the code ``busy`` when the screen is
                 already open.
+            ValueError: If ``quality`` isn't between 0 and 1.
         """
         result = await native_module("Camera").call_async(
             "take_photo", quality=_unit(quality, "quality"), allow_editing=bool(allow_editing)

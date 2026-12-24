@@ -1,9 +1,9 @@
 """Haptic feedback and raw vibration.
 
 [`Haptics`][pythonnative.Haptics] offers semantic, iOS-style feedback
-(impact, notification, selection) backed by ``UIFeedbackGenerator`` on
-iOS and ``VibrationEffect`` patterns on Android, and a blunt "buzz for N
-milliseconds" for cases where you want an explicit duration.
+(impact, notification, selection), and a blunt "buzz for N milliseconds"
+for cases where you want an explicit duration. It uses
+``UIFeedbackGenerator`` on iOS and short buzzes on Android.
 
 Every method is synchronous (the OS queues the effect and returns).
 Missing hardware is not an error: on a device without a Taptic Engine
@@ -17,7 +17,15 @@ from typing import Any
 from .registry import native_module
 
 ImpactStyle = str  # "light" | "medium" | "heavy" | "soft" | "rigid"
+"""The strength of a tap: ``"light"``, ``"medium"``, ``"heavy"``, ``"soft"``, or ``"rigid"``.
+
+A string that isn't one of these plays a medium tap.
+"""
 NotificationType = str  # "success" | "warning" | "error"
+"""What a notification buzz reports: ``"success"``, ``"warning"``, or ``"error"``.
+
+A string that isn't one of these plays ``"success"``.
+"""
 
 
 def _call(method: str, **args: Any) -> None:
@@ -25,7 +33,7 @@ def _call(method: str, **args: Any) -> None:
 
 
 class Haptics:
-    """Semantic haptic feedback (synchronous).
+    """Short vibrations that confirm an action.
 
     Raises:
         NativeModuleError: If the native module fails.
@@ -33,12 +41,23 @@ class Haptics:
 
     @staticmethod
     def impact(style: ImpactStyle = "medium") -> None:
-        """Play a physical "impact" tap of the given ``style``."""
+        """Play a physical "impact" tap of the given ``style``.
+
+        Args:
+            style: ``"light"``, ``"medium"``, ``"heavy"``, ``"soft"``, or
+                ``"rigid"``. On Android, each is one buzz of a different
+                length.
+        """
         _call("impact", style=style)
 
     @staticmethod
     def notification(type_: NotificationType = "success") -> None:
-        """Play a success / warning / error notification pattern."""
+        """Play the feedback for a success, a warning, or an error.
+
+        Args:
+            type_: ``"success"``, ``"warning"``, or ``"error"``. On Android,
+                each is one buzz of a different length.
+        """
         _call("notification", type=type_)
 
     @staticmethod

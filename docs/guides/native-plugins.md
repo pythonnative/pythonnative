@@ -1,126 +1,186 @@
 # Native plugins
 
-A plugin adds Swift and Kotlin to an app: component managers, native modules, and the project configuration they need.
-Every [first-party capability](capabilities/index.md) is one, built only with what this page describes, so
-`src/pythonnative/location/` and `src/pythonnative/biometrics/` are good examples to read.
+A native plugin is a folder of Swift and Kotlin with a manifest, `pn_plugin.json`, that tells the
+build what to do with it. Use one to share a module or component between apps, or to add an iOS or
+Android SDK, a permission, or an `Info.plist` key along with your code.
 
-## Layout
+This page is about the package around the native code. For the code itself, start with
+[Native modules](native-modules.md) or [Custom native components](custom-native-components.md). If
+you're not sure what you need, see [this table](native-modules.md#which-of-these-do-you-need).
 
-```text
-my_badge/
-    __init__.py            # the Python facade
-    native/
-        pn_plugin.json
-        schema.json        # generated from your Python declarations
-        ios/BadgePlugin.swift
-        android/com/example/badge/BadgePlugin.kt
-        web/index.js       # optional browser preview implementation
-```
+## Keep it in the app, or publish a package
 
-Publish it in a wheel with an entry point, and any app that requires your package picks it up. Its target wheel is inspected as data,
-so nothing runs on the build machine.
+A plugin that one app uses can stay in the app's project. List its folder:
 
 ```toml
+[plugins]
+paths = ["native/rating"]
+```
+
+A plugin that several apps use goes in a Python package. An app then gets the Python code, the
+Swift, and the Kotlin by requiring it:
+
+```toml
+[requirements]
+packages = ["star-rating"]
+```
+
+The folder is the same in both cases, so you can start in the app and move it later.
+
+## Publish a component as a package
+
+Here's the star rating from [Custom native components](custom-native-components.md) as a package:
+
+```text
+star-rating/
+    pyproject.toml
+    generate_contracts.py
+    src/
+        star_rating/
+            __init__.py                 (RatingProps and Rating)
+            native/
+                __init__.py             (empty)
+                pn_plugin.json
+                schema.json             (generated)
+                ios/
+                    RatingPlugin.swift
+                android/
+                    com/example/rating/RatingPlugin.kt
+```
+
+`pyproject.toml` has two parts that matter to PythonNative:
+
+```toml
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "star-rating"
+version = "0.1.0"
+requires-python = ">=3.13"
+
 [project.entry-points."pythonnative.plugins"]
-my_badge = "my_badge.native"
+star_rating = "star_rating.native"
+
+[tool.setuptools.packages.find]
+where = ["src"]
 
 [tool.setuptools.package-data]
-"my_badge.native" = ["*.json", "ios/**/*", "android/**/*", "web/**/*"]
+"star_rating.native" = ["*.json", "ios/**/*", "android/**/*"]
 ```
 
-For code inside one app, list the directory under `[plugins].paths` in `pythonnative.toml` instead.
+- `package-data` puts the native files in the wheel. Without it, setuptools leaves them out.
+- The `pythonnative.plugins` entry point tells `pn start` that the app has native code of its own,
+  so it doesn't try to run the app in PythonNative Go.
 
-## The Python side
+In `generate_contracts.py`, import `star_rating` instead of `app.rating`, and write to
+`src/star_rating/native/schema.json`. Then build the wheel, and check that the native files are in
+it:
 
-Declare the contract with a `Protocol`. [`plugin_module`][pythonnative.sdk.plugin.plugin_module] registers it
-with an off-device fallback, and [`plugin_component`][pythonnative.sdk.plugin.plugin_component] returns a typed
-element factory.
-
-```python
-from dataclasses import dataclass
-from typing import Any, Callable, Protocol
-
-from pythonnative.native_modules.registry import native_module
-from pythonnative.sdk.plugin import plugin_component, plugin_module
-
-
-class _ClockService(Protocol):
-    def now(self) -> float: ...
-
-
-class _Fallback:
-    def now(self) -> float:
-        import time
-
-        return time.time()
-
-
-plugin_module("Clock", _ClockService, plugin="my_badge", fallback=_Fallback)
-
-
-@dataclass
-class BadgeProps:
-    text: str = ""
-    on_press: Callable[[], Any] | None = None
-
-
-Badge = plugin_component("Badge", BadgeProps, plugin="my_badge", measurement="intrinsic")
-
-
-def now() -> float:
-    return native_module("Clock").call("now")
+```bash
+python generate_contracts.py
+uv build --wheel
+unzip -l dist/star_rating-0.1.0-py3-none-any.whl
 ```
 
-Write `schema.json` from those declarations with a small script, as in
-`examples/inbox-extension/generate_contracts.py`. The build generates Swift and Kotlin protocols and adapters from it, so your native code implements
-`ClockImplementation` and `BadgeProps` with the types already checked.
+Before you publish, try the wheel in an app. A requirement can be a path:
 
-For `async for` APIs, [`event_stream`][pythonnative.native_modules.registry.event_stream] pairs a start method and a stop method with an event, and stops delivery
-when the iteration ends for any reason.
+```toml
+[requirements]
+packages = ["vendor/star_rating-0.1.0-py3-none-any.whl"]
+```
 
-## The manifest
+```bash
+pn run android --prepare-only
+```
 
-`pn_plugin.json` is declarative: there's no build-time code, which is what keeps a wheel safe to inspect.
+`--prepare-only` sets up the native project without compiling it. The output should include
+"Bundled 1 native plugin(s) into the pythonnative module: rating." After that, `pn run` compiles
+your code as part of the app.
 
-| Key | Meaning |
-| --- | --- |
-| `name` | Required. An identifier, unique in the app. |
-| `contracts` | The generated `schema.json`. |
-| `requires.permissions` | `[permissions]` entries the app must declare. A missing one fails the build. |
-| `requires.plugins` | Plugins that must also be in the build. They're checked, not added. |
-| `options` | Options apps set in `[plugins.<name>]`. See below. |
-| `ios.entry` | The Swift type conforming to `PNPlugin`. |
-| `ios.dependencies` | SwiftPM packages at exact versions: `{"url", "version", "products"}`. |
-| `ios.resources` | Globs of files copied into the runtime's bundle. |
-| `ios.info_plist` | Keys merged into `Info.plist`. |
-| `ios.entitlements` | Keys merged into the entitlements file. |
-| `ios.privacy` | Merged into `PrivacyInfo.xcprivacy`: `accessed_api_types` (`{"type", "reasons"}`), `collected_data_types`, and `tracking_domains`. |
-| `ios.binary_targets` | `.xcframework` directories to link. |
-| `ios.c_target` | C sources as a SwiftPM target: `{"sources", "public_headers"}`. Swift imports it as `PNC_<name>`. |
-| `android.entry` | The Kotlin object implementing `PNPlugin`. |
-| `android.dependencies` | Maven coordinates at exact versions. |
-| `android.resources`, `android.assets` | Globs of Android resources and assets. |
-| `android.permissions` | `<uses-permission>` entries. |
-| `android.manifest` | XML fragments: `root` goes before `<application>`, `application` inside it. |
-| `android.cmake` | A `CMakeLists.txt` built into the app. Load its library with `System.loadLibrary`. |
-| `android.gradle_plugins` | Gradle plugins: `{"id", "version"}`. |
-| `android.files` | Files copied into the project: `{"from", "to"}`. `from` is a file inside the plugin, or a `path` option the app set. |
-| `ios.when`, `android.when` | Keys applied only when an option has a value. |
-| `web.entry` | An ES module for the browser preview. |
+The build reads the wheel as files and never imports it, so installing a plugin doesn't run any of
+its Python on the build machine. That's also why everything the build needs has to be in the
+manifest.
 
-Dictionaries merge recursively and lists merge as ordered unions. Two plugins setting one value differently is a build error naming
-both. `[ios].extra_info_plist` applies last, so an app always has the final say.
+## Add an SDK, a permission, and a key
 
-### Options
+A plugin around a vendor's SDK usually needs more than source files. This one adds the SDK on both
+platforms, asks the app for its key, and makes sure the app declares the camera permission:
 
 ```json
 {
+  "name": "scanner",
+  "contracts": "schema.json",
   "options": {
-    "google_services_file": {"type": "path"},
-    "android_api_key": {"type": "string", "env": "GOOGLE_MAPS_API_KEY"},
-    "tasks": {"type": "list", "default": []}
+    "sdk_key": {"type": "string", "required": true, "env": "SCANNER_KEY"}
   },
-  "ios": {"info_plist": {"BGTaskSchedulerPermittedIdentifiers": "${tasks}"}},
+  "requires": {"permissions": ["camera"]},
+  "ios": {
+    "entry": "ScannerPlugin",
+    "info_plist": {"ScannerKey": "${sdk_key}"},
+    "dependencies": [
+      {
+        "url": "https://github.com/example/scanner-ios.git",
+        "version": "3.2.0",
+        "products": ["Scanner"]
+      }
+    ]
+  },
+  "android": {
+    "entry": "com.example.scanner.ScannerPlugin",
+    "manifest": {"application": "android/application.xml"},
+    "dependencies": ["com.example:scanner:3.2.0"]
+  }
+}
+```
+
+`android/application.xml` goes inside `<application>` in the app's manifest:
+
+```xml
+<meta-data
+    android:name="com.example.scanner.KEY"
+    android:value="${sdk_key}" />
+```
+
+An app that uses the plugin sets the option in `pythonnative.toml`:
+
+```toml
+[permissions]
+camera = "Scan the code on your ticket."
+
+[plugins.scanner]
+sdk_key = "pk_123"
+```
+
+If something is missing, the build stops and says what to add:
+
+```text
+Error: Plugin 'scanner' needs 'camera' declared under [permissions] in pythonnative.toml, with
+the reason the system prompt shows.
+Error: Plugin 'scanner' requires [plugins.scanner].sdk_key or set SCANNER_KEY.
+```
+
+!!! warning "An option isn't a secret"
+    Anything in `Info.plist` or the Android manifest can be read out of the finished app. Use
+    options for keys that are meant to be public, and keep secret ones on a server.
+
+### Options
+
+An option has a `type`, which is `string`, `integer`, `boolean`, `path`, or `list`. It can also have
+a `default`, `required`, and `env`, the environment variable to read when the app doesn't set it. A
+`path` is relative to the app's project, and the file has to exist.
+
+`${sdk_key}` puts the value into the manifest or into an XML file. When a value is only a reference,
+such as `"${tasks}"`, it keeps its type, so a list stays a list. `${app_id}` and `${display_name}`
+are always there.
+
+To do something only when an option is set, put it under `when`. This applies Google's Gradle plugin
+if the app has a `google-services.json`:
+
+```json
+{
+  "options": {"google_services_file": {"type": "path", "default": null}},
   "android": {
     "when": {
       "google_services_file": {
@@ -132,60 +192,202 @@ both. `[ios].extra_info_plist` applies last, so an app always has the final say.
 }
 ```
 
-Types are `string`, `integer`, `boolean`, `path`, and `list`. `path` resolves against the project and must exist. `env` names a variable to read when
-the app's table leaves the option out, and `required` fails the build when neither supplies it. `${name}` substitutes in manifest values and fragments,
-keeping a whole-value reference's type. `${app_id}` and `${display_name}` are always available, and `${applicationId}` passes through to Gradle.
+## Provide a permission { #permissions }
 
-## Native code
+[`pn.Permissions`][pythonnative.Permissions] can ask for a permission only when a plugin in the
+build knows how. If yours uses one that no capability covers, such as contacts, register it next to
+your modules. Pick the name from the [permission catalog](permissions.md#permission-catalog), and
+list it under `requires.permissions`:
 
-Generated record types share one namespace across every plugin in a build, so a record
-named `Recording` in two plugins is a compile error. Give a record a name specific to
-your plugin, as `camera` does with `VideoRecording`.
+=== "Swift"
 
-Your sources compile inside the runtime's own module, so don't import `PythonNativeKit` in Swift.
+    ```swift
+    import Contacts
 
-```swift
-public enum BadgePlugin: PNPlugin {
-    public static func register(into registry: PNRegistry) {
-        registry.registerComponent("Badge") { BadgeManager() }
-        registry.registerModule(ClockModuleAdapter<ClockModule>.self)
-        registry.registerLifecycleHook(BadgeHook.shared)
-        PNPermissions.register("camera", CameraPermission())
+    public enum ContactsPlugin: PNPlugin {
+        public static func register(into registry: PNRegistry) {
+            PNPermissions.register("contacts", ContactsPermission())
+        }
     }
+
+    final class ContactsPermission: PNPermissionProvider {
+        func check(_ done: @escaping (String) -> Void) {
+            switch CNContactStore.authorizationStatus(for: .contacts) {
+            case .notDetermined: done("undetermined")
+            case .denied, .restricted: done("blocked")
+            default: done("granted")
+            }
+        }
+
+        func request(_ done: @escaping (String) -> Void) -> (() -> Void)? {
+            CNContactStore().requestAccess(for: .contacts) { _, _ in
+                DispatchQueue.main.async { self.check(done) }
+            }
+            return nil
+        }
+    }
+    ```
+
+=== "Kotlin"
+
+    ```kotlin
+    package com.example.contacts
+
+    import com.pythonnative.runtime.bridge.PNPlugin
+    import com.pythonnative.runtime.bridge.PNRegistry
+    import com.pythonnative.runtime.modules.PNPermissions
+
+    object ContactsPlugin : PNPlugin {
+        override fun register(registry: PNRegistry) {
+            PNPermissions.register("contacts", "android.permission.READ_CONTACTS")
+        }
+    }
+    ```
+
+Call `done` on the main thread, with one of the four statuses that `pn.Permissions` returns. iOS
+shows a prompt only once, so after a refusal the status is `"blocked"`.
+
+## Follow the app's lifecycle { #lifecycle-hooks }
+
+Some SDKs have to know when the app starts, or when a link or notification arrives. Register a hook
+and override the methods you need. The rest do nothing:
+
+=== "Swift"
+
+    ```swift
+    public enum ScannerPlugin: PNPlugin {
+        public static func register(into registry: PNRegistry) {
+            registry.registerLifecycleHook(ScannerHook.shared)
+        }
+    }
+
+    final class ScannerHook: PNAppLifecycleHook {
+        static let shared = ScannerHook()
+
+        func didEnterBackground() {
+            // Release the scanner.
+        }
+    }
+    ```
+
+=== "Kotlin"
+
+    ```kotlin
+    object ScannerPlugin : PNPlugin {
+        override fun register(registry: PNRegistry) {
+            registry.registerLifecycleHook(ScannerHook)
+        }
+    }
+
+    object ScannerHook : PNLifecycleHook {
+        override fun onActivityPaused(activity: Activity) {
+            // Release the scanner.
+        }
+    }
+    ```
+
+| When | iOS, `PNAppLifecycleHook` | Android, `PNLifecycleHook` |
+| --- | --- | --- |
+| The app starts | `didFinishLaunching` | `onApplicationCreate`, `onActivityCreated` |
+| It comes to the front | `willEnterForeground` | `onActivityResumed` |
+| It leaves the front | `didEnterBackground` | `onActivityPaused`, `onActivityStopped`, `onActivityDestroyed` |
+| A link opens it | `openURL`, `continueUserActivity` | `onNewIntent` |
+| A push notification arrives | `didReceiveRemoteNotification` | Use the SDK's own service |
+| The device registers for push | `didRegisterForRemoteNotifications`, `didFailToRegisterForRemoteNotifications` | Use the SDK's own service |
+| Another screen returns a result | Use the SDK's delegate | `onActivityResult`, `onRequestPermissionsResult` |
+| A background transfer finishes | `handleEventsForBackgroundSession` | Use `WorkManager` |
+
+On Android, a push or a scheduled job can start the app's process with no screen and no Python. If
+your code needs Python there, call `PNHeadless.ensureStarted()` first. On iOS, Python starts
+whenever the app does.
+
+## Manifest reference
+
+At the top level:
+
+| Key | Meaning |
+| --- | --- |
+| `name` | Required. Letters, digits, and underscores, and unique in the app |
+| `contracts` | The generated `schema.json` |
+| `options` | What an app can set in `[plugins.<name>]` |
+| `requires.permissions` | Names the app has to declare in `[permissions]` |
+| `requires.plugins` | Other plugins that have to be in the build. They're checked, not added |
+| `ios`, `android` | What each platform needs, below. At least one of them is required |
+| `web.entry` | A JavaScript module for the [browser preview](browser-preview.md#plugins-in-the-preview) |
+
+Under `ios`:
+
+| Key | Meaning |
+| --- | --- |
+| `entry` | The Swift type that conforms to `PNPlugin` |
+| `dependencies` | Swift packages, each with a `url`, an exact `version`, and `products` |
+| `resources` | Patterns for files to copy into the app |
+| `info_plist` | Keys to merge into `Info.plist` |
+| `entitlements` | Keys to merge into the entitlements file |
+| `privacy` | `accessed_api_types`, `collected_data_types`, and `tracking_domains` for the privacy manifest |
+| `binary_targets` | `.xcframework` folders to link |
+| `c_target` | C code to compile, with `sources` and `public_headers`. Swift imports it as `PNC_<name>` |
+| `when` | Any of these, applied when an option is set |
+
+Under `android`:
+
+| Key | Meaning |
+| --- | --- |
+| `entry` | The full name of the Kotlin object that implements `PNPlugin` |
+| `dependencies` | Maven coordinates with exact versions |
+| `resources`, `assets` | Patterns for Android resources and assets |
+| `permissions` | `<uses-permission>` names |
+| `manifest` | XML files to insert: `root` before `<application>`, and `application` inside it |
+| `gradle_plugins` | Gradle plugins, each with an `id` and a `version` |
+| `cmake` | A `CMakeLists.txt` to build. Load the library with `System.loadLibrary` |
+| `files` | Files to copy into the Gradle project, each with `from` and `to` |
+| `when` | Any of these, applied when an option is set |
+
+When several plugins set the same key, dictionaries and lists are merged. If two of them give one
+key different values, the build fails and names both. The app's own `[ios].extra_info_plist` is
+applied last, so it wins.
+
+## Read a file you ship
+
+List the files in the manifest, under `resources` for iOS and `assets` for Android:
+
+```json
+{
+  "ios": {"resources": ["ios/resources/*.json"]},
+  "android": {"assets": ["android/assets/*.json"]}
 }
 ```
 
-```kotlin
-object BadgePlugin : PNPlugin {
-    override fun register(registry: PNRegistry) {
-        registry.registerComponent("Badge") { BadgeManager() }
-        registry.registerModule { ClockModuleAdapter(ClockModule()) }
-        registry.registerLifecycleHook(BadgeHook)
-        PNPermissions.register("camera", "android.permission.CAMERA")
-    }
-}
-```
+Each plugin gets a folder with its own name, so two plugins can both have a `labels.json`. On iOS,
+the path inside the plugin is kept:
 
-Failures carry codes that reach Python's `NativeModuleError.code`: `NSError(domain: "my_code", ...)` in Swift, and
-`throw PNModuleError(message, "my_code")` in Kotlin.
+=== "Swift"
 
-### Lifecycle hooks
+    ```swift
+    let url = Bundle.module.url(
+        forResource: "labels", withExtension: "json",
+        subdirectory: "PluginResources/scanner/ios/resources")
+    ```
 
-A hook observes application events. Implement only what you need; every method has a default.
+=== "Kotlin"
 
-- **iOS, `PNAppLifecycleHook`:** `didFinishLaunching`, `didRegisterForRemoteNotifications`, `didFailToRegisterForRemoteNotifications`, `didReceiveRemoteNotification`,
-  `handleEventsForBackgroundSession`, `openURL`, `continueUserActivity`, `didEnterBackground`, and `willEnterForeground`. Hooks are installed before
-  `didFinishLaunching` returns, which `UNUserNotificationCenter` delegates and `BGTaskScheduler` need.
-- **Android, `PNLifecycleHook`:** `onApplicationCreate`, `onActivityCreated`, `onNewIntent`, `onActivityResult`, `onRequestPermissionsResult`, `onActivityResumed`,
-  `onActivityPaused`, `onActivityStopped`, and `onActivityDestroyed`. `onApplicationCreate` runs with no activity, for a process started by a push or a job. Call
-  `PNHeadless.ensureStarted()` when such code needs Python. On iOS, Python starts on every launch.
+    ```kotlin
+    val text = PNBridge.context().assets.open("scanner/labels.json")
+        .bufferedReader().use { it.readText() }
+    ```
 
-### Permissions
+## Avoid name clashes
 
-A name works in `pn.Permissions` only when a plugin in the build provides it. On iOS, implement `PNPermissionProvider`. On Android, give the manifest permission, what to
-request, and optionally `satisfiedBy` and `minSdk`.
+All plugins in an app are compiled together, along with the types generated from their contracts.
+Two plugins that both declare a `Recording` dataclass don't compile. Use names that belong to your
+plugin, such as `ScannerResult`, for dataclasses, Swift types, components, and modules.
 
-## The browser preview
+## Next steps
 
-A `web` entry exports `components`, element types mapped to `ViewManager` subclasses from `/static/renderer.js`, and `modules(host)`, which returns module implementations. Pass `browser=True` to
-`plugin_module` when the page implements the module; otherwise, calls go to the Python fallback. Components without a manager get a labeled placeholder.
+- [Native contracts](native-contracts.md): test that `schema.json` still matches your Python code
+  before each release.
+- [Inbox extension](https://github.com/pythonnative/pythonnative/tree/main/examples/inbox-extension):
+  read a complete package with resources and dependencies.
+- [First-party capabilities](https://github.com/pythonnative/pythonnative/tree/main/src/pythonnative):
+  see how `location`, `biometrics`, and the others use the same manifest.
+- [Configuration](configuration.md): look up everything `pythonnative.toml` accepts.

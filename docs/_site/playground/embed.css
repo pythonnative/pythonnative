@@ -1,0 +1,10 @@
+/* The docs page around the frame draws the controls, so only the device shows. */
+#pn-toolbar, #pn-console, #pn-connect, #pn-toasts { display: none !important; }
+html, body { background: transparent; }
+#pn-stage { background: transparent !important; padding: 0; overflow: hidden; }
+#pn-device-frame:not(.pn-frame-flat) { box-shadow: none; }
+body.pn-bare #pn-stage { display: block; }
+body.pn-bare #pn-device-frame { margin: 0; border-radius: 0; box-shadow: none; transform-origin: 0 0; }
+body.pn-bare .pn-screens, body.pn-bare .pn-overlays { border-radius: 0; }
+/* The preview doesn't size an app's root view yet, as the devices do (pythonnative/pythonnative#127). */
+.pn-root { right: 0; bottom: 0; }

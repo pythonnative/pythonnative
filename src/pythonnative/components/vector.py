@@ -37,7 +37,7 @@ def Svg(
     key: Optional[str] = None,
     **props: Unpack[CommonProps],
 ) -> Element:
-    """Draw vector shapes in a single native view.
+    """Vector shapes, drawn in a single native view.
 
     Pass shapes from ``pythonnative.svg`` (``Path``,
     ``Circle``, ``Rect``, ``Line``, ``Polyline``, ``Polygon``, ``Ellipse``,

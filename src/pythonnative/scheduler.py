@@ -164,9 +164,7 @@ def batch_updates() -> Generator[None, None, None]:
 
     Example:
         ```python
-        import pythonnative as pn
-
-        async def load():
+        async def load() -> None:
             with pn.batch_updates():
                 set_loading(False)
                 set_items(await api.list_items())
@@ -219,7 +217,7 @@ def run_urgently(fn: Callable[[], None]) -> None:
 
 
 def start_transition(fn: Callable[[], None]) -> None:
-    """Mark the state updates ``fn`` makes as a transition.
+    """Mark the state updates ``fn`` makes as low priority.
 
     Use it where no [`use_transition`][pythonnative.use_transition] is
     at hand, such as a helper that receives a component's state setter.
@@ -234,9 +232,11 @@ def start_transition(fn: Callable[[], None]) -> None:
 
     Example:
         ```python
+        from collections.abc import Callable
+
         import pythonnative as pn
 
-        def show_results(set_query, query: str) -> None:
+        def show_results(set_query: Callable[[str], None], query: str) -> None:
             pn.start_transition(lambda: set_query(query))
         ```
     """

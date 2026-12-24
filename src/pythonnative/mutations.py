@@ -5,7 +5,7 @@ referencing integer **tags** (stable per-view identifiers), and the
 whole list is applied in a single
 [`apply_mutations`][pythonnative.native_views.bridge_backend.BridgeBackend.apply_mutations]
 call. The renderer core validates the batch, lays it out, and turns it
-into a mount transaction for the platform's UI thread (RFC 0007); frames
+into a mount transaction for the platform's UI thread; frames
 never travel as ops.
 
 Why tags instead of view objects?

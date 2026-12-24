@@ -1,331 +1,474 @@
 # Lists
 
-[`FlatList`][pythonnative.FlatList] and
-[`SectionList`][pythonnative.SectionList] are the two list components
-shipped with PythonNative. Sections use frozen `Section(key=..., data=..., title=...)` records; section keys
-are unique and independent of their positions. Both lists are **virtualized**: only the rows
-inside (and just beyond) the viewport are mounted as native views.
-On mobile, `RecyclerView` (Android) and `UICollectionView` (iOS) own physical
-cell recycling. Rows remain ordinary keyed components in the application's
-logical tree. Providers, error boundaries, suspense boundaries, and cancellation
-therefore work across row and screen containers.
+[`FlatList`][pythonnative.FlatList] shows a scrolling collection of any length. You give it the data
+and a function that builds one row, and it creates only the rows near the screen, so ten thousand
+items scroll as smoothly as ten.
 
-Use stable keys and immutable data. A new data snapshot advances the list's
-revision; stale row requests are discarded. `estimated_item_height` provides an
-initial estimate for variable content, and native measurement refines row
-extents. Fixed heights, sections, grids, headers, footers, and pull-to-refresh
-use this native path too. The browser implements the same logical-row protocol;
-headless tests use a windowed scroll container.
-
-```python
+```python live="lists-basic" height="300" alt="A scrolling list of numbered stations with separators"
 import pythonnative as pn
 
-items = [{"id": i, "title": f"Row {i}"} for i in range(10_000)]
+STATIONS = [f"Station {number}" for number in range(1, 10_001)]
 
 
 @pn.component
-def Big() -> pn.Node:
+def StationRow(name: str) -> pn.Node:
+    color = pn.use_theme().colors.text
+    return pn.View(
+        pn.Text(name, style=pn.style(font_size=17, color=color)),
+        style=pn.style(height=52, padding_horizontal=20, justify_content="center"),
+    )
+
+
+def render_station(name: str, index: int) -> pn.Element:
+    return StationRow(name)
+
+
+def station_key(name: str, index: int) -> str:
+    return name
+
+
+@pn.component
+def App() -> pn.Node:
+    line = pn.style(height=1, background_color=pn.use_theme().colors.border)
     return pn.FlatList(
-        data=items,
-        item_height=44,
-        render_item=lambda item, _: pn.Text(item["title"]),
-        key_extractor=lambda item, _: str(item["id"]),
+        data=STATIONS,
+        render_item=render_station,
+        key_extractor=station_key,
+        item_height=52,
+        item_separator=pn.View(style=line),
+        style=pn.style(flex=1),
     )
 ```
 
-The list never holds 10,000 native views; only the window around the
-viewport ever exists.
+A list scrolls inside its own frame, so it needs one with a limited height. `flex=1` in a
+full-height screen gives it that. For a short, fixed set of things, such as the fields of a form, a
+[`ScrollView`](layout.md#scroll-when-it-doesnt-fit) is easier.
 
-## Incremental data
+## Give every row a key
 
-Use `ListData[T]` for frequently edited lists. It owns stable string keys and
-notifies mounted lists when items change. Keep it in a repository or create it
-with `use_memo` on the application thread:
+`key_extractor` returns a string that identifies an item, and the list uses it to follow the item
+when the data changes. With keys, inserting a row at the top moves the other rows down. Without
+them, rows are matched by position: a checkbox that was ticked in row 3 stays in row 3, even though
+a different item is there now.
+
+Use something that belongs to the item, such as its ID, and never its index. Two items with the same
+key raise a `ValueError`.
+
+## Set the row height
+
+| Your rows | Pass |
+| --- | --- |
+| All the same height | `item_height=52` |
+| Different heights that you can work out | `get_item_height=lambda item, index: ...` |
+| Different heights that depend on their content | `estimated_item_height=80`, a typical height |
+
+With known heights, the list can place any row without building it, which makes jumping to row 5,000
+exact. With an estimate, it measures each row as it appears and corrects itself, so the scroll
+indicator may shift a little.
+
+`separator_height=8` leaves a plain gap between rows. `item_separator` draws something there, and
+skips the last row.
+
+## Show something when the list is empty
+
+`list_empty` replaces the rows when there's no data. `list_header` and `list_footer` go above and
+below the rows and scroll with them.
+
+```python live="lists-empty" height="300" alt="A search field above a list of cities"
+import pythonnative as pn
+
+CITIES = ["Accra", "Bergen", "Cusco", "Dakar", "Ghent", "Hanoi", "Izmir", "Kyoto"]
+
+
+def render_city(name: str, index: int) -> pn.Element:
+    return pn.View(
+        pn.Text(name, style=pn.style(font_size=17)),
+        style=pn.style(height=44, justify_content="center"),
+    )
+
+
+@pn.component
+def App() -> pn.Node:
+    query, set_query = pn.use_state("")
+    matches = [name for name in CITIES if query.lower() in name.lower()]
+    muted = pn.style(color=pn.use_theme().colors.text_secondary)
+    return pn.Column(
+        pn.TextInput(value=query, on_change=set_query, placeholder="Search cities"),
+        pn.FlatList(
+            data=matches,
+            render_item=render_city,
+            key_extractor=lambda name, index: name,
+            item_height=44,
+            list_empty=pn.Text(f'No cities match "{query}"', style=muted),
+            style=pn.style(flex=1),
+        ),
+        style=pn.style(flex=1, gap=12, padding=20),
+    )
+```
+
+Type "zebra" to see the empty state. While the first load is still running, show an
+[`ActivityIndicator`][pythonnative.ActivityIndicator] instead of the list, so "nothing here" never
+flashes up before the data arrives.
+
+## Pull to refresh
+
+Pass a [`RefreshControl`][pythonnative.RefreshControl]. The spinner shows for as long as you say
+`refreshing` is true, so set it before the work and clear it after:
+
+```python
+import asyncio
+
+import pythonnative as pn
+
+
+@pn.component
+def Departures() -> pn.Node:
+    departures, set_departures = pn.use_state(["Riverside, 4 min", "Airport, 9 min"])
+    refreshing, set_refreshing = pn.use_state(False)
+
+    async def refresh() -> None:
+        set_refreshing(True)
+        await asyncio.sleep(1)  # stands in for a request
+        set_departures(["Riverside, 3 min", "Airport, 8 min"])
+        set_refreshing(False)
+
+    return pn.FlatList(
+        data=departures,
+        render_item=lambda text, index: pn.Text(text),
+        item_height=48,
+        refresh_control=pn.RefreshControl(refreshing=refreshing, on_refresh=refresh),
+        style=pn.style(flex=1),
+    )
+```
+
+The browser preview supports pull to refresh on a `ScrollView` but not on a list yet, so try this one
+on a phone.
+
+If the request can fail, put `set_refreshing(False)` in a `finally` block. A
+[query](async.md) keeps track of loading and errors for you.
+
+## Load more as the user scrolls
+
+`on_end_reached` runs when the end of the list comes within half a screen. Set
+`on_end_reached_threshold=1` to start a full screen earlier. It fires once, then waits for the data
+to change before it fires again.
+
+```python live="lists-infinite" height="300" alt="A list of numbered photos that keeps growing as you scroll"
+import asyncio
+
+import pythonnative as pn
+
+PAGE = 20
+
+
+def render_photo(number: int, index: int) -> pn.Element:
+    return pn.View(
+        pn.Text(f"Photo {number}", style=pn.style(font_size=17)),
+        style=pn.style(height=52, padding_horizontal=20, justify_content="center"),
+    )
+
+
+@pn.component
+def App() -> pn.Node:
+    photos, set_photos = pn.use_state(list(range(1, PAGE + 1)))
+    done = len(photos) >= 100
+
+    async def load_more() -> None:
+        if done:
+            return
+        await asyncio.sleep(1)  # stands in for a request
+        start = len(photos) + 1
+        set_photos([*photos, *range(start, start + PAGE)])
+
+    footer = pn.Text("That's all of them") if done else pn.ActivityIndicator()
+    return pn.FlatList(
+        data=photos,
+        render_item=render_photo,
+        key_extractor=lambda number, index: str(number),
+        item_height=52,
+        on_end_reached=load_more,
+        list_footer=pn.View(footer, style=pn.style(padding=20, align_items="center")),
+        style=pn.style(flex=1),
+    )
+```
+
+A page that doesn't fill the screen counts as reaching the end, so the next one loads without
+anyone scrolling. If a request fails, the data hasn't changed and the callback won't fire again,
+so put a Retry button in the footer.
+
+## Group rows into sections
+
+[`SectionList`][pythonnative.SectionList] takes a list of [`Section`][pythonnative.Section] records,
+each with a key, a title, and its own data. `sticky_section_headers` keeps the current header at the
+top until the next one pushes it away.
+
+```python live="lists-sections" height="300" alt="Contacts grouped under sticky A, B, and C headers"
+import pythonnative as pn
+
+NAMES = [
+    "Ada",
+    "Alan",
+    "Annie",
+    "Barbara",
+    "Blaise",
+    "Carol",
+    "Claude",
+    "Cleo",
+    "Edsger",
+]
+LETTERS = sorted({name[0] for name in NAMES})
+SECTIONS = [
+    pn.Section(key=letter, title=letter, data=[n for n in NAMES if n[0] == letter])
+    for letter in LETTERS
+]
+
+
+@pn.component
+def Header(title: str) -> pn.Node:
+    colors = pn.use_theme().colors
+    return pn.View(
+        pn.Text(title, style=pn.style(bold=True, color=colors.text)),
+        style=pn.style(
+            height=32,
+            padding_horizontal=20,
+            justify_content="center",
+            background_color=colors.border,
+        ),
+    )
+
+
+def render_name(name: str, item_index: int, section_index: int) -> pn.Element:
+    return pn.View(
+        pn.Text(name, style=pn.style(font_size=17)),
+        style=pn.style(height=48, padding_horizontal=20, justify_content="center"),
+    )
+
+
+@pn.component
+def App() -> pn.Node:
+    return pn.SectionList(
+        sections=SECTIONS,
+        render_item=render_name,
+        render_section_header=lambda section, index: Header(section.title or ""),
+        item_height=48,
+        section_header_height=32,
+        sticky_section_headers=True,
+        style=pn.style(flex=1),
+    )
+```
+
+Give sticky headers an opaque background, or the rows show through as they pass underneath. A
+`SectionList` is always vertical, and has no grid mode.
+
+## Show a grid
+
+`num_columns` puts several items side by side. `horizontal=True` turns the list on its side, and
+then `item_height` means the width of an item. A horizontal list has one row, so it ignores
+`num_columns`.
+
+```python live="lists-grid" height="310" alt="A three-column grid of colored tiles"
+import pythonnative as pn
+
+COLORS = ["#F6CE53", "#7CC4EC", "#F2A08B", "#9BD3A8", "#C7B6EE"]
+
+
+def render_tile(number: int, index: int) -> pn.Element:
+    return pn.View(
+        pn.View(
+            pn.Text(str(number), style=pn.style(color="#12202C", bold=True)),
+            style=pn.style(
+                flex=1,
+                align_items="center",
+                justify_content="center",
+                border_radius=12,
+                background_color=COLORS[index % len(COLORS)],
+            ),
+        ),
+        style=pn.style(height=100, padding=5),
+    )
+
+
+@pn.component
+def App() -> pn.Node:
+    return pn.FlatList(
+        data=list(range(1, 301)),
+        render_item=render_tile,
+        num_columns=3,
+        item_height=100,
+        style=pn.style(flex=1),
+    )
+```
+
+Cells have no gap of their own, so pad each one as above. The last line stretches to fill the width
+when it has fewer items than columns. To keep its cells the usual size, pad the data with `None`
+and render an empty `View` for those.
+
+## Swipe a row for actions
+
+Wrap the row in a [`Swipeable`][pythonnative.Swipeable] and give it something to reveal.
+[Gestures](gestures.md#swipeable) has a complete example, and every option.
+
+Swiping is quick for people who know about it and invisible to those who don't. Offer the same action
+somewhere else too, such as on the row's detail screen.
+
+## Add, remove, and reorder rows
+
+Change the data and the list follows. To animate the difference, pass a transition for each kind
+of change:
+
+```python live="lists-animated" height="340" alt="Shuffle and Add buttons above a list of colored rows"
+import random
+
+import pythonnative as pn
+from pythonnative.motion import FadeIn, FadeOut, LinearTransition
+
+COLORS = ["#F6CE53", "#7CC4EC", "#F2A08B", "#9BD3A8", "#C7B6EE"]
+
+
+def render_track(number: int, index: int) -> pn.Element:
+    return pn.View(
+        pn.Text(f"Track {number}", style=pn.style(color="#12202C", bold=True)),
+        style=pn.style(
+            height=44,
+            padding_horizontal=16,
+            justify_content="center",
+            border_radius=10,
+            background_color=COLORS[number % len(COLORS)],
+        ),
+    )
+
+
+@pn.component
+def App() -> pn.Node:
+    tracks, set_tracks = pn.use_state([1, 2, 3, 4])
+
+    return pn.Column(
+        pn.Row(
+            pn.Button(
+                "Shuffle",
+                on_press=lambda: set_tracks(random.sample(tracks, len(tracks))),
+            ),
+            pn.Button("Add", on_press=lambda: set_tracks([len(tracks) + 1, *tracks])),
+            style=pn.style(gap=12, justify_content="center"),
+        ),
+        pn.FlatList(
+            data=tracks,
+            render_item=render_track,
+            key_extractor=lambda number, index: str(number),
+            item_height=44,
+            separator_height=8,
+            item_entering=FadeIn(duration=200),
+            item_exiting=FadeOut(duration=150),
+            item_layout=LinearTransition(),
+            style=pn.style(flex=1),
+        ),
+        style=pn.style(flex=1, gap=12, padding=20),
+    )
+```
+
+Rows need keys for this to work. The `entering` and `exiting` props on the row itself have no
+effect, because the list creates and removes rows while scrolling too. There's no built-in way to
+drag rows into a new order.
+
+### Pass new data, not changed data
+
+Give the list a new sequence when something changes, as with any state. If you have to change a list
+in place, pass a `data_revision` that goes up each time so the `FlatList` knows to look again.
+
+### Edit very large lists
+
+Copying a list of 100,000 items to change one of them is wasteful. [`ListData`][pythonnative.ListData]
+holds the items by key and tells the list exactly what changed:
 
 ```python
 from dataclasses import dataclass, replace
+
 import pythonnative as pn
+
 
 @dataclass(frozen=True)
 class Message:
     id: str
-    title: str
+    text: str
+    read: bool = False
+
+
+messages = pn.ListData(
+    [Message("a", "Hello"), Message("b", "Are you there?")],
+    key=lambda message: message.id,
+)
+
+
+def mark_read(id: str) -> None:
+    messages.update(id, replace(messages.get(id), read=True))
 
 
 def render_message(message: Message, index: int) -> pn.Element:
-    return pn.Text(message.title)
+    return pn.Text(message.text, style=pn.style(bold=not message.read))
 
 
 @pn.component
-def Messages() -> pn.Node:
-    messages = pn.use_memo(
-        lambda: pn.ListData([Message("a", "Hello")], key=lambda message: message.id),
-        [],
-    )
-
-    def edit() -> None:
-        new_key = f"message-{messages.revision}"
-        with messages.batch():
-            messages.update("a", replace(messages.get("a"), title="Edited"))
-            messages.append(Message(new_key, "New message"))
-            messages.move(new_key, 0)
-
-    return pn.Column(
-        pn.Button("Edit messages", on_press=edit),
-        pn.FlatList(data=messages, render_item=render_message, style={"flex": 1}),
-        style={"flex": 1},
-    )
-```
-
-Omit `key_extractor` when passing `ListData`; the source owns its keys. Mutate
-it on its creating thread. `update(key, replacement)` preserves identity;
-`insert(index, item)`, `append(item)`, `remove(key)`, `move(key, final_index)`,
-and `clear()` publish explicit edits. `batch()` combines notifications, including
-nested batches. It doesn't roll back successful edits if its body raises.
-
-A one-item update does constant metadata work and sends one row record, even
-with 100,000 items. Initial mounting and expired history require a full metadata
-snapshot. Structural edits shift indexed arrays, so insertion and reordering
-aren't constant-time operations. The bounded journal defaults to 1,024 changes;
-each mounted list tracks its own committed revision.
-
-The incremental path supports ordinary single-column lists with fixed or
-estimated heights. Grids and `get_item_height` use the sequence adapter below.
-Changing rendering callbacks or list decorations also invalidates the snapshot.
-Keep callbacks stable with module-level functions or `use_callback`.
-
-## Data snapshots
-
-Lists accept a `Sequence` and cache keys and row metadata separately from the
-scrolling window. Keep `render_item`, `key_extractor`, and height callbacks
-stable when the parent rerenders, using module-level functions or
-`use_callback`. Scrolling then does work proportional to the mounted window.
-
-Prefer replacing data with a new sequence. If you mutate a sequence in place,
-increment `data_revision` when passing it to `FlatList` or `SectionList`.
-The revision invalidates the cached snapshot. Native prefetch requests mount
-nearby rows, and keyed anchoring preserves the visible row as measurements or
-data updates change extents above it.
-
-## Row heights
-
-Three ways to tell the list how tall rows are, in order of preference:
-
-- `item_height=44`: uniform rows. Offsets are exact and cheap, and
-  native containers can skip estimating that extent.
-- `get_item_height=lambda item, i: ...`: exact per-row extents
-  without measurement. Native containers use those extents directly.
-- Nothing at all: rows start at `estimated_item_height` (default 44)
-  and are corrected with their measured extent once they've been on
-  screen. Native containers refine their layout as measurements arrive;
-  variable-height rows use the same recycling path as fixed-height rows.
-
-`separator_height=` adds a fixed gap below every row. For a drawn
-divider, pass `item_separator=` an element or a zero-argument function
-returning one; it renders after every row except the last (and, in a
-`SectionList`, only between the items of a section, never after a
-header or a section's last item):
-
-```python
-pn.FlatList(
-    data=items,
-    item_height=44,
-    item_separator=lambda: pn.View(style={"height": 1, "background_color": "#E5E7EB"}),
-)
-```
-
-## Pull-to-refresh
-
-Use [`RefreshControl`][pythonnative.RefreshControl] as a prop on
-either `FlatList` or [`ScrollView`][pythonnative.ScrollView]:
-
-```python
-@pn.component
-def Pullable() -> pn.Node:
-    refreshing, set_refreshing = pn.use_state(False)
-
-    def reload() -> None:
-        set_refreshing(True)
-        # ... fetch data ...
-        set_refreshing(False)
-
+def Inbox() -> pn.Node:
     return pn.FlatList(
-        data=items,
-        item_height=44,
-        refresh_control=pn.RefreshControl(
-            refreshing=refreshing,
-            on_refresh=reload,
-        ),
+        data=messages, render_item=render_message, style=pn.style(flex=1)
     )
 ```
 
-## Row taps
+It also has `append`, `insert`, `remove`, `move`, and `clear`, and `with messages.batch():` groups
+several edits into one update. `ListData` already knows its keys, so leave `key_extractor` out. Edit
+it from event handlers, effects, and coroutines, not from other threads.
 
-Wrap the row in a [`Pressable`][pythonnative.Pressable] inside
-`render_item`:
+## Scroll to a row { #imperative-scrolling }
 
-```python
-def render_row(item: dict[str, Any], index: int) -> pn.Element:
-    return pn.Pressable(
-        pn.Text(item["title"]),
-        on_press=lambda: open_detail(item["id"]),
-    )
-```
-
-## Infinite scroll
-
-`on_end_reached` fires once when the user scrolls within
-`on_end_reached_threshold` viewports of the end (re-arming when the
-data length changes), which is the hook for pagination:
+Pass a ref, and the list puts a [`ListController`][pythonnative.ListController] in it:
 
 ```python
-pn.FlatList(
-    data=items,
-    item_height=44,
-    on_end_reached=load_next_page,
-    on_end_reached_threshold=0.5,  # half a viewport from the bottom
-)
-```
+import pythonnative as pn
 
-`on_viewable_items_changed` reports the set of visible rows whenever
-it changes, as a list of frozen `ViewableItem` records with `.index`, `.key`, and `.item`; on a
-`SectionList` the list covers items only, with flat indices.
-`on_scroll` receives a [`ScrollEvent`][pythonnative.ScrollEvent] as the
-list scrolls.
 
-## Imperative scrolling
-
-Pass a [`use_ref`][pythonnative.use_ref] as `ref=` and the list
-publishes a [`ListController`][pythonnative.ListController] on
-`ref.current`:
-
-```python
 @pn.component
-def JumpableList() -> pn.Node:
-    list_ref = pn.use_ref()
+def Chapters(titles: list[str]) -> pn.Node:
+    controller = pn.use_ref()
 
     return pn.Column(
-        pn.Button("Jump to row 200", on_press=lambda: list_ref.current.scroll_to_index(200)),
-        pn.FlatList(data=items, item_height=44, ref=list_ref, style={"flex": 1}),
-        style={"flex": 1},
+        pn.Button("Last chapter", on_press=lambda: controller.current.scroll_to_end()),
+        pn.FlatList(
+            data=titles,
+            render_item=lambda title, index: pn.Text(title),
+            item_height=44,
+            ref=controller,
+            style=pn.style(flex=1),
+        ),
+        style=pn.style(flex=1),
     )
 ```
 
-The controller exposes `scroll_to_index(i, animated=True)`,
-`scroll_to_offset(points, animated=True)`, and
-`scroll_to_end(animated=True)`. To start at a given row instead, pass
-`initial_scroll_index=`; the list scrolls there without animation once
-it mounts.
+`scroll_to_index(20)` goes to a row and `scroll_to_offset(0)` returns to the top. All three animate
+unless you pass `animated=False`. To open the list partway down, pass `initial_scroll_index`.
 
-## Grids, headers, and empty states
+### Start at the bottom, like a chat
 
-- `num_columns=2` chunks items into grid rows.
-- `horizontal=True` scrolls on the x-axis (extents become widths).
-- `list_header=` / `list_footer=` render once before/after all rows.
-- `list_empty=` renders when `data` is empty.
+`inverted=True` flips the list: the first item sits at the bottom, and the user scrolls up for
+more. Keep the data newest first, and `on_end_reached` then loads older messages.
 
-## Animating rows
+## Keep a long list fast
 
-Rows belong to the native list, which recycles them, so a row's own
-`entering` and `exiting` props don't apply. List-level props animate
-rows when the data changes, never when you scroll:
+- **Pass the same functions on every render.** Defining `render_item` at module level or wrapping it
+  in [`use_callback`][pythonnative.use_callback] lets the list keep the rows it has. A new function
+  each time makes it render every visible row again, which is fine for a short list and noticeable
+  in a heavy one.
+- **Know your heights.** `item_height` saves measuring.
+- **Make each row a component** and do its work there. Rows that are off screen are never built.
+- **Compute before you render.** Sort, filter, and format the data in
+  [`use_memo`][pythonnative.use_memo], not in `render_item`.
+- **Ask your server for thumbnails.** A full-size photo in a 60-point row still has to be downloaded.
 
-```python
-from pythonnative.motion import FadeIn, FadeOut, LinearTransition
+To find out which rows are on screen, for example to mark messages as read, use
+`on_viewable_items_changed`.
 
-pn.FlatList(
-    data=entries,
-    render_item=lambda entry, _: EntryRow(entry),
-    key_extractor=lambda entry, _: entry.id,
-    item_entering=FadeIn(duration=200),   # rows added to the data
-    item_exiting=FadeOut(duration=150),   # rows removed from it
-    item_layout=LinearTransition(),       # rows that move
-)
-```
+## Next steps
 
-`SectionList` takes the same three props. Each takes a preset from
-`pythonnative.motion`, run with the list's own machinery on each
-platform; see [List items](motion.md#list-items) in the Motion guide.
-To slide a row aside to reveal actions, wrap it in a
-[`Swipeable`](motion.md#swipeable).
-
-## Inverted lists
-
-`inverted=True` renders the list bottom-up (or right-to-left when
-`horizontal`), so rows appended to `data` appear at the visible end,
-the chat-transcript layout. It is implemented in Python on top of the
-same `VirtualList` contract: a mirror transform (`scale_y: -1`, or
-`scale_x: -1` for horizontal lists) is applied to the container and to
-each row, so no native change is involved.
-
-```python
-pn.FlatList(
-    data=messages,
-    inverted=True,
-    render_item=lambda m, _: Bubble(message=m),
-    key_extractor=lambda m, _: m["id"],
-)
-```
-
-## Section lists
-
-[`SectionList`][pythonnative.SectionList] flattens an iterable of
-`Section` records into a single virtualized
-list, dispatching to either `render_section_header` or `render_item`
-depending on the row's kind.
-
-```python
-sections = [
-    pn.Section(key="a", title="A", data=["Apple", "Avocado"]),
-    pn.Section(key="b", title="B", data=["Banana", "Blueberry"]),
-]
-
-pn.SectionList(
-    sections=sections,
-    item_height=44,
-    section_header_height=32,
-    render_section_header=lambda s, _: pn.Text(s.title),
-    render_item=lambda item, _i, _s: pn.Text(item),
-)
-```
-
-Headers and items can have different extents, and variable-height
-rows work exactly as in `FlatList` (exact via `get_item_height`, or
-estimated and measured). `inverted`, `item_separator`, and
-`on_viewable_items_changed` work as on `FlatList`.
-
-`sticky_section_headers=True` keeps the current section's header pinned at the
-top of the native list and lets the next header push it away. Native layout
-owns this movement, including while Python is busy. Python retains the active
-header in its bounded mounted window. No application `on_scroll` handler is
-needed.
-
-```python
-pn.SectionList(
-    sections=sections,
-    sticky_section_headers=True,
-    section_header_height=32,
-    render_section_header=lambda s, _: pn.Text(s.title, style={"background_color": "#FFF"}),
-    render_item=lambda item, _i, _s: pn.Text(item),
-)
-```
-
-Give the header an opaque background so rows don't show through it.
-
-## Performance notes
-
-- Use `ListData` keys or a stable `key_extractor` so rows that stay inside
-  the window refresh in place rather than tearing down and rebuilding
-  their subtree as the window shifts.
-- Provide real extents (`item_height` / `get_item_height`) when you
-  can. Exact extents reduce native measurement work. For variable content,
-  choose an `estimated_item_height` close to typical row sizes.
-- Headers, footers, empty states, pull-to-refresh, grids, and horizontal
-  scrolling all use native recycling on mobile. Test representative content
-  and scrolling on your deployment targets.
-- Keep row subtrees shallow. The reconciler is fast, but mounting a
-  hundred `Text`/`Image`/`Button` nodes per row is wasteful work
-  every time a row enters the window.
-- Move expensive computation out of `render_item` (use
-  [`use_memo`][pythonnative.use_memo] in the parent component, or
-  pre-compute once before constructing the data list).
+- Add search, undo for deletes, and multiple selection with the [Lists example](../examples/lists.md).
+- Load and cache the data behind the list with [Async and data](async.md).
+- Open a detail screen from a row with [Navigation](navigation.md).
+- Tune how rows arrive and leave with [Motion](motion.md#list-items).

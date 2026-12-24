@@ -30,9 +30,9 @@ class Suspend(BaseException):
     (initial mounts), or the component keeps its previous content and
     re-renders when the work finishes (updates).
 
-    Derives from :class:`BaseException` so
+    Derives from ``BaseException`` so
     [`ErrorBoundary`][pythonnative.ErrorBoundary] (which catches
-    :class:`Exception`) never mistakes a suspension for a crash.
+    ``Exception``) never mistakes a suspension for a crash.
 
     Attributes:
         waitable: The pending work; exposes ``done()`` and
@@ -54,7 +54,7 @@ class Suspend(BaseException):
 
 
 class Resource(Generic[T]):
-    """A cached async value with Suspense integration.
+    """An async value that a component can read while rendering.
 
     Returned by [`use_resource`][pythonnative.use_resource]. A resource
     starts fetching as soon as the hook runs and remembers its result
@@ -105,7 +105,7 @@ class Resource(Generic[T]):
 
 
 def start_resource(fetcher: Callable[[], Any]) -> Resource[Any]:
-    """Start ``fetcher`` immediately and wrap it in a [`Resource`][pythonnative.Resource].
+    """Start loading now and wrap the result in a [`Resource`][pythonnative.Resource].
 
     The fetcher may be an ``async def`` (typical) or a plain function;
     synchronous results resolve the resource immediately, so reading
@@ -138,7 +138,7 @@ def run_eagerly(coro: Coroutine[Any, Any, T], scope: Any) -> asyncio.Future:
     The first step of the coroutine runs synchronously, in a copy of the
     caller's context (so provider values and the installed hook state
     survive later ``await`` boundaries, exactly as in an
-    :class:`asyncio.Task`). If the body finishes in that step, the
+    ``asyncio.Task``). If the body finishes in that step, the
     returned future is already done; if it suspends, the rest of the
     body is driven by a task owned by ``scope`` and the returned object
     is that task.
@@ -250,12 +250,19 @@ def lazy(loader: Callable[[], Any]) -> Callable[..., Any]:
 
     Example:
         ```python
+        from typing import Any
+
         import pythonnative as pn
 
-        Chart = pn.lazy(lambda: __import__("app.chart", fromlist=["Chart"]).Chart)
+        def load_chart() -> Any:
+            from app.chart import Chart
+
+            return Chart
+
+        Chart = pn.lazy(load_chart)
 
         @pn.component
-        def Dashboard():
+        def Dashboard() -> pn.Node:
             return pn.Suspense(
                 Chart(points=[1, 2, 3]),
                 fallback=pn.ActivityIndicator(),

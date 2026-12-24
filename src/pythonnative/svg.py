@@ -59,8 +59,11 @@ __all__ = [
 ]
 
 FillRule = Literal["nonzero", "evenodd"]
+"""How a path that crosses itself decides what's inside."""
 LineCap = Literal["butt", "round", "square"]
+"""The shape at the end of a stroked line."""
 LineJoin = Literal["miter", "round", "bevel"]
+"""The shape where two stroked lines meet."""
 
 
 # ----------------------------------------------------------------------

@@ -22,7 +22,7 @@ def Modal(
     style: StyleProp = None,
     key: Optional[str] = None,
 ) -> Element:
-    """Overlay modal dialog backed by a real native presentation.
+    """Content presented over the whole app.
 
     The modal is shown when ``visible=True`` and hidden when ``False``.
     Drive ``visible`` from a hook so the parent component can dismiss
@@ -45,7 +45,7 @@ def Modal(
             button, an iOS sheet pull-down, or a tap on an overlay's
             backdrop. Set ``visible=False`` in response; when unset the
             modal stays open.
-        title: Optional title-bar text.
+        title: Not displayed. Put a heading in the modal's children.
         animation_type: ``"slide"`` (default), ``"fade"``, or ``"none"``.
         transparent: When ``True``, the underlying view is dimmed
             instead of fully covered.
@@ -86,7 +86,7 @@ def Modal(
 
 
 def Portal(*children: Node, key: Optional[str] = None) -> Element:
-    """Render ``children`` into a full-screen overlay above everything else.
+    """Draw ``children`` above the whole screen.
 
     Like React DOM's ``createPortal``: the children stay part of this
     component's tree for state, context, and events, but their native

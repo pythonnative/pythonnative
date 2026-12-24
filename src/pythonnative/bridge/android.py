@@ -62,7 +62,7 @@ class AndroidTransport:
         return self.core.command(surface, tag, name, args_json, call_id)
 
     def motion(self, surface: int, request_json: str) -> str:
-        """Queue a motion request behind pending mounts (RFC 0009)."""
+        """Queue a motion request behind pending mounts."""
         return self.core.motion(surface, request_json)
 
     def shared_read(self, ident: int) -> str:

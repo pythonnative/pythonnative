@@ -1,4 +1,4 @@
-"""``Swipeable``: a row that slides aside to reveal actions (RFC 0009).
+"""``Swipeable``: a row that slides aside to reveal actions.
 
 The drag, the open-or-close decision, and the spring run as worklets on the
 UI thread; Python hears about the result through ``run_on_python``.
@@ -21,6 +21,7 @@ from .layout import View
 __all__ = ["Side", "Swipeable", "SwipeableHandle"]
 
 Side = Literal["left", "right"]
+"""The side of a row its actions are on."""
 
 _DAMPING = 30.0
 _STIFFNESS = 320.0
@@ -73,8 +74,8 @@ def Swipeable(
         ```python
         pn.Swipeable(
             EntryRow(entry),
-            right_actions=pn.Pressable(pn.Icon("trash-2"), on_press=lambda: delete(entry.id)),
-            on_open=lambda side: haptics(),
+            right_actions=pn.Pressable(pn.Icon("trash"), on_press=lambda: delete(entry.id)),
+            on_open=lambda side: pn.Haptics.selection(),
         )
         ```
 

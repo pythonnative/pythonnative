@@ -1,178 +1,263 @@
 # Lifecycle
 
-PythonNative drives the UI through a small, predictable cycle:
-**render**, **commit**, **effects**, and an optional **drain**. This
-page walks through what happens at each step, how navigation changes
-fold into it, and where you can hook in.
-
-## A single render pass
-
-A render pass is triggered by:
-
-- Initial mount, when the platform asks the
-  [`ScreenHost`][pythonnative.hosts.base.ScreenHost] to create a screen.
-- A setter from [`use_state`][pythonnative.use_state] or a `dispatch`
-  from [`use_reducer`][pythonnative.use_reducer].
-- A navigation event (`navigate`, `go_back`, `replace`).
-- A hot-reload module swap (see [Hot reload guide](../guides/hot-reload.md)).
-
-A `use_state` / `use_reducer` setter re-renders **locally**: only the
-component that owns the changed state (and the subtree it returns) is
-re-run. Setters never render inline: every setter call made during one
-callback, effect, or task step lands in the same flush, scheduled on the
-application loop (automatic batching), on every host including headless
-tests. Sibling and ancestor components retain their native views and hook
-state unless their own inputs or context change. Screens and mounted list
-rows belong to the same logical tree. Navigation updates that tree, and
-Fast Refresh preserves compatible component instances.
-
-The phases:
-
-1. **Render**. The affected `@component` function(s) run (for a state
-   change, just the component whose setter fired). Hooks register state,
-   queue effects, and capture closures. No native widgets change yet,
-   so this phase is cheap and pure (modulo `use_state` updates).
-2. **Commit**. The
-   [`Reconciler`][pythonnative.reconciler.Reconciler] diffs the
-   re-rendered subtree against the previous one, hands the smallest
-   set of native mutations to the view backend in one
-   `apply_mutations` call (the Swift and Kotlin component managers
-   apply them; see [Native views](native-views.md)), and runs the
-   layout pass.
-3. **Layout effects**.
-   [`use_layout_effect`][pythonnative.use_layout_effect] callbacks run
-   on the application thread after committed geometry is available,
-   before passive effects. They can inspect frames or issue view commands;
-   the platform UI thread owns presentation.
-4. **Passive effects**. Cleanup callbacks from the *previous* render
-   run first; new [`use_effect`][pythonnative.use_effect] callbacks
-   run after, in depth-first order so children run before parents. An
-   exception raised by a layout or passive effect is routed to the
-   nearest [`ErrorBoundary`][pythonnative.ErrorBoundary] exactly like a
-   render error; it never fails the native surface.
-5. **Drain**. If any effect set state, another render pass is queued
-   immediately. A flush that keeps re-scheduling itself more than
-   fifty times raises `RuntimeError("Too many re-renders")` from the
-   component that keeps dirtying itself, routed through the nearest
-   `ErrorBoundary` (or the RedBox in dev mode, or the fallback screen in a
-   release build).
-
-```text
-[render] -> [commit + layout] -> [layout effects] -> [passive effects] -> drain? -> [render] ...
-```
-
-## Effects vs focus effects
-
-[`use_effect(fn, deps)`][pythonnative.use_effect] fires after each
-commit when its `deps` list changes (or every commit if `deps` is
-omitted). This is right for subscriptions, timers, and synchronization
-with mutable globals.
-
-[`use_focus_effect(fn, deps)`][pythonnative.use_focus_effect] is
-identical in shape but only fires when the screen is focused (and its
-cleanup runs when the screen is blurred). Use it for camera streams,
-GPS subscriptions, and anything that should be released as soon as the
-user navigates away.
-
-!!! tip "Effects can be coroutines"
-    Both hooks accept an `async def` callback. The coroutine runs as a
-    task on the framework loop and is cancelled automatically when the
-    effect re-runs, the screen blurs (for focus effects), or the
-    component unmounts; no manual task bookkeeping is needed. See the
-    [Async + data guide](../guides/async.md).
+A component appears, updates any number of times, and goes away. This page shows how to run code at
+each point, what happens to state along the way, and what changes when a screen is covered or the
+app goes to the background.
 
 ## Mount, update, unmount
 
-For a class-component-style mental model:
+- **Mount.** The component is on the screen for the first time. Its state starts from the initial
+  values, and all its effects run.
+- **Update.** Its state changed, its parent rendered it again, or a context or store it reads
+  changed. The body runs again, and so do the effects whose dependencies changed.
+- **Unmount.** Its parent stopped rendering it. Its effects are cleaned up, its running tasks are
+  canceled, and its state is gone.
 
-| Class lifecycle | PythonNative equivalent |
-|---|---|
-| `componentDidMount` | `use_effect(fn, deps=[])` |
-| `componentDidUpdate` | `use_effect(fn, deps=[a, b])` |
-| `componentWillUnmount` | the cleanup function returned from `use_effect` |
-| `getDerivedStateFromProps` | a plain expression at the top of the component |
-| `getSnapshotBeforeUpdate` | `use_layout_effect` (inspect committed geometry before passive effects) |
+Press the buttons to see one component go through all three:
 
-## Navigation lifecycle
+```python live="lifecycle-log" height="280" alt="A Remove button, a Brighter than 1 button, and a log that reads effect: level 1"
+from collections.abc import Callable
 
-When a screen mounts inside a navigator (stack, tab, or drawer):
-
-1. The navigator builds the screen's element tree.
-2. The reconciler commits it (phase 2 above).
-3. Effects run; `use_focus_effect` callbacks fire because the screen
-   is focused.
-
-When the user navigates away:
-
-1. `use_focus_effect` cleanups run.
-2. If the screen is unmounted (e.g., popped from a stack), each
-   `use_effect` cleanup runs as well.
-3. If the screen is kept alive (a previous tab, for example), only
-   the focus cleanup runs; effect state is preserved.
-
-## App lifecycle (Android / iOS)
-
-The screen host forwards the platform's app-level lifecycle to navigators
-and effects:
-
-- **Resume / `viewWillAppear`**: the active screen's `use_focus_effect`
-  is re-armed, and the event carries fresh viewport metrics.
-- **Pause / `viewWillDisappear`**: focus cleanups run.
-- **Save / restore instance state**: acknowledged without calling into
-  Python. The host caches navigation restoration state as Python
-  publishes it, so platform state-saving never waits on the
-  application thread.
-- **Destroy / `dealloc`**: every effect cleanup runs and the
-  reconciler tears down its native tree.
-
-You can opt into these directly in app code by writing an effect that
-checks the navigation handle's `is_focused()` state, but most apps
-should reach for the [`use_focus_effect`][pythonnative.use_focus_effect]
-hook instead.
-
-Native plugins observe the same events, plus ones that happen with no screen
-at all (a push, a background job, an inbound URL), through
-[lifecycle hooks](../guides/native-plugins.md#lifecycle-hooks). When such an
-event starts the process, Python can start without a surface, and nothing renders
-until the platform asks for a screen.
-
-## When a render fails
-
-An error that no `ErrorBoundary` catches reaches
-[`pn.set_error_handler`][pythonnative.set_error_handler], with its phase
-(`render`, `effect`, `event`, `async`, or `mount`), in every build. What happens on
-screen depends on the build: a development build shows the error screen, and a
-release build replaces the screen with a fallback that offers a retry, which
-[`pn.set_error_fallback`][pythonnative.set_error_fallback] can replace. See
-[Error boundaries](../guides/error-boundaries.md).
-
-## Putting it together: a subscription
-
-```python
-import asyncio
 import pythonnative as pn
 
+
 @pn.component
-def LiveClock() -> pn.Node:
-    now, set_now = pn.use_state("--:--")
+def Lamp(log: Callable[[str], None]) -> pn.Node:
+    level, set_level = pn.use_state(1)
 
-    async def tick():
-        while True:
-            set_now(_format_now())
-            await asyncio.sleep(1)
+    def follow() -> Callable[[], None]:
+        log(f"effect: level {level}")
+        return lambda: log(f"cleanup: level {level}")
 
-    pn.use_focus_effect(tick, deps=[])
-    return pn.Text(now, style={"font_size": 48})
+    pn.use_effect(follow, [level, log])
+    return pn.Button(f"Brighter than {level}", on_press=lambda: set_level(level + 1))
+
+
+@pn.component
+def App() -> pn.Node:
+    shown, set_shown = pn.use_state(True)
+    lines, set_lines = pn.use_state(tuple[str, ...]())
+    log = pn.use_callback(lambda line: set_lines(lambda old: (*old, line)[-6:]), [])
+    return pn.Column(
+        pn.Button("Remove" if shown else "Add", on_press=lambda: set_shown(not shown)),
+        Lamp(log) if shown else None,
+        pn.Text("\n".join(lines)),
+        style=pn.style(padding=24, gap=10),
+    )
 ```
 
-- The clock starts only while `LiveClock` is on the focused screen.
-- Navigating away cancels the coroutine because the focus cleanup
-  runs immediately.
-- Returning to the screen restarts a fresh task; the user never sees
-  the previous, stale state because `use_state` resets on remount.
+Pressing **Brighter** logs `cleanup: level 1`, then `effect: level 2`. Removing the lamp logs one
+last cleanup, and adding it again starts from level 1.
+
+## Choose when an effect runs
+
+[`use_effect`][pythonnative.use_effect] takes a function and a list of dependencies:
+
+| Dependencies | The effect runs |
+| --- | --- |
+| `[]` | Once, when the component mounts |
+| `[user_id, sort]` | On mount, and whenever `user_id` or `sort` changes |
+| Left out | After every render of this component |
+
+If the function returns another function, that's its cleanup. It runs before the effect's next run
+and on unmount. The cleanup closes over the same values as the run it belongs to, so
+`cleanup: level 1` above still refers to the first level.
+
+```python
+def join() -> Callable[[], None]:
+    connection = chat.connect(room_id)
+    return connection.close
+
+
+pn.use_effect(join, [room_id])
+```
+
+When `room_id` changes, this closes the old connection and opens the new one. You don't write that
+case separately.
+
+### Async effects
+
+The function can be an `async def`. It runs as a task, and cleaning it up cancels the task at
+whatever `await` it has reached. Use `try` and `finally`, or a context manager, for anything it has
+to release:
+
+```python
+async def follow_prices() -> None:
+    async with pn.WebSocket(f"wss://example.com/prices/{symbol}") as socket:
+        async for message in socket:
+            set_price(str(message))
+
+
+pn.use_effect(follow_prices, [symbol])
+```
+
+An async effect can also finish and return a cleanup function, for something that should stay open
+after the coroutine is done.
+
+## Keep state, or start over
+
+State belongs to a component's place in the tree. As long as the same component is rendered in the
+same position, it keeps its state, whatever props it gets. When you want a fresh start instead, give
+it a key. A new key means a new component.
+
+```python live="lifecycle-key" height="210" alt="Two tabs, Ada and Grace, above a text field with the placeholder Note to Ada"
+import pythonnative as pn
+
+PEOPLE = ["Ada", "Grace"]
+
+
+@pn.component
+def Note(person: str) -> pn.Node:
+    text, set_text = pn.use_state("")
+    outline = pn.style(height=44, border_width=1, border_color="#8A9BA8", border_radius=10)
+    return pn.Column(
+        pn.TextInput(
+            value=text, placeholder=f"Note to {person}", on_change=set_text, style=outline
+        ),
+        pn.Text(f"{len(text)} characters", style=pn.style(font_size=14)),
+        style=pn.style(gap=8),
+    )
+
+
+@pn.component
+def App() -> pn.Node:
+    index, set_index = pn.use_state(0)
+    person = PEOPLE[index]
+    return pn.Column(
+        pn.SegmentedControl(segments=PEOPLE, selected_index=index, on_change=set_index),
+        Note(person).with_key(person),
+        style=pn.style(padding=24, gap=20),
+    )
+```
+
+Type a note and switch: the field is empty for the other person. Remove `.with_key(person)`, and the
+text you typed for Ada follows you to Grace. Rows in a list need keys for the same reason; see
+[Components](components.md).
+
+## What happens in an update
+
+1. **Render.** The component's body runs and returns elements. Nothing on the screen has changed
+   yet. Children render after their parent.
+2. **Commit.** PythonNative works out what's different and sends those changes to the native views
+   in one batch, laid out and ready.
+3. **Layout effects.** [`use_layout_effect`][pythonnative.use_layout_effect] functions run, children
+   before parents.
+4. **Effects.** [`use_effect`][pythonnative.use_effect] functions run, also children before parents.
+
+Setting state never renders on the spot. All the setters called in one event handler, one effect, or
+one stretch of a coroutine between two `await`s are collected into a single update that starts when
+that code is done. So a handler can set three values and the screen changes once.
+
+If an effect sets state, another update follows. A component that does so on every render would never
+stop, so after fifty rounds PythonNative raises "Too many re-renders" and names the component.
+
+### Measure a view after layout
+
+Use [`use_layout_effect`][pythonnative.use_layout_effect] when you need a view's size or want to
+scroll it before other effects run:
+
+```python live="lifecycle-measure" height="170" alt="A yellow card with a line of text, and below it the card's measured width and height"
+import pythonnative as pn
+
+
+@pn.component
+def Measured() -> pn.Node:
+    card = pn.use_ref()
+    size, set_size = pn.use_state("")
+
+    def measure() -> None:
+        frame = card.current.frame
+        if frame is not None:
+            set_size(f"{frame.width:.0f} by {frame.height:.0f} points")
+
+    pn.use_layout_effect(measure, [])
+    return pn.Column(
+        pn.View(
+            pn.Text("How big is this card?", style=pn.style(font_size=18, color="#12202C")),
+            ref=card,
+            style=pn.style(padding=20, border_radius=14, background_color="#F6CE53"),
+        ),
+        pn.Text(size),
+        style=pn.style(padding=24, gap=12),
+    )
+```
+
+The native side draws on its own thread, so the first frame can be visible before the effect's change
+arrives. If you only want to know when a view's size changes, pass `on_layout` instead.
+
+## When a screen is covered
+
+Pushing a screen doesn't unmount the one beneath it, and neither does switching tabs. Both keep their
+state, so going back shows the screen as you left it. Their effects keep running too: a timer on a
+covered screen still ticks.
+
+For work that should stop when the screen isn't visible, use
+[`use_focus_effect`][pythonnative.use_focus_effect]. It takes the same arguments as `use_effect`, runs
+when the screen gains focus, and cleans up when it loses it:
+
+```python
+async def refresh_forever() -> None:
+    while True:
+        set_departures(await load_departures(stop_id))
+        await asyncio.sleep(30)
+
+
+pn.use_focus_effect(refresh_forever, [stop_id])
+```
+
+It's also how you reload something each time someone comes back to a screen. The order of one screen's
+cleanup and the next screen's effect isn't fixed, so don't have the two share a resource that only one
+can hold.
+
+To change what's rendered, [`use_is_focused`][pythonnative.use_is_focused] returns the same fact as a
+value.
+
+## When the app goes to the background
+
+[`use_app_state`][pythonnative.use_app_state] returns `"active"`, `"inactive"` (briefly, while the
+system switches apps or shows something over yours), or `"background"`:
+
+```python
+state = pn.use_app_state()
+
+
+def save_when_leaving() -> None:
+    if state == "background":
+        pn.run_async(save_draft(text))
+
+
+pn.use_effect(save_when_leaving, [state, text])
+```
+
+!!! note "Focus effects and the background"
+    On Android, sending the app to the background also takes focus from the current screen, so its
+    focus effects are cleaned up. On iOS they aren't. If something has to stop in the background on
+    both platforms, check `use_app_state` as well.
+
+The system can end an app in the background without running any more of its code, so don't count on
+unmount cleanups to save anything. For work that has to happen while the app isn't open, see
+[Background tasks](../guides/capabilities/background.md).
+
+## Find lifecycle bugs early
+
+[`pn.StrictMode`][pythonnative.StrictMode] makes hidden problems visible while you develop. Beneath
+it, each component's body runs twice per render, and each effect runs, cleans up, and runs again on
+mount. Code that's correct doesn't notice. An effect that forgets to unsubscribe shows up as a double
+subscription, and a body that changes something outside itself does it twice.
+
+```python
+@pn.component
+def App() -> pn.Node:
+    return pn.StrictMode(pn.NavigationContainer(Root))
+```
+
+New projects start with it. In a release build it does nothing.
 
 ## Next steps
 
-- Build a feature that uses focus-aware effects: [Native modules guide](../guides/native-modules.md).
-- See how the reconciler chooses what to mount: [Reconciliation](reconciliation.md).
-- Wrap risky subtrees: [Error boundaries guide](../guides/error-boundaries.md).
+- [Hooks](hooks.md): the hooks these examples use, and the rules for calling them.
+- [Async and data](../guides/async.md): which tasks are canceled when, and how to outlive a
+  component on purpose.
+- [Navigation](../guides/navigation.md): how screens are pushed, covered, and removed.
+- [Reconciliation](reconciliation.md): how PythonNative decides that two elements are the same
+  component.

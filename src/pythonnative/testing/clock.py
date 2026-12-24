@@ -3,7 +3,7 @@
 ```python
 from pythonnative.testing import fake_clock, render
 
-def test_toast_disappears():
+def test_toast_disappears() -> None:
     with fake_clock() as clock:
         result = render(Toast())
         assert result.query_by_text("Saved")

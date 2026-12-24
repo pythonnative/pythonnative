@@ -1,371 +1,421 @@
 # Managing state
 
-State in a PythonNative app lives in one of four places, depending on
-who needs it and how long it has to last:
+State is anything the app has to remember: the text in a field, the items in a cart, who's signed
+in. This guide helps you choose where each piece belongs and shows how to change it safely.
 
-| Where | Who reads it | How long it lasts | Tool |
-| --- | --- | --- | --- |
-| A component | That component and the props it passes down | While the component is mounted | [`use_state`][pythonnative.use_state], [`use_reducer`][pythonnative.use_reducer] |
-| A context | Any descendant of a provider | While the provider is mounted | [`create_context`][pythonnative.create_context], [`use_context`][pythonnative.use_context] |
-| A store | Any component, and code outside the tree | For the life of the process | [`pn.Store`][pythonnative.Store], [`use_store`][pythonnative.use_store] |
-| Device storage | Any of the above, after a restart | Across launches | [`use_persisted_state`][pythonnative.use_persisted_state], [`AsyncStorage`][pythonnative.AsyncStorage] |
+| State | Where it goes |
+| --- | --- |
+| Used by one component | [`use_state`](#start-in-the-component) in that component |
+| Shared by a few nearby components | [Their closest shared parent](#share-it-by-moving-it-up) |
+| Read all over one part of the app | [A context](#pass-it-down-with-a-context) |
+| Read and changed from anywhere, including outside components | [A `Store`](#share-it-everywhere-with-a-store) |
+| Needed after a restart | [Storage](#keep-it-after-a-restart), on top of any of the above |
+| Owned by a server | [A query](async.md#load-data-with-use_query), which fetches and refreshes it |
+| Which screen is open | [Navigation](navigation.md), which passes params to the screen |
 
-Start with the first row and move down only when you need to. Most
-state belongs to a single component.
+Start at the top of the table and move down when you have a reason to. Local state is the easiest to
+follow, test, and delete.
 
-## Component state
+## Start in the component
 
-[`use_state`][pythonnative.use_state] gives a component a value and a
-setter. Calling the setter schedules a re-render with the new value:
+[`use_state`][pythonnative.use_state] is enough for most state. Before you add a second one, check
+that you can't compute it from what you have:
 
 ```python
+items, set_items = pn.use_state(load_items)
+query, set_query = pn.use_state("")
+
+matches = [item for item in items if query.lower() in item.name.lower()]  # not state
+```
+
+If `matches` were state, every change to `items` or `query` would have to remember to update it.
+
+### Update lists and dataclasses
+
+PythonNative decides whether to render by comparing the old value with the new one. If you change a
+list in place, both are the same list, and the screen doesn't update. Build a new value instead.
+Frozen dataclasses and [`replace`][dataclasses.replace] make that natural, and Python refuses an
+accidental change:
+
+```python live="state-basket" height="240" alt="A basket with 2 lemons, 1 bread, and 3 eggs, each with plus and minus buttons, and a total of $15"
+from collections.abc import Callable
+from dataclasses import dataclass, replace
+from functools import partial
+
 import pythonnative as pn
 
 
+@dataclass(frozen=True)
+class Item:
+    name: str
+    price: int
+    count: int
+
+
 @pn.component
-def Counter(initial: int = 0) -> pn.Node:
-    count, set_count = pn.use_state(initial)
+def ItemRow(item: Item, on_add: Callable[[int], None]) -> pn.Node:
     return pn.Row(
-        pn.Button("-", on_press=lambda: set_count(lambda c: c - 1)),
-        pn.Text(str(count)),
-        pn.Button("+", on_press=lambda: set_count(lambda c: c + 1)),
-        style={"gap": 12, "align_items": "center"},
+        pn.Text(item.name, style=pn.style(flex=1)),
+        pn.Button("-", on_press=lambda: on_add(-1), disabled=item.count == 0),
+        pn.Text(str(item.count), style=pn.style(width=24, text_align="center")),
+        pn.Button("+", on_press=lambda: on_add(1)),
+        style=pn.style(align_items="center"),
+    )
+
+
+@pn.component
+def Basket() -> pn.Node:
+    items, set_items = pn.use_state(
+        [Item("Lemons", 1, 2), Item("Bread", 4, 1), Item("Eggs", 3, 3)]
+    )
+
+    def add(target: Item, change: int) -> None:
+        changed = replace(target, count=target.count + change)
+        set_items([changed if item == target else item for item in items])
+
+    total = sum(item.price * item.count for item in items)
+    return pn.Column(
+        [ItemRow(item, on_add=partial(add, item)).with_key(item.name) for item in items],
+        pn.Text(f"Total ${total}", style=pn.style(bold=True)),
+        style=pn.style(padding=24, gap=12),
     )
 ```
 
-Pass a function to the setter (`set_count(lambda c: c + 1)`) when the
-next value depends on the previous one; it always sees the latest
-value, even when several updates are batched together.
-
-When one action changes several related values, collect the
-transitions in a reducer with [`use_reducer`][pythonnative.use_reducer].
-The reducer is a plain function, so it's easy to test on its own:
+The usual changes, for a list and a dictionary:
 
 ```python
-from dataclasses import dataclass, replace
+set_tasks([*tasks, task])  # add
+set_tasks([t for t in tasks if t.id != task.id])  # remove
+set_tasks([replace(t, done=True) if t.id == task.id else t for t in tasks])  # change one
+set_votes({**votes, name: votes.get(name, 0) + 1})  # add or change a key
+```
+
+In development, setting state to the list, dictionary, or set it already holds prints a warning.
+
+If a handler can run several times before the next render, or awaits something first, pass the setter
+a function (`set_tasks(lambda current: [*current, task])`) so it starts from the latest value.
+
+## Share it by moving it up
+
+When two components need the same value, keep it in their closest shared parent. Pass the value down
+as one prop and a function that changes it as another:
+
+```python live="state-lift" height="260" alt="A slider for the text size above a paragraph from a book at that size"
+from collections.abc import Callable
+
+import pythonnative as pn
+
+OPENING = (
+    "The Mole had been working very hard all the morning, "
+    "spring-cleaning his little home."
+)
+
+
+@pn.component
+def SizePicker(size: float, on_change: Callable[[float], None]) -> pn.Node:
+    colors = pn.use_theme().colors
+    return pn.Row(
+        pn.Icon("a-large-small", size=28, color=colors.text),
+        pn.Slider(
+            value=size,
+            min_value=14,
+            max_value=28,
+            step=1,
+            on_change=on_change,
+            style=pn.style(flex=1),
+        ),
+        style=pn.style(gap=16, align_items="center"),
+    )
+
+
+@pn.component
+def Page(size: float) -> pn.Node:
+    text = pn.style(
+        font_size=size, line_height=size * 1.4, color=pn.use_theme().colors.text
+    )
+    return pn.Text(OPENING, style=text)
+
+
+@pn.component
+def Reader() -> pn.Node:
+    size, set_size = pn.use_state(20.0)
+    return pn.Column(
+        SizePicker(size, on_change=set_size),
+        Page(size),
+        style=pn.style(padding=24, gap=20),
+    )
+```
+
+`SizePicker` has no state of its own, so it can't disagree with the page, and you can use it anywhere.
+PythonNative's own inputs work the same way: `TextInput(value=..., on_change=...)`.
+
+## Collect related changes in a reducer
+
+Some state has rules. An undo history, for example, has to update three values together. With
+[`use_reducer`][pythonnative.use_reducer], one function holds the rules. It takes the current state
+and an action, and returns the next state. Components only say what happened.
+
+```python live="state-undo" height="280" alt="A large teal square, three small color swatches, and Undo and Redo buttons"
+from dataclasses import dataclass
 from typing import Literal
 
 import pythonnative as pn
 
+TEAL, ORANGE, PURPLE = "#0E8A7D", "#E8743B", "#7A45C2"
+
 
 @dataclass(frozen=True)
-class Form:
-    email: str = ""
-    submitting: bool = False
-    error: str | None = None
+class History:
+    now: str = TEAL
+    past: tuple[str, ...] = ()
+    future: tuple[str, ...] = ()
 
 
-Action = tuple[Literal["email"], str] | tuple[Literal["submit"]] | tuple[Literal["fail"], str]
+@dataclass(frozen=True)
+class Pick:
+    color: str
 
 
-def reduce(state: Form, action: Action) -> Form:
-    if action[0] == "email":
-        return replace(state, email=action[1], error=None)
-    if action[0] == "submit":
-        return replace(state, submitting=True)
-    return replace(state, submitting=False, error=action[1])
+def update(state: History, action: Pick | Literal["undo", "redo"]) -> History:
+    match action:
+        case Pick(color):
+            return History(color, past=(*state.past, state.now))
+        case "undo" if state.past:
+            return History(state.past[-1], state.past[:-1], (state.now, *state.future))
+        case "redo" if state.future:
+            return History(state.future[0], (*state.past, state.now), state.future[1:])
+    return state
+
+
+def square(color: str, size: int) -> pn.Style:
+    return pn.style(width=size, height=size, border_radius=size / 4, background_color=color)
 
 
 @pn.component
-def SignUp() -> pn.Node:
-    form, dispatch = pn.use_reducer(reduce, Form())
+def Paint() -> pn.Node:
+    state, send = pn.use_reducer(update, History())
     return pn.Column(
-        pn.TextInput(value=form.email, on_change=lambda text: dispatch(("email", text))),
-        pn.Text(form.error or "", style={"color": "#FF3B30"}),
-        pn.Button("Sign up", on_press=lambda: dispatch(("submit",)), disabled=form.submitting),
-        style={"gap": 8, "padding": 16},
+        pn.View(style=square(state.now, 88)),
+        pn.Row(
+            pn.Pressable(on_press=lambda: send(Pick(TEAL)), style=square(TEAL, 36)),
+            pn.Pressable(on_press=lambda: send(Pick(ORANGE)), style=square(ORANGE, 36)),
+            pn.Pressable(on_press=lambda: send(Pick(PURPLE)), style=square(PURPLE, 36)),
+            style=pn.style(gap=12),
+        ),
+        pn.Row(
+            pn.Button("Undo", on_press=lambda: send("undo"), disabled=not state.past),
+            pn.Button("Redo", on_press=lambda: send("redo"), disabled=not state.future),
+        ),
+        style=pn.style(padding=20, gap=16, align_items="center"),
     )
 ```
 
-Keep state values immutable (frozen dataclasses, tuples, and fresh
-dicts) and replace them rather than mutating them. The framework
-decides whether to re-render by comparing the old and new values, so a
-mutated object looks unchanged.
+Because `update` is a plain function, you can test every rule without rendering anything. Its
+annotations also check `send`: a misspelled action is a type error.
 
-To share component state with a few children, pass the value and its
-setter down as props. That's usually enough.
+## Pass it down with a context
 
-## Sharing state with context
+Passing a value through five components that don't use it gets tedious. A context hands it to
+everything beneath a provider. Create one with [`create_context`][pythonnative.create_context], wrap
+part of the app in its `Provider`, and read it with [`use_context`][pythonnative.use_context]:
 
-When many components at different depths need the same value (the
-signed-in user, a feature flag, a repository object), passing it
-through every layer gets noisy. A context delivers a value to a whole
-subtree:
-
-```python
-from dataclasses import dataclass
-
+```python live="state-context" height="210" alt="A segmented control with Small, Medium, and Large above a short paragraph at medium size"
 import pythonnative as pn
 
-
-@dataclass(frozen=True)
-class User:
-    name: str
-
-
-UserContext = pn.create_context(User("guest"), name="User")
+SIZES = {"Small": 14, "Medium": 18, "Large": 24}
+TextSize = pn.create_context(18, name="TextSize")
 
 
 @pn.component
-def Greeting() -> pn.Node:
-    user = pn.use_context(UserContext)
-    return pn.Text(f"Hello, {user.name}")
+def Paragraph(text: str) -> pn.Node:
+    size = pn.use_context(TextSize)
+    return pn.Text(text, style=pn.style(font_size=size))
 
 
 @pn.component
-def App() -> pn.Node:
-    user, set_user = pn.use_state(User("ada"))
-    return UserContext.Provider(
-        pn.Column(Greeting(), pn.Button("Sign out", on_press=lambda: set_user(User("guest")))),
-        value=user,
+def Article() -> pn.Node:
+    return pn.Column(
+        Paragraph("The lighthouse keeper logged one ship that week."),
+        Paragraph("It wasn't on any schedule."),
+        style=pn.style(gap=12),
+    )
+
+
+@pn.component
+def Reader() -> pn.Node:
+    index, set_index = pn.use_state(1)
+    names = list(SIZES)
+    return pn.Column(
+        pn.SegmentedControl(segments=names, selected_index=index, on_change=set_index),
+        TextSize.Provider(Article(), value=SIZES[names[index]]),
+        style=pn.style(padding=24, gap=20),
     )
 ```
 
-Components that call `use_context` re-render when the provider's value
-changes, even if a memoized ancestor skipped. The provider tracks its
-consumers directly, so a change costs work proportional to the number
-of consumers, not the size of the subtree.
+`Article` never mentions the size. The value passed to `create_context` is what readers get when
+there's no provider above them.
 
-Context is best for values that change rarely or that the whole subtree
-reads. Every consumer re-renders on every change, so a frequently
-changing value with many readers that each need one field is better
-served by a store.
+Every reader renders again when the value changes, even if it uses one field of it. That suits values
+that change rarely: the signed-in user, a theme, a service object. For values that change often, or
+that components read different parts of, use a store.
 
-## App state with `pn.Store`
+## Share it everywhere with a `Store`
 
-A [`Store`][pythonnative.Store] holds one immutable value outside the
-component tree and notifies subscribers when it's replaced. Components
-read it with [`use_store`][pythonnative.use_store], optionally through
-a selector, and re-render only when the selected value changes:
+A [`Store`][pythonnative.Store] is an object that holds one value outside the component tree. Any
+component can read it with [`use_store`][pythonnative.use_store], and any code can change it:
 
-```python
+```python live="state-store" height="220" alt="A header reading 1 unread above three messages, the first one bold"
 from dataclasses import dataclass, replace
 
 import pythonnative as pn
 
 
 @dataclass(frozen=True)
-class Todo:
+class Message:
     id: int
-    title: str
-    done: bool = False
+    text: str
+    read: bool = True
 
 
-@dataclass(frozen=True)
-class TodoState:
-    todos: tuple[Todo, ...] = ()
-    filter: str = ""
+inbox = pn.Store[tuple[Message, ...]](
+    (
+        Message(1, "Your table is ready", read=False),
+        Message(2, "See you soon"),
+        Message(3, "Running late"),
+    )
+)
 
 
-todos = pn.Store(TodoState(), name="todos")
+def set_read(message: Message, read: bool) -> None:
+    changed = replace(message, read=read)
+    inbox.update(lambda current: tuple(changed if m == message else m for m in current))
 
 
-def add_todo(title: str) -> None:
-    todos.update(
-        lambda state: replace(state, todos=(*state.todos, Todo(id=len(state.todos) + 1, title=title)))
+@pn.component
+def UnreadCount() -> pn.Node:
+    unread = pn.use_store(inbox, lambda messages: sum(not m.read for m in messages))
+    return pn.Text(f"{unread} unread", style=pn.style(font_size=24, bold=True))
+
+
+@pn.component
+def MessageRow(message: Message) -> pn.Node:
+    return pn.Pressable(
+        pn.Text(message.text, style=pn.style(font_size=17, bold=not message.read)),
+        on_press=lambda: set_read(message, not message.read),
+        style=pn.style(padding_vertical=12),
     )
 
 
-def toggle(todo_id: int) -> None:
-    todos.update(
-        lambda state: replace(
-            state,
-            todos=tuple(replace(t, done=not t.done) if t.id == todo_id else t for t in state.todos),
-        )
+@pn.component
+def Inbox() -> pn.Node:
+    messages = pn.use_store(inbox)
+    return pn.Column(
+        UnreadCount(),
+        [MessageRow(message).with_key(message.id) for message in messages],
+        style=pn.style(padding=24, gap=4),
     )
+```
 
+- **Change it with plain functions.** `set_read` isn't tied to a component, so a push notification or
+  a background sync can call it, too. `inbox.update(fn)` replaces the value with `fn(current)`, and
+  `inbox.set(value)` replaces it outright.
+- **Read only what you need.** The second argument to `use_store` selects part of the value.
+  `UnreadCount` renders when the count changes, not on every new message.
+- **Read it outside a component** with `inbox.get()`, which returns the new value as soon as the
+  change is made, on any thread.
 
+When one action makes several changes, `with inbox.batch():` tells subscribers once, at the end.
+
+Use a store per subject (a session, an inbox, playback) rather than one for the whole app. For state
+that isn't app-wide but still outgrows a component, such as one open document, create the store in a
+component and hand it down through a context:
+
+```python
+document = pn.use_memo(lambda: pn.Store(Document()), [])
+return CurrentDocument.Provider(Editor(), value=document)
+```
+
+To read something that isn't a `Store`, such as another library's event source, use
+[`use_subscription`][pythonnative.use_subscription], which `use_store` is built on.
+
+## Save it across restarts { #keep-it-after-a-restart }
+
+[`use_persisted_state`][pythonnative.use_persisted_state] is `use_state` with a storage key. It saves
+each change on the device and loads it the next time:
+
+```python
 @pn.component
-def RemainingCount() -> pn.Node:
-    remaining = pn.use_store(todos, lambda state: sum(not t.done for t in state.todos))
-    return pn.Text(f"{remaining} left")
+def UnitsPicker() -> pn.Node:
+    units, set_units = pn.use_persisted_state("settings.units", "metric")
+    return pn.SegmentedControl(
+        segments=["metric", "imperial"],
+        selected_index=["metric", "imperial"].index(units),
+        on_change=lambda index: set_units("imperial" if index else "metric"),
+    )
+```
+
+The first render gets the initial value, and the saved one arrives just after. The value has to be
+something JSON can hold, and tuples come back as lists.
+
+Each component that calls the hook has a copy of its own, even with the same key, so a change in one
+doesn't reach another that's already on the screen. If several screens use a setting, call the hook once
+near the top of the app and share the value with a [context](../concepts/hooks.md#read-a-shared-value-use_context-and-use_store),
+or keep the setting in a store and save that.
+
+!!! warning "Key the component when the storage key varies"
+    With a storage key like `f"draft.{chat_id}"`, render the component with a key as well:
+    `Draft(chat_id).with_key(chat_id)`. If the same component switches to another storage key after an
+    edit, it saves the old text over the new key's value.
+
+To save a store, load it once when the app starts and write it after each change. This uses
+[`AsyncStorage`][pythonnative.AsyncStorage], the key-value storage beneath `use_persisted_state`:
+
+```python
+from collections.abc import Callable
+from dataclasses import asdict
 
 
-@pn.component
-def TodoRow(todo: Todo) -> pn.Node:
-    return pn.Checkbox(value=todo.done, label=todo.title, on_change=lambda _: toggle(todo.id))
+async def restore() -> None:
+    saved = await pn.AsyncStorage.get_json("inbox")
+    if saved is not None:
+        inbox.set(tuple(Message(**fields) for fields in saved))
 
 
-@pn.component
-def TodoList() -> pn.Node:
-    items = pn.use_store(todos, lambda state: state.todos)
-    return pn.Column(*(TodoRow(todo).with_key(todo.id) for todo in items))
+def save() -> None:
+    pn.run_async(pn.AsyncStorage.set_json("inbox", [asdict(m) for m in inbox.get()]))
 
 
 @pn.component
 def App() -> pn.Node:
-    return pn.Column(
-        RemainingCount(),
-        TodoList(),
-        pn.Button("Add", on_press=lambda: add_todo("New task")),
-        style={"gap": 8, "padding": 16},
-    )
+    async def restore_then_follow() -> Callable[[], None]:
+        await restore()
+        return inbox.subscribe(save)
+
+    pn.use_effect(restore_then_follow, [])
+    return Inbox()
 ```
 
-- **Actions are plain functions.** `add_todo` and `toggle` call
-  `store.update(...)` and can be imported anywhere: a button handler, a
-  network callback, or a test.
-- **Selectors keep re-renders targeted.** `RemainingCount` re-renders
-  only when the count changes, not when a title is edited. The selector
-  may be a fresh lambda on every render.
-- **Writes apply immediately.** `store.get()` returns the new value as
-  soon as `set` or `update` returns, on any thread. Subscribed
-  components re-render on the application thread like any state update,
-  and urgently even inside a transition, so they never disagree.
-- **Unchanged values don't notify.** Setting a value equal to the
-  current one does nothing, under the same equality rule the
-  reconciler uses.
+Passwords and tokens belong in [`SecureStore`][pythonnative.SecureStore], which uses the device's
+encrypted storage. Large collections belong in a file or a SQLite database; the
+[Field Notes example](../examples/fieldnotes.md) shows one.
 
-The `Store` API is small:
+## Test state without the screen
 
-| Method | Does |
-| --- | --- |
-| `get()` | Returns the current value |
-| `set(value)` | Replaces the value |
-| `update(fn)` | Replaces the value with `fn(current)`, atomically with respect to other writers |
-| `subscribe(listener)` | Calls `listener()` after each change; returns an unsubscribe function |
-| `batch()` | A context manager that coalesces the writes inside it into one notification |
+Reducers and store functions are ordinary Python:
 
 ```python
-with todos.batch():
-    add_todo("Buy milk")
-    add_todo("Walk the dog")
-# subscribers hear about both additions once
+def test_marking_as_read() -> None:
+    hello = Message(1, "Hello", read=False)
+    inbox.set((hello,))
+    set_read(hello, True)
+    assert inbox.get()[0].read
 ```
 
-Define stores at module level for app-wide state, or create one per
-object you own (for example, one per open document) and hand it down
-through a context. Because the value is replaced rather than mutated,
-tests can drive a store without rendering anything:
-
-```python
-def test_toggle() -> None:
-    todos.set(TodoState(todos=(Todo(id=1, title="a"),)))
-    toggle(1)
-    assert todos.get().todos[0].done
-```
-
-For an external source that isn't a `Store` (a native module's event
-stream, a third-party client), use
-[`use_subscription`][pythonnative.use_subscription], the primitive
-`use_store` is built on. Bound methods compare equal when they belong
-to the same object, so passing `client.subscribe` directly doesn't
-resubscribe on every render.
-
-## Persisting state across launches
-
-[`use_persisted_state`][pythonnative.use_persisted_state] is
-`use_state` backed by [`AsyncStorage`][pythonnative.AsyncStorage]:
-
-```python
-MODES = ["system", "light", "dark"]
-
-
-@pn.component
-def AppearancePicker() -> pn.Node:
-    mode, set_mode = pn.use_persisted_state("settings.appearance", "system")
-    return pn.SegmentedControl(
-        segments=MODES,
-        selected_index=MODES.index(mode),
-        on_change=lambda index: set_mode(MODES[index]),
-    )
-```
-
-- The first render returns `initial`. The stored value loads in the
-  background and re-renders the component when it arrives.
-- Each committed change is written from an effect after the commit, so
-  a transition that replays updaters doesn't write twice.
-- A value set before loading finishes wins: the stored value is
-  discarded and the new one is persisted.
-- Values must be JSON-serializable. Use a stable, namespaced key such
-  as `"settings.theme"`.
-
-To persist a store, load its value once at startup and write it back
-from a subscriber:
-
-```python
-from dataclasses import asdict
-
-
-async def load_todos() -> None:
-    saved = await pn.AsyncStorage.get_json("todos")
-    if saved is not None:
-        todos.set(TodoState(todos=tuple(Todo(**t) for t in saved)))
-
-
-def save_todos() -> None:
-    pn.run_async(pn.AsyncStorage.set_json("todos", [asdict(t) for t in todos.get().todos]))
-
-
-todos.subscribe(save_todos)
-
-
-@pn.component
-def PersistentApp() -> pn.Node:
-    pn.use_effect(load_todos, [])
-    return App()
-```
-
-`use_effect` accepts an `async def` callback and cancels it if the
-component unmounts first.
-
-For secrets such as tokens, use
-[`SecureStore`][pythonnative.SecureStore] instead of `AsyncStorage`.
-
-## Expensive updates and pure renders
-
-When one input drives an expensive subtree, such as a search field
-filtering a long list, make the expensive part a transition so typing
-stays responsive:
-
-```python
-@pn.component
-def Search() -> pn.Node:
-    query, set_query = pn.use_state("")
-    shown = pn.use_deferred_value(query)
-    return pn.Column(
-        pn.TextInput(value=query, on_change=set_query),
-        Results(shown),
-    )
-```
-
-`set_query` is urgent, so the field updates on the next frame.
-`shown` catches up in a transition render, which PythonNative abandons
-and starts over if the user types again before it finishes. Where no
-`use_transition` is at hand, such as a helper that receives a setter,
-wrap the update in [`pn.start_transition`][pythonnative.start_transition].
-Only component state waits for a transition: a store write is visible at
-once, so its subscribers re-render urgently.
-
-A render that's abandoned runs again, so component bodies must be pure:
-compute from props, state, and context, and leave everything else to
-event handlers and effects. Wrap your root in
-[`pn.StrictMode`][pythonnative.StrictMode] (the `pn init` template does)
-to run bodies, initializers, updaters, and mount effects twice in
-development, which makes impure code misbehave where you can see it.
-
-## Choosing a tool
-
-- **Only one component uses it:** `use_state`, or `use_reducer` when
-  the transitions are involved.
-- **A parent and a few children use it:** keep it in the parent and
-  pass it down as props.
-- **A subtree uses it, and it changes rarely:** a context.
-- **Many unrelated components use it, code outside the tree changes
-  it, or components need different slices of it:** a `Store` with
-  selectors.
-- **It must survive a restart:** `use_persisted_state` for a component
-  value; a `Store` with a saving subscriber for app state.
-- **It comes from the server:** [`use_query`][pythonnative.use_query]
-  or [`use_resource`][pythonnative.use_resource]; see
-  [Async + data](async.md). Keep server data out of stores unless you
-  need to edit it locally.
-- **It describes where the user is:** the navigation state. Screens
-  receive their params as arguments; see [Navigation](navigation.md).
+A module-level store keeps its value from one test to the next, so set it at the start of each test.
 
 ## Next steps
 
-- Learn how hooks keep their state: [Hooks](../concepts/hooks.md).
-- Check the rules of hooks automatically with [`pn lint`](linting.md).
-- Browse the API: [Store](../api/store.md), [Hooks](../api/hooks.md),
-  and [Storage](../api/storage.md).
+- [Async and data](async.md): load server data without copying it into state.
+- [Lifecycle](../concepts/lifecycle.md): when state is kept, and how to reset it with a key.
+- [Forms](../examples/forms.md): state, validation, and focus in a complete screen.
+- [Testing](testing.md): render components and press their buttons in a test.

@@ -1,42 +1,39 @@
 # Alerts
 
-The [`Alert`][pythonnative.alerts.Alert] class provides imperative
-access to the host platform's alert dialogs and action sheets. Alerts
-are *not* part of the element tree.
+System alerts and action sheets, shown with one call from any handler. They aren't
+components, so there's nothing to add to your tree.
 
-There are three entry points:
+| To | Use |
+| --- | --- |
+| Tell the user something | [`Alert.show`][pythonnative.alerts.Alert.show] |
+| Ask yes or no | [`Alert.confirm`][pythonnative.alerts.Alert.confirm] |
+| Offer several choices | [`Alert.choose`][pythonnative.alerts.Alert.choose] |
 
-- [`Alert.show`][pythonnative.alerts.Alert.show]: fire-and-forget
-  one-button notice (no return value).
-- [`Alert.confirm`][pythonnative.alerts.Alert.confirm]: awaitable
-  two-button yes/no, resolves to a ``bool``.
-- [`Alert.choose`][pythonnative.alerts.Alert.choose]: awaitable
-  multi-button picker / action sheet, resolves to the selected
-  label (or ``None`` if dismissed).
+```python live="api-alerts" height="150" alt="A red Delete note button"
+import pythonnative as pn
+
+
+@pn.component
+def DeleteButton() -> pn.Node:
+    deleted, set_deleted = pn.use_state(False)
+
+    async def confirm() -> None:
+        if await pn.Alert.confirm("Delete this note?", "You can't undo this."):
+            set_deleted(True)
+
+    return pn.Column(
+        pn.Button("Delete note", on_press=confirm, style=pn.style(color="#D6453D")),
+        pn.Text("Deleted" if deleted else "", style=pn.style(text_align="center")),
+        style=pn.style(padding=24, gap=12),
+    )
+```
 
 ::: pythonnative.alerts
     options:
       show_root_heading: false
       show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
 
-## Patterns
+## See also
 
-- **Confirm before destructive actions**: ``await pn.Alert.confirm(...)``
-  inside an `async def`, then branch on the boolean result.
-- **Pick from options**: ``await pn.Alert.choose(title, options=[...])``
-  returns the selected label.
-- **Pickers**: the built-in
-  [`Picker`][pythonnative.components.Picker] component is
-  implemented on top of action sheets; use it for select/dropdown
-  widgets.
-
-## Testing
-
-When running off-device (e.g., in unit tests), the alert dispatch
-records each call to `Alert._test_log` instead of presenting a
-dialog. Use
-[`Alert.set_test_response(*indices)`][pythonnative.alerts.Alert.set_test_response]
-to script the user's choices for upcoming ``confirm`` / ``choose``
-calls. Reset the log with `Alert._test_log.clear()` between cases.
+- [`Modal`](components/modal.md): a dialog with your own content
+- [Testing](../guides/testing.md): answer an alert from a test

@@ -43,7 +43,7 @@ _app_dir_cache: Optional[str] = None
 
 
 class FileSystem:
-    """App-scoped file I/O.
+    """Read and write the app's own files.
 
     Every helper accepts an absolute path or a path relative to
     [`app_dir`][pythonnative.native_modules.file_system.FileSystem.app_dir],

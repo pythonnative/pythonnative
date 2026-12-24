@@ -1,99 +1,152 @@
 # Pickers
 
-`pythonnative.pickers` opens the system's photo and document pickers and hands
-you copies of what the user chose. The system draws these pickers in its own
-process, so they need no permission: the app only ever sees what the user picked.
+Let someone choose photos, videos, or documents with the system's own picker. It runs outside your
+app, which only ever sees what the user picked, so it needs no permission.
 
-## Setup
+```python
+import pythonnative as pn
+from pythonnative.pickers import pick_images
 
-```toml
+
+@pn.component
+def App() -> pn.Node:
+    paths: list[str] = []
+    photos, set_photos = pn.use_state(paths)
+
+    async def add() -> None:
+        picked = await pick_images(limit=5)
+        set_photos([*photos, *(file.path for file in picked)])
+
+    photo = pn.style(height=200, border_radius=12)
+    return pn.ScrollView(
+        pn.Button("Add photos", on_press=add),
+        [
+            pn.Image(path, key=path, scale_type="cover", style=photo)
+            for path in photos
+        ],
+        content_container_style=pn.style(padding=20, gap=12),
+    )
+```
+
+An empty list means the user canceled. That's an ordinary answer, so code that loops over the result
+needs no special case.
+
+## Set it up
+
+```toml title="pythonnative.toml"
 [plugins]
 use = ["pickers"]
 ```
 
-That's all the pickers need. The plugin also owns the `photo_library` permission
-name, for an app that reads the library directly. Declare it only in that case:
+There's nothing to add under `[permissions]`. Declare `photo_library` only if other code in your app
+reads the library directly.
 
-```toml
-[permissions]
-photo_library = "Show your albums."
-```
-
-## API tour
+## Pick photos and videos
 
 ```python
-from pythonnative.pickers import pick_documents, pick_images, pick_videos
+async def choose_avatar() -> None:
+    picked = await pick_images(quality=0.8)
+    if picked:
+        await upload_avatar(picked[0].path)
 
 
-async def add_photos() -> None:
-    for photo in await pick_images(limit=5, quality=0.8):
-        await upload(photo.path, photo.mime_type)
+async def add_clips() -> None:
+    for clip in await pick_videos(limit=3):
+        await upload(clip.path, clip.mime_type)
+```
 
+Each function returns a list of [`PickedFile`][pythonnative.pickers.PickedFile], in the order chosen,
+with a `path`, `name`, `mime_type`, and `size` in bytes. `limit` is 1 unless you say otherwise, and
+`limit=0` means as many as the system allows.
 
-async def add_clip() -> None:
-    videos = await pick_videos()
-    if not videos:
-        return  # The user canceled.
-    await upload(videos[0].path, videos[0].mime_type)
+`quality` decides what happens to a photo on the way in. Below 1, and by default it's 0.9, photos are
+re-encoded as JPEG. That makes them smaller and turns an iPhone's HEIC files into something every server
+can read. PNG and GIF files keep their transparency and animation, because they're left alone. With
+`quality=1`, every photo arrives byte for byte.
 
+## Pick documents
 
+```python
 async def attach() -> None:
     files = await pick_documents(types=["application/pdf", "image/*"], multiple=True)
     for file in files:
-        print(file.name, file.size)
+        print(file.name, file.mime_type, file.size)
 ```
 
-Every function returns a list of
-[`PickedFile`][pythonnative.pickers.PickedFile] records with `path`, `name`,
-`mime_type`, and `size`. An empty list means the user canceled, which isn't an
-error. A second picker opened while one is up raises
-[`NativeModuleError`][pythonnative.native_modules.registry.NativeModuleError]
-with the code `busy`.
+`types` takes MIME types and the wildcards `image/*`, `video/*`, `audio/*`, `text/*`, and
+`application/*`. Leave it out to offer every file. It's always a list, even for one type.
 
-`path` points at a copy in the app's cache directory. The system can clear that
-directory when it runs low on space, so move anything you want to keep.
+## Keep the file
 
-`quality` applies only to `pick_images`. Below 1, a photo is re-encoded as a
-JPEG, which also turns HEIC into something every library can read. PNG and GIF
-keep their bytes, to preserve transparency and animation. At 1, every photo keeps
-its original bytes.
+You get a copy, in a cache directory that the system can clear when it runs short of space. Upload it, or
+move it before you rely on it. The [`keep` function on the camera page](camera.md#keep-the-file) does that:
+`await keep(file.path)`.
 
-`limit=0` means as many as the system allows.
+Two photos can share a name, so real code gives each file a name of its own, as
+[Field Notes](../../examples/fieldnotes.md#move-files-in-before-you-rely-on-them) does.
 
-`types` takes MIME types and the wildcards `image/*`, `video/*`, `audio/*`,
-`text/*`, and `application/*`. Pass `None` to offer every file.
+## Where it works
 
-## Platform differences
+| | |
+| --- | --- |
+| iOS | Everything, on devices and simulators. On iOS 13 the photo picker can choose only one item |
+| Android | Everything. Versions without the system photo picker use the file browser, which can't enforce `limit`, so extra choices are dropped |
+| Browser preview | Your computer's file dialog. `quality` is ignored, and `path` is a `blob:` URL that works in an `Image` but isn't a file |
+| PythonNative Go | The same as in your own build |
 
-| | iOS | Android | Browser preview |
-| --- | --- | --- | --- |
-| Photos and videos | `PHPickerViewController`, or `UIImagePickerController` on iOS 13 | `ACTION_PICK_IMAGES` on API 33, and on API 30 to 32 with the SDK extension; `ACTION_GET_CONTENT` otherwise | `<input type=file>` |
-| Documents | `UIDocumentPickerViewController` | `ACTION_OPEN_DOCUMENT` | `<input type=file>` |
-| `limit` | Enforced by the picker. iOS 13 can only choose one | Enforced by the photo picker. `ACTION_GET_CONTENT` can't enforce a number, so extra choices are dropped | Extra choices are dropped |
-| `path` | A file path | A file path | A `blob:` URL |
+A browser opens its dialog only in direct response to a press, so call a picker straight from `on_press`.
 
-A browser opens its file chooser only during the press that caused it. The round
-trip through Python normally stays within that window. A browser that doesn't
-fire the `cancel` event never settles the call when the user cancels.
+## Handle errors
 
-## What a simulator can't show
+Canceling never raises. These raise
+[`NativeModuleError`][pythonnative.native_modules.NativeModuleError]:
 
-**iOS simulator (iOS 26).** Run for real: `pick_images` choosing two sample photos,
-which arrive as JPEG files in the cache; canceling each picker with its button and
-with a swipe; and the `photo_library` status. Choosing a video or a document wasn't
-run, because the simulator holds none. The iOS 13 fallback through
-`UIImagePickerController` compiles but wasn't run, because no iOS 13 simulator was
-available.
+| `code` | What happened |
+| --- | --- |
+| `busy` | A picker is already open |
+| `pick_failed` | The chosen file couldn't be read, such as a cloud file while offline |
+| `unavailable` | Android: no app on the device can open a picker |
 
-**Android emulator (API 31).** Run for real: `pick_images` choosing a PNG through
-`ACTION_GET_CONTENT`, which arrives with its original bytes, and canceling
-`pick_documents`. `ACTION_PICK_IMAGES` wasn't run, because this image doesn't have
-the SDK extension it needs. Re-encoding a JPEG with an EXIF rotation wasn't run through
-a picker either.
+## Test it
 
-**Browser preview.** `pick_videos` ran with a scripted file chooser, so a browser's own
-dialog wasn't involved.
+In tests every picker returns an empty list, as if the user canceled. Register a fake to choose something:
 
-The e2e flow opens the document picker and cancels it on both simulators. It doesn't
-choose an item, because a picker's contents and layout belong to the system and differ
-between OS versions.
+```python
+from collections.abc import Iterator
+
+import pytest
+from app.main import App
+
+from pythonnative.native_modules.registry import (
+    register_python_module,
+    unregister_python_module,
+)
+from pythonnative.pickers import PickedFile
+from pythonnative.testing import render, wait_for
+
+
+class FakePickers:
+    def pick_images(self, limit: int, quality: float) -> list[PickedFile]:
+        return [PickedFile("/tmp/fern.jpg", "fern.jpg", "image/jpeg", 1024)]
+
+
+@pytest.fixture
+def one_photo() -> Iterator[None]:
+    register_python_module("Pickers", FakePickers())
+    yield
+    unregister_python_module("Pickers")
+
+
+@pytest.mark.usefixtures("one_photo")
+def test_shows_the_chosen_photo() -> None:
+    screen = render(App())
+    screen.press(screen.get_by_text("Add photos"))
+    assert wait_for(lambda: screen.get_by_type("Image"))
+```
+
+## Next steps
+
+- [Take a new photo](camera.md) instead of choosing one.
+- [Upload a file](../networking.md#uploads) with a progress bar.
+- [Play the video](video.md) someone picked.
+- [`pythonnative.pickers`](../../api/pickers.md) has the full signatures.

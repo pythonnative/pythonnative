@@ -13,7 +13,7 @@ Example:
     title_size = pn.Platform.select({"ios": 17, "android": 16, "default": 16})
 
     @pn.component
-    def App():
+    def App() -> pn.Node:
         return pn.Text(
             f"Running on {pn.Platform.OS} {pn.Platform.Version}",
             style={"font_size": title_size},
@@ -76,11 +76,10 @@ class _LazyVersion:
 
 
 class Platform:
-    """Platform-aware constants and the ``select`` dispatcher.
+    """Which platform the app runs on, and values that depend on it.
 
-    All attributes are read at import time. ``OS`` is one of
-    ``"ios"``, ``"android"``, ``"web"`` (the browser preview), or
-    ``"test"`` (when running off-device, e.g., in unit tests).
+    ``OS`` is one of ``"ios"``, ``"android"``, ``"web"`` (the browser
+    preview), or ``"test"`` (when running off-device, e.g., in unit tests).
     """
 
     OS: str = _detect_os()

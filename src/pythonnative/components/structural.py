@@ -50,7 +50,7 @@ def root_error_fallback(error: BaseException, reset: Callable[[], None]) -> Node
 
 
 def Fragment(*children: Node, key: Optional[str] = None) -> Element:
-    """Group children without adding a wrapping native view.
+    """Group children without adding a view around them.
 
     Like React's ``<></>``: groups elements without introducing an
     extra container. The fragment occupies one slot of its parent's
@@ -138,6 +138,7 @@ def ErrorBoundary(
     ``fallback`` may be:
 
     - An [`Element`][pythonnative.Element], shown as-is.
+    - ``fallback() -> Element``.
     - ``fallback(error) -> Element``.
     - ``fallback(error, reset) -> Element``, where ``reset`` is a
       zero-arg callable that clears the error and remounts the
@@ -161,10 +162,8 @@ def ErrorBoundary(
 
     Example:
         ```python
-        import pythonnative as pn
-
         pn.ErrorBoundary(
-            MyRiskyComponent(),
+            Chart(data=data),
             fallback=lambda err, reset: pn.Column(
                 pn.Text(f"Error: {err}"),
                 pn.Button("Retry", on_press=reset),
@@ -202,9 +201,10 @@ def Suspense(
     Two timing behaviors, matching React:
 
     - **Initial mount**: the fallback shows until the content is ready.
-    - **Updates**: a component that's already on screen and suspends
-      again (its dependencies changed) keeps its previous content
-      visible and re-renders when ready; there's no fallback flash.
+    - **Updates**: a component that suspends again because its own state
+      changed keeps its previous content visible until it's ready. One
+      that suspends because its parent rendered it with new props shows
+      the fallback.
 
     Args:
         *children: Subtree to wrap (the async content).
@@ -221,15 +221,13 @@ def Suspense(
 
     Example:
         ```python
-        import pythonnative as pn
-
         @pn.component
-        async def Profile(user_id: str):
+        async def Profile(user_id: str) -> pn.Node:
             user = await api.fetch_user(user_id)
             return pn.Text(user.name)
 
         @pn.component
-        def Screen():
+        def Screen() -> pn.Node:
             return pn.Suspense(
                 Profile(user_id="42"),
                 fallback=pn.ActivityIndicator(),

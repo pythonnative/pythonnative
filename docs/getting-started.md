@@ -1,52 +1,64 @@
-# Getting Started
+# Get started
 
-PythonNative requires Python 3.13 or newer on your development
-machine: the same interpreter version your app embeds, so packages
-resolve identically on both.
+Install PythonNative, create an app, and run it in your browser with live reload. Then open
+the same app on a phone. The browser part takes a few minutes and needs nothing but
+Python 3.13 or newer.
 
-```bash
-pip install pythonnative
-pn --help
-```
+To try PythonNative before you install anything, open the [playground](playground.md).
 
-## Create a project
+## Install
+
+Create a virtual environment and install the package, which brings the `pn` command with it:
+
+=== "macOS and Linux"
+
+    ```bash
+    python3 -m venv .venv
+    source .venv/bin/activate
+    pip install pythonnative
+    ```
+
+=== "Windows"
+
+    ```powershell
+    py -m venv .venv
+    .venv\Scripts\Activate.ps1
+    pip install pythonnative
+    ```
+
+There are wheels for macOS, Linux, and x64 Windows. Building for iOS takes a Mac; the
+browser preview and Android don't.
+
+## Create a project and run it
 
 ```bash
 pn init my_app
 cd my_app
+pn preview
 ```
 
-This creates a `my_app/` directory containing:
+`pn preview` starts the development server and opens your app in a browser tab, inside a
+phone frame. Leave it running while you work.
 
-- `app/` with a minimal `main.py`
-- `pythonnative.toml`: your project configuration (app id, version,
-  permissions, assets, and signing). See
-  [Configuration](guides/configuration.md).
-- `pyproject.toml`, which pins this `pythonnative` version and declares
-  `pytest` and `mypy` for development
-- `tests/test_app.py`, a test that renders the app headlessly with
-  [`pythonnative.testing`](guides/testing.md); run it with `pytest`
-- `.vscode/launch.json`, the [debugger](guides/debugging.md)
-  configuration, and `.vscode/extensions.json`
-- `.github/workflows/ci.yml`, which runs `pn lint`, `mypy`, and `pytest`
-- `.gitignore`
+This is the app it created, in `app/main.py`:
 
-A name has to be lowercase letters, digits, `-`, and `_`, starting with
-a letter, so the directory name and the `name` field in the generated
-config stay identical. Run `pn init` without a name to scaffold into the
-current directory instead, named after it; that name is used as-is.
-
-The generated `app/main.py` is a small, typed app with two screens:
-
-```python
+```python live="getting-started-app" height="320" title="app/main.py" alt="A screen titled Home with a greeting, a tap counter, and two buttons"
 import pythonnative as pn
 
 
 class Styles:
     def __init__(self, theme: pn.Theme) -> None:
-        self.screen = pn.style(padding=theme.spacing.md, gap=theme.spacing.md, align_items="stretch")
-        self.title: pn.Style = {**theme.typography.title, "color": theme.colors.text}
-        self.body: pn.Style = {**theme.typography.body, "color": theme.colors.text}
+        self.screen = pn.style(
+            padding=theme.spacing.md, gap=theme.spacing.md, align_items="stretch"
+        )
+        self.title: pn.Style = {
+            **theme.typography.title,
+            "color": theme.colors.text,
+        }
+        self.body: pn.Style = {
+            **theme.typography.body,
+            "color": theme.colors.text,
+        }
 
 
 @pn.component
@@ -59,7 +71,10 @@ def HomeScreen() -> pn.Node:
             pn.Text("Hello from PythonNative!", style=styles.title),
             pn.Text(f"Tapped {count} times", style=styles.body),
             pn.Button("Tap me", on_press=lambda: set_count(count + 1)),
-            pn.Button("Open detail", on_press=lambda: nav.push(DetailScreen(count=count))),
+            pn.Button(
+                "Open detail",
+                on_press=lambda: nav.push(DetailScreen(count=count)),
+            ),
             style=styles.screen,
         )
     )
@@ -84,233 +99,109 @@ Root = pn.StackNavigator(
 
 @pn.component
 def App() -> pn.Node:
-    return pn.NavigationContainer(Root)
+    # StrictMode runs bodies and mount effects twice in development to
+    # surface impure renders; release builds ignore it.
+    return pn.StrictMode(pn.NavigationContainer(Root))
 ```
 
-Key ideas:
+A few things to notice:
 
-- **`@pn.component`** marks a function as a PythonNative component. The function returns an element tree (a `pn.Node`) describing the UI, and PythonNative creates and updates native views to match. Its parameters are its props, so your type checker verifies every call.
-- **`pn.use_state(initial)`** creates local component state. Call the setter to update it and the UI re-renders automatically.
-- **Screens are components.** `DetailScreen(count: int)` declares its route params as ordinary parameters, and `nav.push(DetailScreen(count=count))` navigates to it with a checked call. See [Navigation](guides/navigation.md).
-- **`pn.StackNavigator(...)`** is a module-level value listing the screens. `pn.NavigationContainer(Root)` renders it and makes [`pn.use_navigation()`][pythonnative.use_navigation] available in every screen.
-- **The `Styles` class** derives styles from the active [`Theme`][pythonnative.Theme]'s tokens. [`pn.use_styles(Styles)`][pythonnative.use_styles] builds it once per theme, so the app follows the system's light and dark appearance. See [Styling](guides/styling.md).
-- **The `App` function** is the entry point. The Android and iOS templates import `app.main`, look up its top-level `App` attribute, and start rendering. If you'd rather expose a differently-named component, configure your templates to load an explicit dotted path like `"app.main.RootScreen"`.
-- Element functions like `pn.Text(...)`, `pn.Button(...)`, and `pn.Column(...)` create lightweight descriptions, not native objects.
+- **A component is a function** marked with `@pn.component`. It returns a description of what
+  should be on the screen.
+- **`use_state` remembers a value.** Calling `set_count` runs `HomeScreen` again, and
+  PythonNative updates the text that changed.
+- **A screen is a component too.** Its parameters are what you pass when you open it, as in
+  `nav.push(DetailScreen(count=count))`.
+- **`App` is where the app starts.** PythonNative looks for a component with that name in
+  `app/main.py`.
 
-On a device, the root stack drives the **native** navigation controller (`UINavigationController` on iOS, fragments on Android). Every screen stays part of one Python component tree, so providers and state above the navigator are shared, and the previous screen keeps its state while another is pushed on top.
+## Change something
 
-The scaffold passes strict type checking and `pn lint`, which checks the [rules of hooks](concepts/hooks.md#rules-of-hooks):
-
-```bash
-pn lint
-```
-
-## Configure your app
-
-Everything about your app's *identity* (its bundle/application id,
-display name, version, the device permissions it requests, its icon and
-splash, third-party packages, and signing) lives in a single
-`pythonnative.toml` at the project root:
-
-```toml
-[app]
-id = "com.example.my_app"
-name = "my_app"
-display_name = "My App"
-version = "1.0.0"
-build = 1
-
-[plugins]
-use = ["camera", "notifications"]
-
-[permissions]
-camera = "Scan receipts with your camera."
-notifications = true
-
-[assets]
-icon = "assets/icon.png"
-```
-
-The build system reads this file for every command, so `pn run`,
-`pn build`, `pn doctor`, and `pn app-id` all stay in sync. See the full
-[Configuration reference](guides/configuration.md) and the
-[Permissions guide](guides/permissions.md).
-
-`[plugins].use` lists the device features to compile into your app. The
-camera, maps, notifications, and the rest are
-[capabilities](guides/capabilities/index.md): opt-in packages you import
-by name, such as `from pythonnative.camera import CameraView`. A capability
-that needs a permission fails the build until `[permissions]` declares it.
-
-## Start the dev server
-
-Everything during development goes through one long-running process,
-the dev server. Start it in a terminal and leave it running:
-
-```bash
-pn start
-```
-
-It prints a QR code, the URLs of the browser preview and DevTools, and
-the debugger's address, then waits for single-key commands. From here
-there are three ways to see your app.
-
-### On a simulator or emulator, without building your project
-
-Press ++i++ for the iOS Simulator or ++a++ for an Android emulator.
-`pn start` installs [PythonNative Go](guides/devtools.md#pythonnative-go),
-a prebuilt app that runs any PythonNative project without native code,
-and opens your project in it. Your project isn't compiled. The iOS
-Simulator still needs Xcode installed; for Android, the emulator and
-`adb` from the Android SDK are enough. (The first time, `pn` downloads Go
-for your version; in a development checkout of PythonNative it builds Go
-once instead, which needs the full toolchain.)
-
-### On your phone
-
-Go isn't in the app stores, so install it on the phone first:
-
-- **Android:** `pn go android --device <serial>` installs it over USB.
-- **iPhone:** `pn go ios --device "My iPhone"` builds Go and signs it with
-  your `[ios].development_team`, which needs Xcode and an Apple developer
-  team.
-
-Then scan the QR code with the phone's camera. The phone and your
-computer must be on the same Wi-Fi.
-
-### In the browser
-
-Press ++w++, or start with `pn preview` instead. The browser preview
-mounts your project's `App` in a phone frame. It's a **development**
-surface for layout and logic; platform chrome is approximated and device
-APIs are simulated. See the [Browser preview guide](guides/browser-preview.md).
-
-Every one of these **Fast Refreshes on every save**: edit a component,
-save, and the app updates in place while keeping component state
-(counters, form input, scroll position, the navigation stack). Logs and
-tracebacks from every app stream back into the `pn start` terminal.
-Press ++question++ for the other commands, and see the
-[Development workflow](guides/dev-workflow.md).
-
-## Debug, inspect, and measure
-
-- **The dev menu.** Shake the device, press ++cmd+d++ in the iOS
-  Simulator or ++cmd+m++ in the Android emulator, or press ++m++ in `pn
-  start`. It reloads the app and turns on the element inspector and the
-  performance monitor. See [PythonNative Go and DevTools](guides/devtools.md).
-- **DevTools.** Press ++j++ for the component tree with props and hooks,
-  a console with a REPL inside the running app, problems with component
-  stacks, network requests, and performance.
-- **Breakpoints.** Run the **PythonNative: Attach** configuration in VS
-  Code and set breakpoints in `app/`; they bind on the device. See
-  [Debugging](guides/debugging.md).
-
-## Build your own development app
-
-Go carries every [capability](guides/capabilities/index.md) except `push`,
-but it doesn't contain native code your project adds: native plugins, or
-packages with compiled extensions such as `numpy`. Such a project runs in
-its own debug build, which `pn start` builds for you when you press ++i++
-or ++a++. To build it directly, with the dev server still running:
-
-```bash
-pn run android
-# or
-pn run ios
-```
-
-`pn run` stages the bundled native template, copies your `app/` in,
-builds a debug app, installs it, and opens it with a link to the dev
-server. From then on it behaves like Go: every save under `app/` syncs to
-the device and Fast Refreshes.
-
-Rerunning `pn run` is cheap. The native toolchain only runs when a
-native input changed (`pythonnative.toml`, the template, the
-`pythonnative` package, native plugins); otherwise the previous build
-is reinstalled in seconds. Force a rebuild with `--rebuild`.
-
-If you just want to scaffold the platform project without building, use:
-
-```bash
-pn run android --prepare-only
-pn run ios --prepare-only
-```
-
-This stages files under `build/` so you can open them in Android Studio or Xcode.
-
-## Viewing logs
-
-A connected dev client mirrors its Python `print()` output, warnings,
-and tracebacks to the `pn start` terminal, so that one window shows
-every client. `pn run` also attaches to the app's native log stream
-after launch until you press Ctrl+C, which is where lower-level output
-(and anything printed before the client connects) shows up:
+Tap the button a few times. Then change the greeting in `app/main.py` and save:
 
 ```python
-import pythonnative as pn
-
-
-@pn.component
-def App() -> pn.Node:
-    count, set_count = pn.use_state(0)
-    print(f"[App] render count={count}")
-    return pn.Column(
-        pn.Text(f"Count: {count}"),
-        pn.Button("Tap me", on_press=lambda: set_count(count + 1)),
-    )
+pn.Text("Hello, Ada!", style=styles.title)
 ```
 
-- On Android, logs are streamed via `adb logcat` filtered to the
-  `python.stdout` / `python.stderr` tags (that Chaquopy redirects `print()` to)
-  plus the `PythonNative` tag the Kotlin runtime logs under.
-- On iOS Simulator, the app is launched via `xcrun simctl launch --console-pty`,
-  which forwards the Python process's standard streams to your terminal.
+The app updates in place and keeps its count. That's
+[Fast Refresh](guides/hot-reload.md), and it works the same way on simulators and phones. If
+you save a mistake, the error appears in the app and in the terminal; fix it and save again.
 
-Pass `--no-logs` if you'd rather run fire-and-forget:
+## Open it on a simulator or emulator
+
+PythonNative Go is a ready-made app that runs your project's Python without compiling the
+project. With `pn preview` still running, press a key in its terminal:
+
+- ++i++ opens the iOS Simulator. You need a Mac with Xcode installed.
+- ++a++ opens an Android emulator. You need the Android SDK and an emulator, both of which
+  come with [Android Studio](https://developer.android.com/studio).
+
+The first press downloads Go and installs it. After that, every save reaches the browser and
+the simulators together.
+
+The terminal doesn't read keys on Windows. Run `pn go android` in a second terminal, in the
+same folder, instead.
+
+## Open it on your phone
+
+Go isn't in the App Store or Google Play, so you install it from your computer the first time:
+
+=== "Android"
+
+    Turn on USB debugging on the phone, plug it in, and run:
+
+    ```bash
+    pn go android
+    ```
+
+    This needs `adb`, which comes with the Android SDK.
+
+=== "iPhone"
+
+    Apple requires a signed build, so this needs a Mac with Xcode and an Apple development
+    team. Set `development_team` under `[ios]` in `pythonnative.toml`, plug in the phone, and
+    use its name from `pn devices`:
+
+    ```bash
+    pn go ios --device "My iPhone"
+    ```
+
+From then on, scan the QR code that `pn preview` prints with the phone's camera. The phone and
+the computer have to be on the same network.
+
+If something's missing, `pn doctor` checks your Android and iOS tools and says what to fix.
+
+## Run the tests
+
+The project includes a test that taps the button and reads the screen, with no browser or
+device involved. `pn preview` is using your terminal, so open a second one in the project's folder,
+activate the environment there too, and run:
 
 ```bash
-pn run android --no-logs
-pn run ios --no-logs
+pip install pytest
+pytest
 ```
 
-## Check your toolchain
+## What's in the project
 
-Before your first build, run `pn doctor` to verify the local toolchain
-(Java/Android SDK for Android; Xcode/Simulator and a signing team for
-iOS) and validate your `pythonnative.toml`:
+| Path | What it's for |
+| --- | --- |
+| `app/` | Your app. `app/main.py` defines `App`. |
+| `pythonnative.toml` | The app's name, ID, version, permissions, icon, and packages. See [Configuration](guides/configuration.md). |
+| `tests/` | Tests that run with `pytest`. See [Testing](guides/testing.md). |
+| `pyproject.toml` | The PythonNative version, plus settings for `pytest` and `mypy`. |
+| `.vscode/` | A configuration for [setting breakpoints](guides/debugging.md) in VS Code. |
+| `.github/workflows/ci.yml` | Lints, type-checks, and tests the app on every push. |
 
-```bash
-pn doctor            # check everything
-pn doctor android    # only Android-relevant checks
-pn doctor ios        # only iOS-relevant checks
-```
+Python packages your app imports go under `[requirements]` in `pythonnative.toml`, so they're
+bundled for the phone; see [PyPI packages](guides/pypi-packages.md).
 
-It prints `[ok]` / `[!]` / `[x]` for each check and exits non-zero when
-something will block a build, so it's safe to run in CI.
+## Next steps
 
-## Build for release
-
-When you're ready to ship, try the release configuration on a simulator
-or emulator, then build signed, distributable artifacts and upload them:
-
-```bash
-pn run ios --release    # the release configuration, with no dev server
-pn build android        # release APK + AAB
-pn build ios            # signed .ipa via xcodebuild archive/export
-pn submit ios           # upload to App Store Connect
-pn submit android       # upload to Google Play's internal track
-```
-
-Release builds need an icon and signing configured in `pythonnative.toml`
-(a keystore for Android, a development team for iOS), and they stop rather
-than produce something a store would reject. See
-[Building for release](guides/building-for-release.md) for the full
-walkthrough, including what hasn't been proven yet.
-
-## Clean
-
-Remove the build artifacts safely:
-
-```bash
-pn clean
-```
+- [Build your first app](tutorial.md): write a habit tracker from a blank screen, one step at a
+  time.
+- [Mental model](concepts/mental-model.md): the ideas behind components and state, in one short
+  page.
+- [Development workflow](guides/dev-workflow.md): logs, DevTools, and when you need `pn run` to
+  build your own app instead of using Go.
+- [Building for release](guides/building-for-release.md): sign the app and send it to the stores.

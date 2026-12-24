@@ -9,7 +9,7 @@ supplies: the dev client sends them over the dev session, and the preview
 hands them to the server directly.
 
 Requests run on the application loop, so they see a consistent tree and
-may await. See the method table in RFC 0006 for the request names.
+may await.
 
 The agent also owns the device-side development UI, through the native
 ``DevSupport`` module: the dev menu, the element inspector, the

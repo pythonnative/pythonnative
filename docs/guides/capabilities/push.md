@@ -1,13 +1,56 @@
-# Push
+# Push notifications
 
-`pythonnative.push` registers for remote push and reports tokens and messages. iOS
-uses APNs and Android uses Firebase Cloud Messaging (FCM). The
-[`notifications`](notifications.md) capability presents pushes and reports taps, so
-push requires it.
+Receive notifications and data that your server sends, through Apple's push service (APNs) on iOS and
+Firebase Cloud Messaging (FCM) on Android.
 
-## Setup
+Your app gets a token that names this device, and your server uses it to send. Everything the app does
+is ask for permission, pass the token along, and listen:
 
-```toml
+```python title="app/main.py"
+import pythonnative as pn
+from pythonnative.native_modules import NativeModuleError
+from pythonnative.notifications import Notifications
+from pythonnative.push import Push, PushMessage
+
+
+async def register(token: str) -> None:
+    body = {"token": token, "platform": pn.Platform.OS}
+    await pn.fetch("https://api.example.com/devices", method="POST", body=body)
+
+
+def received(message: PushMessage) -> None:
+    print(message.title, message.body, message.data)
+
+
+Push.on_message(received)
+Push.on_token(lambda token: pn.run_async(register(token)))
+
+
+@pn.component
+def App() -> pn.Node:
+    async def enable() -> None:
+        await Notifications.request_permission()
+        try:
+            token = await Push.get_device_token()
+        except NativeModuleError as error:
+            print("No push here:", error.code)
+            return
+        if token is not None:
+            await register(token)
+
+    pn.use_effect(enable, [])
+    return pn.Text("Waiting for news", style=pn.style(margin=24))
+```
+
+This example asks as soon as it appears, to stay short. In your app, ask when the user
+[does something that needs it](../permissions.md).
+
+Tokens change, so send yours on every launch and whenever
+[`on_token`][pythonnative.push.Push.on_token] runs.
+
+## Set it up
+
+```toml title="pythonnative.toml"
 [plugins]
 use = ["notifications", "push"]
 
@@ -19,99 +62,92 @@ remote_notifications = true
 google_services_file = "google-services.json"
 ```
 
-On iOS, `remote_notifications` adds the `aps-environment` entitlement and the
-`remote-notification` background mode. Your signing identity's App ID needs the Push
-Notifications capability, and your server needs an APNs key.
+Push needs the [`notifications`](notifications.md) capability, which shows the messages and reports taps.
+Each platform also needs an account:
 
-On Android, `google_services_file` adds the Google Services Gradle plugin and copies
-the file to `app/google-services.json`. Download it from the Firebase console for
-your app's ID. Without it the app still builds and launches, and `get_device_token`
-raises `NativeModuleError` with the code `not_configured`.
+- **iOS.** Turn on Push Notifications for your App ID in the Apple developer portal, and give your server
+  an APNs key.
+- **Android.** Add your app's ID to a Firebase project, download `google-services.json`, and name it in
+  `google_services_file`. Without it the app runs, but `get_device_token` raises `not_configured`.
 
-## API
+PythonNative Go can't receive your pushes, because a token belongs to your app's own ID. Use your own
+build with `pn run ios` or `pn run android`.
+
+## Know which callback runs
+
+It depends on the kind of push and on what the app is doing:
+
+| Push | App in the foreground | App in the background, or closed |
+| --- | --- | --- |
+| Visible: it has a title or body | `Push.on_message` and `Notifications.on_received` run, and it appears | The system shows it. Nothing runs until a tap |
+| Silent: data only | `Push.on_message` runs | `Push.on_message` runs |
+| Tapped | `Notifications.on_response` runs | The app opens, and `Notifications.on_response` runs |
+
+So if your code has to react to a message no matter what, send it silently: with `content-available` on
+APNs, or as a data message on FCM. The system decides whether to deliver one to a closed app, and iOS in
+particular rations them.
+
+[Open a screen from a tap](notifications.md#open-a-screen-from-a-tap) the same way you do for a local
+notification.
+
+## Handle a message with no screen open
+
+A silent push can start your app without showing it. `App` never renders then, and only your entry module
+and its imports run. That's why the example subscribes at the top level and not in an effect.
+
+Keep the work short. iOS gives it about 5 seconds, so save what arrived and leave anything longer for a
+[background task](background.md).
+
+## Where it works
+
+| | |
+| --- | --- |
+| iOS | A device, for real messages. On a simulator, `xcrun simctl push` delivers a payload from a file, tap and all |
+| Android | Devices and emulators with Google Play services |
+| Browser preview | `get_device_token` returns `None`, and no messages arrive |
+| PythonNative Go | Not available |
+
+FCM turns every value in `data` into a string, and APNs keeps numbers and lists as they were. Convert in
+one place, such as `int(message.data["unread"])`, and both work. When someone taps a push that arrived in
+the background on Android, the response has your `data` but an empty `title` and `body`.
+
+## Handle errors
+
+`get_device_token` raises [`NativeModuleError`][pythonnative.native_modules.NativeModuleError]:
+
+| `code` | What happened |
+| --- | --- |
+| `not_configured` | Android: the build has no `google_services_file` |
+| `apns` | iOS: Apple refused to register the device, or didn't answer in 30 seconds. Check the App ID and the signing identity |
+| `fcm` | Android: Firebase couldn't issue a token. Check that the file matches your app's ID |
+
+## Test it
+
+In tests there's no token, so `get_device_token` returns `None`. Emit events to play the server's part:
 
 ```python
-from pythonnative.push import Push, PushMessage
+import pytest
+from app import main
 
-def handle(message: PushMessage) -> None:
-    print(message.title, message.body, message.data)
+from pythonnative.native_modules.registry import emit
+from pythonnative.testing import render, settle
 
-Push.on_message(handle)
-Push.on_token(send_token_to_server)
 
-async def register() -> None:
-    send_token_to_server(await Push.get_device_token())
+def test_hears_a_message(capsys: pytest.CaptureFixture[str]) -> None:
+    render(main.App())
+    emit("Push", "message", {"title": "New reply", "body": "Hi!", "data": {"thread": "42"}})
+    settle()
+    assert "New reply Hi! {'thread': '42'}" in capsys.readouterr().out
 ```
 
-| Member | Meaning |
-| --- | --- |
-| `await get_device_token()` | The APNs or FCM token. `None` off device |
-| `on_token(callback)` | Each new token. Subscribing registers with APNs on iOS |
-| `on_message(callback)` | Each remote message the app gets to process |
+`emit("Push", "token", "abc")` plays a new token the same way.
 
-`get_device_token` raises `NativeModuleError` with these codes:
+Before you ship, send a real push from your server to a real device on each platform. No simulator checks
+your keys, and a release build uses Apple's production service instead of its sandbox.
 
-| Code | Meaning |
-| --- | --- |
-| `not_configured` | Android, with no `google_services_file` built in |
-| `apns` | APNs refused the registration, or didn't answer within 30 seconds |
-| `fcm` | FCM couldn't issue a token |
+## Next steps
 
-Call `Notifications.request_permission()` first, because a push can't show anything
-without it.
-
-## Which callback runs
-
-| The push | Foreground | Background or no process |
-| --- | --- | --- |
-| Visible | `on_message` and `Notifications.on_received`, and it appears | The system shows it, and nothing runs until a tap |
-| Silent (`content-available` on iOS, a data message on Android) | `on_message` | `on_message` |
-| Tapped | `Notifications.on_response` | `Notifications.on_response`, or `last_response` from cold |
-
-A message that starts the process has no screen. Android starts Python on FCM's
-worker thread, and on iOS the app's normal launch starts it. Either way Python
-imports your entry module first, so subscribe at its top level to hear these. Native
-code holds messages and tokens until the first subscriber, so nothing is lost if you
-subscribe later, once a screen appears.
-
-## Platform differences
-
-- FCM delivers every `data` value as a string. APNs keeps JSON types.
-- iOS allows 5 seconds of work after a background message, which is a choice here and
-  below the 30 the OS allows. Android's limit belongs to FCM's service.
-- An Android push tapped from the background reaches `on_response` with an empty
-  `title` and `body`, because the system doesn't hand them to the app. `identifier` is
-  the FCM message ID, and `data` has the custom keys.
-- `Push.on_token` fires on iOS after each launch's registration only when the token
-  changed. FCM calls it when it issues or rotates one.
-
-## Verification
-
-Delivery from real services wasn't tested. That takes an APNs key and a device on iOS,
-and a Firebase project on Android, and no credentials were available. These parts ran
-on an iOS 26.2 simulator and an API 31 emulator:
-
-- iOS, with `xcrun simctl push`: a visible push in the foreground and the background,
-  a tap on its banner with the app running and from cold, and a push sent while Python
-  was still starting. The simulator also returned a token, 80 bytes against a real
-  device's 32, which APNs won't accept. A simulator on an older host fails instead,
-  with the code `apns`.
-- iOS `didReceiveRemoteNotification`: `simctl` turns a `content-available` push into a
-  background fetch, and it refuses unless the app also has `background_fetch` under
-  `[permissions]`. So a test-only hook called `PNAppLifecycle` directly, with the app
-  running and before Python started.
-- Android without a file: the app launched, and `get_device_token` raised
-  `not_configured`.
-- Android with a syntactically valid, fake `google-services.json`: the Gradle plugin
-  and the copy applied, Firebase initialized, and `get_device_token` raised `fcm` when
-  the server refused the key.
-- Android's service: a test-only receiver handed a message to Firebase's own service
-  starter, which called `onMessageReceived` in the foreground. That produced
-  `on_message`, `on_received`, and a posted notification.
-- Android with no activity: from a stopped process, a test-only receiver delivered a
-  message the way the service does. Python started, imported the entry module, and
-  `on_message` ran, with no activity in the process.
-- Android's tap on a system-posted FCM notification: `adb shell am start` with the
-  extras FCM uses, warm and cold.
-
-Before shipping, send a real push to a real device on each platform.
+- [Handle taps and schedule local notifications](notifications.md) with the capability push builds on.
+- [Sign your app](../building-for-release.md) with an identity that allows push.
+- [Do longer work](background.md) after a silent push.
+- [`pythonnative.push`](../../api/push.md) has the full reference.

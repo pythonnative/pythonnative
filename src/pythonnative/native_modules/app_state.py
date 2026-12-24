@@ -15,7 +15,7 @@ Example:
     import pythonnative as pn
 
     @pn.component
-    def Banner():
+    def Banner() -> pn.Node:
         state = pn.use_app_state()
         return pn.Text(f"App is {state}")
     ```
@@ -30,6 +30,7 @@ from ..hooks import use_effect, use_state
 from .registry import on_event
 
 AppStateStatus = str  # "active" | "inactive" | "background"
+"""Where the app is in its lifecycle: ``"active"``, ``"inactive"``, or ``"background"``."""
 
 _VALID = ("active", "inactive", "background")
 _current: AppStateStatus = "active"
@@ -37,7 +38,7 @@ _listeners: List[Callable[[AppStateStatus], None]] = []
 
 
 class AppState:
-    """App lifecycle state interface."""
+    """Whether the app is active or in the background."""
 
     @staticmethod
     def current_state() -> AppStateStatus:
@@ -83,7 +84,7 @@ on_event("AppState", "change", lambda payload: dispatch_app_state(str(payload)))
 
 
 def use_app_state() -> AppStateStatus:
-    """Subscribe a component to [`AppState`][pythonnative.AppState].
+    """Whether the app is active or in the background. Re-renders when it changes.
 
     Returns:
         The current lifecycle phase; the component re-renders whenever

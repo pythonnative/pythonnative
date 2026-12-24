@@ -20,7 +20,7 @@ It reports five rules for components and hooks:
   so the change would repeat. Nested functions, such as event handlers
   and effects, are exempt.
 
-And three rules for worklets (RFC 0009):
+And three rules for worklets:
 
 - ``PN201``: a worklet uses Python the UI thread can't run (the
   compiler's message, at the construct's position).
@@ -272,7 +272,7 @@ _SHARED_HOOKS = frozenset({"use_shared_value", "use_derived_value"})
 
 
 def _motion_findings(tree: ast.Module, filename: str) -> list[Finding]:
-    """PN201, PN202, and PN203: the worklet rules (RFC 0009)."""
+    """PN201, PN202, and PN203: the worklet rules."""
     from .motion.compiler import WorkletError, compile_node
     from .motion.precompile import find_worklets
 

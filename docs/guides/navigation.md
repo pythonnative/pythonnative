@@ -1,338 +1,597 @@
 # Navigation
 
-PythonNative navigation keeps React Navigation's model (stacks, tabs,
-drawers, a container at the root, and a handle for moving between
-screens) and expresses it in ordinary, typed Python:
-
-- **Screens are components.** A screen's parameters *are* its route
-  params, so `nav.push(ItemScreen(id=42))` is checked by your type
-  checker exactly like any other call.
-- **Navigators are values.** You define them once at module level with
-  [`StackNavigator`][pythonnative.StackNavigator],
-  [`TabNavigator`][pythonnative.TabNavigator], or
-  [`DrawerNavigator`][pythonnative.DrawerNavigator], and render the root
-  one with [`NavigationContainer`][pythonnative.NavigationContainer].
-- **Nesting is static.** A navigator can be a screen of another
-  navigator, so deep links and navigation calls reach nested screens
-  without extra arguments.
-- **State is a value.** Navigation state is a plain, serializable
-  [`NavigationState`][pythonnative.navigation.NavigationState], so it
-  can be persisted, restored, and derived from a URL.
-
-On a device every stack is **native-backed**. Pushing a screen pushes a
-real `UIViewController` on iOS or a `Fragment` on Android, at every
-nesting level, so you get the platform's transitions, swipe-back, and
-state preservation for free. Tab bars are native too. The drawer is
-drawn in Python on every platform and follows the finger with
-[Motion](motion.md) worklets. Without a native host (headless
-tests) the stack draws a themed header itself.
-
-## A complete example
-
-Save a module at `app/main.py` that defines an `App` component:
+An app moves between screens in one of three ways: a stack you go deeper into and back out of, tabs
+along the bottom, or a drawer that slides in from the side. In PythonNative, a screen is a
+component and its parameters are what you pass to it, so opening one looks like calling it:
 
 ```python
+nav.push(TrailScreen(id=42))
+```
+
+Stacks and tabs use the platform's own navigation on a device: `UINavigationController` and
+`UITabBar` on iOS, fragments and a Material bottom bar on Android. You get the system transitions,
+the swipe back on iOS, and the back gesture on Android without drawing any of it.
+
+## Push a screen onto a stack { #a-complete-example }
+
+Three pieces make a working app: the screens, a navigator that lists them, and a
+[`NavigationContainer`][pythonnative.NavigationContainer] that renders the navigator.
+
+```python live="navigation-stack" height="300" alt="A list of three trails under a Trails header"
 import pythonnative as pn
+
+TRAILS = {"Eagle Rock": 6.2, "Lost Lake": 11.5, "Fern Hollow": 3.8}
 
 
 @pn.component
-def HomeScreen() -> pn.Node:
+def TrailRow(name: str) -> pn.Node:
     nav = pn.use_navigation()
-    return pn.Column(
-        pn.Text("Home", style={"font_size": 24}),
-        pn.Button("Open item 42", on_press=lambda: nav.push(ItemScreen(id=42))),
-        style={"gap": 12, "padding": 16},
+    colors = pn.use_theme().colors
+    return pn.Pressable(
+        pn.Text(name, style=pn.style(font_size=17, color=colors.text)),
+        on_press=lambda: nav.push(TrailScreen(name=name)),
+        style=pn.style(padding=18, border_radius=12, background_color=colors.surface),
     )
 
 
 @pn.component
-def ItemScreen(id: int, tab: str = "details") -> pn.Node:
-    nav = pn.use_navigation()
-    pn.use_screen_options(title=f"Item {id}")
+def TrailList() -> pn.Node:
     return pn.Column(
-        pn.Text(f"Item {id} ({tab})", style={"font_size": 20}),
-        pn.Button("Back", on_press=nav.go_back),
-        style={"gap": 12, "padding": 16},
+        [TrailRow(name).with_key(name) for name in TRAILS],
+        style=pn.style(gap=10, padding=16),
+    )
+
+
+@pn.component
+def TrailScreen(name: str) -> pn.Node:
+    pn.use_screen_options(title=name)
+    text = pn.style(font_size=22, color=pn.use_theme().colors.text)
+    return pn.Column(
+        pn.Text(f"{TRAILS[name]} km round trip", style=text),
+        style=pn.style(padding=16),
     )
 
 
 Root = pn.StackNavigator(
-    pn.Screen(HomeScreen, title="Home"),
-    pn.Screen(ItemScreen, path="items/{id}"),
+    pn.Screen(TrailList, title="Trails"),
+    TrailScreen,
 )
 
 
 @pn.component
 def App() -> pn.Node:
-    return pn.NavigationContainer(Root, link_prefixes=["myapp://"])
+    return pn.NavigationContainer(Root)
 ```
 
-The native templates (Android `ScreenFragment`, iOS `ViewController`)
-import `app.main` and look up its top-level `App`, so no other wiring
-is required. `title` propagates to the native navigation bar, and
-`myapp://items/42?tab=reviews` opens `ItemScreen(id=42, tab="reviews")`.
+Tap a trail, then go back. The list was there all along: a stack keeps the screens underneath
+mounted, so scroll positions and half-typed text survive the trip.
 
-## Screens and params
+Define navigators once at the top level of a module, below the screens they list. The first screen
+is the one the app opens on, unless you pass `initial=`.
 
-A screen is any `@pn.component`. Its parameters are the route's
-params, and parameter defaults are the defaults for params the caller
-leaves out:
+## Move between screens
+
+[`use_navigation`][pythonnative.use_navigation] returns the handle for the current screen.
+
+| Call | What it does |
+| --- | --- |
+| `nav.push(TrailScreen(id=42))` | Opens a new screen on top |
+| `nav.navigate(TrailScreen(id=42))` | Goes back to that screen if it's in the history, or opens it |
+| `nav.go_back()` | Closes this screen |
+| `nav.pop(2)` | Closes two screens |
+| `nav.pop_to(HomeScreen)` | Closes screens until it reaches that one |
+| `nav.pop_to_top()` | Returns to the first screen |
+| `nav.replace(HomeScreen())` | Swaps this screen for another, with no way back to it |
+| `nav.reset(HomeScreen())` | Throws the history away and starts over |
+
+Use `push` to go deeper, for example from one profile to another. Use `navigate` for destinations
+there should only be one of, such as Settings. After signing in, `reset` keeps the back gesture from
+returning to the sign-in form.
+
+You can name any screen in the app, wherever it lives. The handle looks in its own navigator, then
+in the navigators inside it, then outward. A target that isn't listed anywhere raises a
+`ValueError`.
+
+## Pass data to a screen
+
+A screen's parameters are its component's parameters. Defaults make them optional, and a type
+checker catches a missing or misspelled one where you navigate:
 
 ```python
 @pn.component
-def ItemScreen(id: int, tab: str = "details") -> pn.Node: ...
+def TrailScreen(id: int, section: str = "overview") -> pn.Node: ...
 
 
-nav.push(ItemScreen(id=42))                 # tab == "details"
-nav.push(ItemScreen(id=42, tab="reviews"))
-nav.push(ItemScreen(idd=42))                # a type error, and a TypeError at run time
+nav.push(TrailScreen(id=42))
+nav.push(TrailScreen(id=42, section="reviews"))
 ```
 
-Calling a screen component doesn't render it. It builds an
-[`Element`][pythonnative.Element] that carries the params, and the
-navigator renders the screen as `ItemScreen(**route.params)`. Because
-the call goes through the component's own signature, a missing or
-misspelled param fails at the call site. In development builds a param
-whose value doesn't match its annotation also produces a
-[`diagnostics`][pythonnative.diagnostics] warning.
+Pass an ID and look the record up on the screen instead of passing the record itself. Parameters
+are saved as JSON along with the navigation state, so stick to strings, numbers, booleans, `None`,
+lists, and dictionaries. An ID also can't go stale the way a copied record does.
 
-A route stores only the params the caller passed; the screen gets its
-parameter defaults when it renders. So navigating back to an existing
-route with `ItemScreen(id=6)` merges `id` and keeps any other params it
-already had.
+`nav.set_params(section="reviews")` changes the current screen's own parameters and renders it
+again.
 
-Params travel over the bridge and into saved state as JSON, so keep
-them to JSON-friendly values: strings, numbers, booleans, `None`,
-lists, and dicts. Pass an id and look the record up in the screen,
-rather than passing the record itself.
+## Get a result back
 
-[`use_route`][pythonnative.use_route] returns the screen's
-[`Route`][pythonnative.navigation.Route] for the rare code that needs
-its identity: `route.name`, the raw `route.params` dict, and
-`route.key`, which is unique for each visit. Outside a navigator it
-returns a placeholder route named `"__root__"`, so screens also render
-standalone in previews and tests.
+A screen that picks something returns to the one that asked for it with `pop_to`, passing the
+choice as a parameter. The other parameters of that screen, and all of its state, stay as they
+were.
 
-## Navigators
+```python live="navigation-result" height="260" alt="An event form with a Choose a color button and a colored circle"
+from functools import partial
 
-A navigator lists its screens. Each entry is a
-[`Screen`][pythonnative.Screen], a [`Group`][pythonnative.Group], or a
-bare component or navigator, which is shorthand for `pn.Screen(x)`:
+import pythonnative as pn
+
+COLORS = {"Coral": "#F2A08B", "Sky": "#7CC4EC", "Mint": "#9BD3A8"}
+
+
+@pn.component
+def EventScreen(color: str | None = None) -> pn.Node:
+    nav = pn.use_navigation()
+    theme = pn.use_theme()
+    swatch = COLORS[color] if color else theme.colors.border
+    return pn.Column(
+        pn.TextInput(placeholder="Event name"),
+        pn.Row(
+            pn.View(
+                style=pn.style(
+                    width=32, height=32, border_radius=16, background_color=swatch
+                )
+            ),
+            pn.Text(
+                color or "No color", style=pn.style(flex=1, color=theme.colors.text)
+            ),
+            pn.Button("Choose", on_press=lambda: nav.push(ColorScreen())),
+            style=pn.style(gap=12, align_items="center"),
+        ),
+        style=pn.style(gap=20, padding=20),
+    )
+
+
+@pn.component
+def ColorScreen() -> pn.Node:
+    nav = pn.use_navigation()
+
+    def choose(name: str) -> None:
+        nav.pop_to(EventScreen(color=name))
+
+    return pn.Column(
+        [pn.Button(name, key=name, on_press=partial(choose, name)) for name in COLORS],
+        style=pn.style(gap=12, padding=20),
+    )
+
+
+Root = pn.StackNavigator(
+    pn.Screen(EventScreen, title="New event"),
+    pn.Screen(ColorScreen, title="Color"),
+)
+
+
+@pn.component
+def App() -> pn.Node:
+    return pn.NavigationContainer(Root)
+```
+
+Type a name before you choose a color, and it's still there when you return.
+
+!!! note "Going back to a default"
+    A value that equals the parameter's default counts as not passed, so
+    `nav.pop_to(EventScreen(color=None))` leaves the old color in place. If people can go back to
+    the default choice, keep the choice in [shared state](state.md) instead.
+
+## Set the title and header buttons
+
+What the header shows, how a screen appears, and what its tab looks like are all
+[`ScreenOptions`][pythonnative.ScreenOptions]. Set the ones that never change where you list the
+screen:
 
 ```python
 Root = pn.StackNavigator(
-    HomeScreen,                                   # same as pn.Screen(HomeScreen)
-    pn.Screen(ItemScreen, title="Item", path="items/{id}"),
-    pn.Group(pn.Screen(ComposeScreen), pn.Screen(FiltersScreen), presentation="modal"),
-    screen_options=pn.ScreenOptions(header_large_title=True),
-    initial=HomeScreen,
+    pn.Screen(HomeScreen, title="Home", header_large_title=True),
+    pn.Screen(TrailScreen),
+    pn.Group(
+        pn.Screen(FilterScreen, title="Filters"),
+        pn.Screen(ComposeScreen, title="New post"),
+        presentation="modal",
+    ),
+    screen_options=pn.ScreenOptions(header_back_title="Back"),
 )
 ```
 
-- The **route name** defaults to the component's name (`"ItemScreen"`)
-  or, for a nested navigator, its `name=`. Names appear in serialized
-  state and diagnostics; your code never passes them around. Two
-  screens with the same name raise `ValueError`; give one of them
-  `pn.Screen(Component, name="Other")`.
-- `initial` selects the first screen. It takes a component, a
-  navigator, or an element carrying params (`initial=ItemScreen(id=1)`),
-  and defaults to the first entry. Parameter defaults replace React
-  Navigation's `initialParams`.
-- `screen_options` applies [`ScreenOptions`][pythonnative.ScreenOptions]
-  to every screen. `pn.ScreenOptions(...)` is a `TypedDict`, so its keys
-  are checked statically.
+`screen_options` applies to every screen in the navigator, and a [`Group`][pythonnative.Group]
+applies its options to the screens inside it. The more specific one wins.
 
-Navigators are immutable. Define them at module level, after the
-screens they list. Calling a navigator (`Root()`) returns the element
-that renders it, which is how the container and nested navigators use
-it.
+For options that depend on data, call [`use_screen_options`][pythonnative.use_screen_options] in the
+screen. `header_left` and `header_right` take an element, and its handlers can use the screen's
+state:
 
-### Stack
+```python live="navigation-header" height="230" alt="A note screen whose header shows a word count and a Clear button"
+import pythonnative as pn
 
-A stack keeps a history. `navigate` goes to a screen (returning to it
-if it's already in the history), `push` always adds a new instance, and
-`pop` and `go_back` return.
 
-On a device the stack pushes native screens whether it sits at the
-root or inside a tab. The native container draws the header: the title,
-the back button, and the `header_left` and `header_right` slots.
-Screens beneath the top stay mounted with their state, so popping back
-restores scroll position and inputs.
+@pn.component
+def NoteScreen() -> pn.Node:
+    text, set_text = pn.use_state("Buy oat milk and stamps")
+    words = len(text.split())
+    pn.use_screen_options(
+        title=f"{words} words" if words else "New note",
+        header_right=pn.Button(
+            "Clear", on_press=lambda: set_text(""), disabled=not text
+        ),
+    )
+    return pn.Column(
+        pn.TextInput(
+            value=text,
+            on_change=set_text,
+            multiline=True,
+            placeholder="Write something",
+            style=pn.style(height=120),
+        ),
+        style=pn.style(padding=16),
+    )
 
-### Tabs
 
-Tabs render a native tab bar (`UITabBar` on iOS, Material
-`BottomNavigationView` on Android). Visited tabs stay mounted and
-hidden, so switching back is instant and keeps state.
+Root = pn.StackNavigator(NoteScreen)
+
+
+@pn.component
+def App() -> pn.Node:
+    return pn.NavigationContainer(Root)
+```
+
+An option stays set until you change it. To take a header button away again, pass
+`header_right=None` instead of leaving the argument out.
+
+Some header options belong to one platform. `header_back_title` labels the back button on iOS, and
+Android shows a plain arrow. `gesture_enabled=False` turns off the swipe back on iOS, and
+dragging down to close a sheet. Android's system back always works. To hide the header altogether, set `header_shown=False`, and give the
+screen a [safe area](layout.md#stay-clear-of-notches-and-system-bars) of its own.
+
+## Add tabs
+
+A [`TabNavigator`][pythonnative.TabNavigator] switches between top-level areas of an app. To let
+people go deeper within a tab, make the tab a stack: a navigator can be listed anywhere a screen
+can.
+
+```python live="navigation-tabs" height="400" alt="A Discover screen above a tab bar with Discover and Saved tabs, the second with a badge"
+import pythonnative as pn
+
+
+@pn.component
+def Discover() -> pn.Node:
+    nav = pn.use_navigation()
+    return pn.Column(
+        pn.Button("Open Lost Lake", on_press=lambda: nav.push(Trail(name="Lost Lake"))),
+        style=pn.style(padding=20),
+    )
+
+
+@pn.component
+def Trail(name: str) -> pn.Node:
+    nav = pn.use_navigation()
+    pn.use_screen_options(title=name)
+    return pn.Column(
+        pn.Button("Go to Saved", on_press=lambda: nav.navigate(Saved())),
+        style=pn.style(padding=20),
+    )
+
+
+@pn.component
+def Saved() -> pn.Node:
+    color = pn.use_theme().colors.text
+    return pn.SafeAreaView(
+        pn.Text("Three saved trails", style=pn.style(font_size=20, color=color)),
+        edges=("top",),
+        style=pn.style(padding=20),
+    )
+
+
+DiscoverStack = pn.StackNavigator(
+    pn.Screen(Discover, title="Discover"), Trail, name="DiscoverStack"
+)
+
+Root = pn.TabNavigator(
+    pn.Screen(DiscoverStack, tab_bar_label="Discover", tab_bar_icon="compass"),
+    pn.Screen(Saved, tab_bar_label="Saved", tab_bar_icon="bookmark", tab_bar_badge=3),
+)
+
+
+@pn.component
+def App() -> pn.Node:
+    return pn.NavigationContainer(Root)
+```
+
+- **Tabs remember.** Open a trail, switch to Saved, and come back: the trail is still open. A tab
+  is created the first time it's shown and stays mounted after that. Set `lazy=False` to create it
+  up front, or `unmount_on_blur=True` to throw it away on leaving.
+- **Every tab must work without arguments,** because its button can't supply any. Give a tab
+  screen's parameters defaults. The navigator raises a `TypeError` at startup if one is missing.
+  The `initial` tab is the exception, since you can write `initial=Profile(user="ada")`.
+- **Icons** are names from the [icon set](assets.md#add-icons), or an image from
+  [`pn.asset`][pythonnative.asset].
+- **Badges** take a number or a short text. Android shows text as a plain dot.
+- **A tab has no header of its own.** Put a stack in the tab for one, as `Discover` does.
+- **Nested navigators need a name** for saved state and error messages, which is what `name=` is
+  for.
+
+### Hide the tabs on a detail screen
+
+The simplest way is to put the tabs inside a stack. Screens listed in the outer stack then cover
+the tab bar, and any tab can push them:
 
 ```python
 Tabs = pn.TabNavigator(
-    pn.Screen(HomeScreen, title="Home", tab_bar_icon="house"),
-    pn.Screen(InboxScreen, tab_bar_label="Inbox", tab_bar_badge=3),
-    pn.Screen(SettingsScreen, lazy=False),
-    pn.Screen(CameraScreen, unmount_on_blur=True),
-    pn.Screen(FeedScreen, freeze_on_blur=True),
-    tab_bar_style=pn.TabBarStyle(active_tint_color="#FF2D55", show_labels=False),
+    pn.Screen(FeedScreen, title="Feed", tab_bar_icon="house"),
+    pn.Screen(ProfileScreen, title="Me", tab_bar_icon="user"),
+    name="Tabs",
+)
+
+Root = pn.StackNavigator(
+    pn.Screen(Tabs, header_shown=False),
+    pn.Screen(PhotoScreen),
 )
 ```
 
-- Every tab is created when the navigator mounts, so every tab except
-  the `initial` one must be callable without arguments. Give tab
-  parameters defaults; the navigator raises `TypeError` when it's built
-  otherwise.
-- `tab_bar_icon` takes a Lucide icon name (the same names as
-  [`Icon`][pythonnative.Icon]) or a bundled image via `pn.asset(...)`.
-  Both render identically on iOS and Android and tint with the tab bar.
-- `lazy` (default `True`) mounts a tab the first time it's focused.
-  `lazy=False` mounts it with the navigator.
-- `unmount_on_blur=True` tears a tab down when it loses focus, for
-  screens that hold expensive resources.
-- `freeze_on_blur=True` holds back new params for an unfocused tab until
-  it regains focus. Navigators already skip an unfocused tab whose params
-  didn't change, and a state change inside the tab still re-renders it.
-- `tab_bar_visible=False` hides the tab bar while that tab is focused.
-  Set it on a tab whose nested stack pushes detail screens, or toggle it
-  at run time with `nav.get_parent().set_options(tab_bar_visible=False)`.
-- `tab_bar_style` is a [`TabBarStyle`][pythonnative.TabBarStyle] with
-  `background_color`, `active_tint_color`, `inactive_tint_color`,
-  `translucent` (iOS only), and `show_labels`. Unset keys fall back to
-  the [theme](#theming).
+Going back from the first screen of an inner stack closes the outer screen that holds it.
 
-Inside a tab screen, `use_navigation()` returns a
-[`TabNavigation`][pythonnative.navigation.TabNavigation], which adds
-`jump_to(target)`. Most screens don't need it: `nav.navigate(...)`
-switches tabs too.
+## Add a drawer { #drawer }
 
-### Drawer
+A [`DrawerNavigator`][pythonnative.DrawerNavigator] works like tabs with the list in a panel. Swipe
+from the left edge to pull it out, and swipe it away or tap beside it to close it.
 
-A drawer is like tabs with a slide-in menu instead of a tab bar. Like
-tabs, drawer screens other than `initial` must be callable without
-arguments. The menu stays mounted and follows the finger: swipe from
-the left edge to pull it open, and drag it, or tap the dimmed screen,
-to close it. The drag and the spring run on the UI thread as
-[worklets](motion.md#the-drawer).
-
-```python
+```python live="navigation-drawer" height="320" alt="A Notes screen with a menu button in the corner"
+import pythonnative as pn
 from pythonnative.navigation import DrawerNavigation
 
 
 @pn.component
-def FeedScreen() -> pn.Node:
+def Page(title: str) -> pn.Node:
     nav = pn.use_navigation()
     assert isinstance(nav, DrawerNavigation)
-    return pn.Column(
-        pn.Button("Menu", on_press=nav.open_drawer),
-        pn.Text("Feed"),
+    color = pn.use_theme().colors.text
+    return pn.SafeAreaView(
+        pn.Pressable(
+            pn.Icon("menu", color=color),
+            on_press=nav.open_drawer,
+            hit_slop=12,
+            accessible=True,
+            accessibility_label="Open menu",
+            style=pn.style(align_self="flex_start"),
+        ),
+        pn.Text(title, style=pn.style(font_size=28, bold=True, color=color)),
+        style=pn.style(flex=1, gap=16, padding=20),
     )
 
 
-Drawer = pn.DrawerNavigator(
-    pn.Screen(FeedScreen, title="My feed"),
-    pn.Screen(ProfileScreen, title="Profile"),
-    drawer_width=280,
-    drawer_type="front",   # or "slide", which pushes the screen aside with the menu
-    swipe_edge_width=24,   # how far from the left edge an opening swipe can start
-    swipe_enabled=True,
+@pn.component
+def Notes() -> pn.Node:
+    return Page("Notes")
+
+
+@pn.component
+def Archive() -> pn.Node:
+    return Page("Archive")
+
+
+Root = pn.DrawerNavigator(
+    pn.Screen(Notes, title="Notes"),
+    pn.Screen(Archive, title="Archive"),
+    drawer_width=240,
 )
+
+
+@pn.component
+def App() -> pn.Node:
+    return pn.NavigationContainer(Root)
 ```
 
-[`DrawerNavigation`][pythonnative.navigation.DrawerNavigation] adds
-`open_drawer()`, `close_drawer()`, `toggle_drawer()`,
-`is_drawer_open()`, and `jump_to(target)`, which also closes the menu.
-`use_navigation()` is typed as the base
-[`Navigation`][pythonnative.Navigation], so narrow it with
-`isinstance` before calling the drawer methods. The system back action
-closes an open drawer before it does anything else.
+`use_navigation` can't know which kind of navigator a screen will end up in, so the `assert` tells
+your type checker that `open_drawer` exists here. `drawer_type="slide"` pushes the screen aside
+instead of covering it. Like tabs, drawer screens must work without arguments.
 
-## Screen options
+## Present a modal
 
-There's one way to set options statically and one way to set them
-from a screen's render.
+A modal screen slides up over the current one for a short, self-contained task such as writing a
+message. It's an ordinary screen with a `presentation`:
 
-**Statically**, pass [`ScreenOptions`][pythonnative.ScreenOptions]
-keywords to `pn.Screen(...)`, to `pn.Group(...)`, or as the navigator's
-`screen_options=`. A `Group` layers options over a subset of screens
-without changing the route list; it has no state of its own. Every
-navigator (stack, tab, and drawer) accepts all three.
+```python
+pn.Screen(ComposeScreen, title="New message", presentation="modal")
+```
 
-**Dynamically**, call
-[`use_screen_options`][pythonnative.use_screen_options] from the
-screen's render. Options computed there follow the screen's props and
-state, so a dynamic title or a header button lives next to the code it
-depends on:
+| `presentation` | iOS | Android |
+| --- | --- | --- |
+| `"card"` (default) | Pushes from the right | Pushes from the right |
+| `"modal"` | A sheet that pulls down to close | Full screen, from the bottom |
+| `"full_screen_modal"` | Full screen, from the bottom | Full screen, from the bottom |
+| `"form_sheet"` | A smaller centered sheet on iPad | Full screen, from the bottom |
+| `"transparent_modal"` | Over the current screen, which shows through | Full screen, from the bottom |
+
+Always put a way out in the header, such as a Cancel button that calls `nav.go_back()`, since not
+every presentation can be swiped away.
+
+`animation` overrides the transition: `"none"`, `"fade"`, `"slide_from_right"`, or
+`"slide_from_bottom"`. To carry a photo or a title from one screen to the next, see
+[shared-element transitions](motion.md#shared-element-transitions).
+
+For something that belongs to a single screen, such as a menu or a confirmation, a
+[`Modal`][pythonnative.Modal] or [`BottomSheet`][pythonnative.BottomSheet] component is less work
+than a screen: you show it from state, and it isn't part of the history.
+
+## Handle back
+
+### Ask before discarding changes
+
+Listen for `"before_remove"` to stop a screen from closing. It fires for the header's
+back button, Android's back gesture, dragging down an iOS sheet, and your own calls to `go_back` or
+`reset`. The iOS swipe back is off while the listener is there.
+
+```python live="navigation-guard" height="280" alt="A note screen with an Edit note button"
+from collections.abc import Callable
+
+import pythonnative as pn
+from pythonnative.navigation import NavigationEvent
+
+
+@pn.component
+def NoteScreen() -> pn.Node:
+    nav = pn.use_navigation()
+    return pn.Column(
+        pn.Button("Edit note", on_press=lambda: nav.push(EditScreen())),
+        style=pn.style(padding=20),
+    )
+
+
+@pn.component
+def EditScreen() -> pn.Node:
+    nav = pn.use_navigation()
+    text, set_text = pn.use_state("")
+    discard = pn.use_ref(False)
+
+    def guard() -> Callable[[], None]:
+        async def ask() -> None:
+            if await pn.Alert.confirm("Discard changes?", confirm_label="Discard"):
+                discard.current = True
+                nav.go_back()
+
+        def on_before_remove(event: NavigationEvent) -> None:
+            if text and not discard.current:
+                event.prevent_default()
+                pn.run_async(ask())
+
+        return nav.add_listener("before_remove", on_before_remove)
+
+    pn.use_effect(guard, [nav, text])
+    return pn.Column(
+        pn.TextInput(value=text, on_change=set_text, placeholder="Write something"),
+        style=pn.style(padding=20),
+    )
+
+
+Root = pn.StackNavigator(
+    pn.Screen(NoteScreen, title="Note"),
+    pn.Screen(EditScreen, title="Edit"),
+)
+
+
+@pn.component
+def App() -> pn.Node:
+    return pn.NavigationContainer(Root)
+```
+
+### Use Android's back gesture inside a screen
+
+On Android, people expect back to close whatever opened last, including things you drew yourself.
+[`use_back_handler`][pythonnative.use_back_handler] runs your function first. Return `True` if you
+handled it:
+
+```python
+def close_search() -> bool:
+    if not searching:
+        return False
+    set_searching(False)
+    return True
+
+
+pn.use_back_handler(close_search)
+```
+
+iOS has no system back action, so the function never runs there. In the browser preview, press
+Escape. You don't need it for an open drawer, which closes by itself, or for a `Modal`, which calls its
+`on_request_close`.
+
+## Run code when a screen appears
+
+Screens in other tabs and underneath the top of a stack stay mounted, so an effect with no
+dependencies runs once, not on every visit. [`use_focus_effect`][pythonnative.use_focus_effect] runs
+each time the screen comes into view and cleans up when it leaves:
+
+```python
+from collections.abc import Callable
+
+
+@pn.component
+def CaptureScreen(camera: Camera) -> pn.Node:
+    def start() -> Callable[[], None]:
+        camera.start()
+        return camera.stop
+
+    pn.use_focus_effect(start, [camera])
+    return pn.Text("Point at a leaf")
+```
+
+[`use_is_focused`][pythonnative.use_is_focused] gives you the same fact as a boolean.
+
+## Open screens from links { #deep-links }
+
+Give a screen a `path`, and tell the container which URLs belong to the app:
 
 ```python
 @pn.component
-def ComposeScreen(draft_id: int | None = None) -> pn.Node:
-    nav = pn.use_navigation()
-    text, set_text = pn.use_state("")
-    pn.use_screen_options(
-        title="New message" if draft_id is None else "Edit draft",
-        header_right=pn.Button("Send", on_press=nav.go_back, disabled=not text),
+def TrailScreen(id: int, section: str = "overview") -> pn.Node: ...
+
+
+Root = pn.StackNavigator(
+    pn.Screen(HomeScreen),
+    pn.Screen(TrailScreen, path="trails/{id}"),
+)
+
+
+@pn.component
+def App() -> pn.Node:
+    return pn.NavigationContainer(
+        Root, link_prefixes=["trails://", "https://example.com"]
     )
-    return pn.TextInput(value=text, on_change=set_text, placeholder="Message")
 ```
 
-`use_screen_options` runs as a layout effect and updates the navigator
-only when the options actually change. The navigator reuses the
-screen's element when it re-renders for an option change, so setting
-options doesn't re-render the screen and can't loop.
-`header_left` and `header_right` take an element. To change another
-screen's options, call `set_options(...)` on its handle, for example
-`nav.get_parent().set_options(tab_bar_visible=False)`.
+`trails://trails/42?section=reviews` now opens `TrailScreen(id=42, section="reviews")`, whether the
+link starts the app or arrives while it's running. When the link starts the app, the stack's first
+screen goes underneath, so back has somewhere to go.
 
-Options resolve in this order, later entries winning: the navigator's
-`screen_options`, each enclosing `Group`, the `Screen` itself, then
-options set at run time. An unknown option key raises `TypeError`.
+Parts of the path and the query fill in the component's parameters, converted by their annotations:
+`str`, `int`, `float`, `bool`, `Enum`, `Literal`, and any of those or `None`. Extra query parameters
+are ignored. A URL with a value that doesn't convert, or without a required one, doesn't match.
 
-## The `Navigation` handle
+Inside a nested navigator, paths work the same. If the navigator has a `path` of its own, it goes in
+front of its screens' paths.
 
-[`use_navigation`][pythonnative.use_navigation] returns the
-[`Navigation`][pythonnative.Navigation] handle for the *current
-screen*. Destinations are screen elements, built by calling the screen
-component with its params:
+### Register the links with the system
+
+For a custom scheme, list it in the [configuration](configuration.md):
+
+```toml
+[app]
+url_schemes = ["trails"]
+```
+
+For `https` links, the domain has to vouch for the app as well:
+
+1. Add `associated_domains = ["example.com"]` to the same table.
+2. Run `pn links`. It prints two files, one for each platform, to host on your site. Fill in your
+   Apple team ID and the fingerprint of your Android signing certificate where it asks for them.
+3. Try it with a signed build on a real device. The iOS side needs a paid Apple developer account.
+
+An Android emulator can skip the domain check: run
+`adb shell am start -a android.intent.action.VIEW -d https://example.com/trails/42` and pick your
+app.
+
+To build a link for sharing, or to test your paths, use
+[`LinkTable`][pythonnative.navigation.LinkTable]:
 
 ```python
-nav.navigate(ItemScreen(id=42))          # go to it (back to it if it's in the history)
-nav.push(ItemScreen(id=43))              # always push a new instance
-nav.replace(LoginScreen())               # swap the current screen
-nav.pop()                                # back one screen (also nav.go_back())
-nav.pop(2)                               # back two
-nav.pop_to(HomeScreen)                   # back to the most recent HomeScreen
-nav.pop_to(ItemScreen(id=1))             # ... merging new params into it
-nav.pop_to_top()                         # back to the first screen
-nav.reset(HomeScreen(), ItemScreen(id=1))  # replace the whole history
-nav.set_params(id=44)                    # re-render this screen with new arguments
-nav.set_options(title="Edited")          # change ScreenOptions at run time
+from pythonnative.navigation import LinkTable
+
+links = LinkTable(Root, ["trails://"])
+state = links.state_from_url("trails://trails/42")
+assert state is not None
+assert links.url_from_state(state) == "trails://trails/42"
 ```
 
-`pop_to` and `jump_to` also accept a bare component or navigator when
-there are no params to merge. `pop_to` on a screen that isn't in the
-history replaces the active screen, as React Navigation does; on tab
-and drawer navigators it falls back to `navigate`. `set_params` checks
-the merged params against the screen's signature, so a misspelled name
-raises `TypeError`. `get_state()` is truthful right after an action,
-because the navigator commits its state eagerly.
+## Navigate from outside a component
 
-Introspection: `nav.route`, `nav.get_options()`, `nav.get_state()`,
-`nav.get_parent()`, `nav.can_go_back()`, `nav.is_focused()`, and
-`nav.kind` (`"stack"`, `"tab"`, or `"drawer"`).
-
-### How targets are found
-
-A target is matched by component identity. The handle searches its
-own navigator first, then the navigators statically nested in it, then
-each enclosing navigator in turn. A screen can therefore navigate
-anywhere in the tree without knowing its shape: pushing a detail screen
-from inside a tab reaches the root stack, and navigating to a screen
-inside a nested navigator opens that navigator on the screen. A target
-that no navigator in the tree renders raises `ValueError`.
-
-### Navigating from outside the tree
-
-Push-notification handlers, deep-link code, and services have no
-component in scope. Create a [`NavigationRef`][pythonnative.NavigationRef]
-at module level and bind it with `NavigationContainer(ref=...)`:
+A notification handler has no screen to call `use_navigation` in. Create a
+[`NavigationRef`][pythonnative.NavigationRef] next to the navigator and hand it to the container:
 
 ```python
 nav_ref = pn.NavigationRef()
@@ -343,130 +602,27 @@ def App() -> pn.Node:
     return pn.NavigationContainer(Root, ref=nav_ref)
 
 
-def on_push_notification(payload: dict[str, str]) -> None:
+def open_thread(thread_id: str) -> None:
     if nav_ref.is_ready():
-        nav_ref.navigate(ThreadScreen(id=payload["thread"]))
+        nav_ref.navigate(ThreadScreen(id=thread_id))
 ```
 
-The ref proxies `navigate`, `push`, `replace`, `pop`, `go_back`,
-`pop_to`, `pop_to_top`, `reset`, and `get_state` to the root
-navigator, and exposes the root [`Navigation`][pythonnative.Navigation]
-handle as `nav_ref.current`. Because the root navigator reaches every
-statically nested screen, the ref can open any screen in the app.
-Every method raises `RuntimeError` while no container is mounted, so
-check `is_ready()` from code that may run before the UI is up.
+The methods raise a `RuntimeError` until the container is on screen, so check `is_ready()`.
 
-### Listeners
+## Reopen where the user left off
 
-```python
-from collections.abc import Callable
-
-from pythonnative.navigation import NavigationEvent
-
-
-@pn.component
-def EditScreen() -> pn.Node:
-    nav = pn.use_navigation()
-    dirty, set_dirty = pn.use_state(False)
-
-    def guard() -> Callable[[], None]:
-        def on_before_remove(event: NavigationEvent) -> None:
-            if dirty:
-                event.prevent_default()
-                pn.Alert.show("Discard changes?", "You have unsaved edits.")
-
-        return nav.add_listener("before_remove", on_before_remove)
-
-    pn.use_effect(guard, [nav, dirty])
-    return pn.TextInput(on_change=lambda _: set_dirty(True))
-```
-
-Events are `"focus"`, `"blur"`, `"before_remove"` (call
-`event.prevent_default()` to keep the screen), and `"state"` (fired
-with the navigator's new state). `add_listener` returns an unsubscribe
-callable, so it slots straight into `use_effect`.
-
-`before_remove` fires for **every** removal of the route: `pop`,
-`pop_to`, `navigate` back to an existing route, `replace`, `reset`,
-the Android back action, and the iOS swipe-back or sheet pull-down;
-`event.data["action"]` names the cause. While a route has a
-`before_remove` listener the stack marks its native screen as guarded,
-so UIKit refuses the pop synchronously and asks Python first. A vetoed
-back therefore doesn't animate the screen out and back in, and if the
-race is lost the stack restores the native screens to match Python's
-state. `gesture_enabled=False` (iOS only) disables the swipe gesture
-outright instead.
-
-## Focus
-
-[`use_is_focused`][pythonnative.use_is_focused] is `True` only for the
-visible screen: inactive tabs, screens beneath the top of a stack, and
-screens covered by a pushed native screen all read `False`.
-[`use_focus_effect`][pythonnative.use_focus_effect] runs an effect
-while focused and runs its cleanup on blur:
-
-```python
-from collections.abc import Callable
-
-
-@pn.component
-def FeedScreen() -> pn.Node:
-    def start_polling() -> Callable[[], None]:
-        timer = schedule_refresh()
-        return timer.cancel
-
-    pn.use_focus_effect(start_polling, [])
-    return FeedList()
-```
-
-## Nesting
-
-A navigator is a valid screen, so nesting is part of the static
-definition:
-
-```python
-Tabs = pn.TabNavigator(
-    pn.Screen(FeedScreen, title="Feed", tab_bar_icon="house"),
-    pn.Screen(ProfileScreen, title="Me", tab_bar_icon="user"),
-    name="Main",
-)
-
-Root = pn.StackNavigator(
-    pn.Screen(Tabs, header_shown=False),
-    pn.Screen(ItemScreen),
-)
-```
-
-A nested navigator needs a route name: pass `name=` to the navigator or
-`pn.Screen(Tabs, name="Main")`. From any screen:
-
-- `nav.push(ItemScreen(id=7))` from inside the feed tab pushes onto the
-  root stack, above the tab bar.
-- `nav.navigate(ProfileScreen(user="ada"))` from `ItemScreen` returns
-  to the tabs and selects the profile tab with `user="ada"`. No
-  `screen=` argument is needed: the root stack finds `ProfileScreen`
-  inside `Tabs` and seeds the nested state.
-- `go_back()` at the bottom of a nested stack pops the outer one.
-
-Because nesting is static, a navigator rendered from inside a
-component body (instead of listed as a screen) is invisible to target
-resolution and deep links. List navigators as screens.
-
-## State and persistence
-
-The container reports every state change and accepts an initial state.
-To restore navigation across launches, load the saved state before the
-container mounts, because `initial_state` is read once:
+The container reports each change to its state, and accepts a state to start from. Save one and load
+it before the container first renders:
 
 ```python
 from typing import Any
 
-import pythonnative as pn
-
 
 @pn.component
-async def RestoredNavigation() -> pn.Node:
-    saved: dict[str, Any] | None = await pn.use_resource(lambda: pn.AsyncStorage.get_json("nav"), [])
+async def SavedNavigation() -> pn.Node:
+    saved: dict[str, Any] | None = await pn.use_resource(
+        lambda: pn.AsyncStorage.get_json("nav"), []
+    )
 
     def save(state: pn.NavigationState) -> None:
         pn.run_async(pn.AsyncStorage.set_json("nav", state.to_dict()))
@@ -476,212 +632,47 @@ async def RestoredNavigation() -> pn.Node:
 
 @pn.component
 def App() -> pn.Node:
-    return pn.Suspense(RestoredNavigation(), fallback=pn.ActivityIndicator())
+    return pn.Suspense(SavedNavigation(), fallback=pn.ActivityIndicator())
 ```
 
-`initial_state` accepts a `NavigationState` or its `to_dict()` form. A
-saved state that no longer matches the navigators (a screen was renamed
-or gained a required parameter) is ignored. State restored by the
-native host (a pushed native screen re-entering Python) takes
-precedence, then `initial_state`, then the launch URL.
+If an update renames a screen or adds a required parameter, the saved state no longer fits and is
+ignored. The app then starts from its first screen.
 
-## Deep links
+A saved state wins over the link that launched the app. If you use both, check
+[`Linking.get_initial_url()`][pythonnative.native_modules.linking.Linking.get_initial_url] and leave `initial_state` out when
+there is one.
 
-A screen's `path` is its deep link. Paths use Python format-string
-placeholders, and a nested navigator's path prefixes the paths of its
-screens. Pass the URL prefixes the app answers to as
-`NavigationContainer(link_prefixes=...)`:
+## Theme the navigation { #theming }
 
-```python
-import enum
+Headers, tab bars, and drawers take their colors from the app's [theme](styling.md#themes), so
+wrapping the container in a [`ThemeProvider`][pythonnative.ThemeProvider] restyles them along with
+everything else:
 
-
-class Tab(enum.Enum):
-    DETAILS = "details"
-    REVIEWS = "reviews"
-
-
-@pn.component
-def ItemScreen(id: int, tab: Tab = Tab.DETAILS, preview: bool = False) -> pn.Node: ...
-
-
-Tabs = pn.TabNavigator(
-    pn.Screen(FeedScreen, path="feed"),
-    pn.Screen(ProfileScreen, path="u/{user}"),
-    name="Main",
-)
-
-Root = pn.StackNavigator(
-    Tabs,
-    pn.Screen(ItemScreen, path="items/{id}"),
-)
-
-
-@pn.component
-def App() -> pn.Node:
-    return pn.NavigationContainer(Root, link_prefixes=["myapp://", "https://example.com"])
-```
-
-- `myapp://items/42?tab=reviews` opens
-  `ItemScreen(id=42, tab=Tab.REVIEWS)`, and `https://example.com/u/ada`
-  opens the profile tab with `user="ada"`.
-- Path placeholders and query parameters become the screen
-  component's arguments, converted with its annotations: `str`, `int`,
-  `float`, `bool` (`1`, `true`, `yes`, `on`, and their negatives),
-  `Enum` subclasses (by value, then by name), `Literal` values, and
-  `Optional` of any of those.
-- Query parameters the component doesn't accept are ignored. A URL
-  whose values don't convert, or that lacks a required parameter,
-  matches nothing instead of passing a string through.
-- A nested navigator without a `path` adds no prefix, so `Tabs` above
-  contributes `feed` and `u/{user}` at the top level.
-- A link into a stack keeps the stack's initial screen beneath the
-  target, so back returns there.
-- The URL that launched the app seeds the initial state, and URLs that
-  arrive while the app is running navigate.
-
-### Universal links and app links
-
-A custom scheme works once declared in `app.url_schemes`. An `https` link opening your app needs both
-sides to agree that the app owns the domain. Declare it:
-
-```toml
-[app]
-associated_domains = ["example.com"]
-```
-
-That writes the `applinks:` entitlement on iOS and a verified intent filter on Android. Then host the
-two files `pn links` prints, with your Apple team ID and signing certificate filled in:
-
-```bash
-pn links
-```
-
-Include the same `https://example.com` in `link_prefixes`. The entitlement needs a paid Apple
-developer team, and verification needs a real domain, so test on a signed build. On an
-Android emulator, `adb shell am start -a android.intent.action.VIEW -d https://example.com/items/42`
-reaches the same code path without verification when you pick the app.
-
-There's no separate route tree to keep in sync: the container derives
-its pattern table from the navigators once. To build a URL for sharing,
-or to test your paths, use
-[`LinkTable`][pythonnative.navigation.LinkTable] directly:
-
-```python
-from pythonnative.navigation import LinkTable
-
-links = LinkTable(Root, ["myapp://"])
-state = links.state_from_url("myapp://items/42")
-assert state is not None and links.url_from_state(state) == "myapp://items/42"
-```
-
-## Native screens
-
-A root stack renders keyed logical `Screen` children within one
-application reconciler. UIKit navigation controllers and Android
-fragments present those existing roots. Pushing a screen preserves
-providers, stores, and state above the navigator. Covered screens
-remain mounted until they leave the stack. Native containers own the
-content rectangle below their navigation bars.
-
-Navigation changes are cached on the native host before lifecycle
-state-saving callbacks. Back requests return to Python asynchronously
-so `before_remove` listeners and back handlers can decide whether to
-remove a route.
-
-The `header_left` and `header_right` elements render within their
-route's providers and navigation context. Their native views are
-installed in UIKit navigation items or the Android toolbar.
-
-### Presentation and transitions
-
-`presentation` is `"card"` (default, a push) or one of the modal
-styles: `"modal"`, `"full_screen_modal"`, `"form_sheet"`, or
-`"transparent_modal"`. On iOS these map to `pageSheet`, `fullScreen`,
-`formSheet`, and `overFullScreen`; a sheet contains its own stack, so
-cards pushed from a modal screen push within the sheet. Android presents
-every modal style as a full-screen screen with a slide-from-bottom
-transition, which is what React Navigation's native stack does there.
-
-`animation` picks the push transition on both platforms: `"default"`,
-`"none"`, `"fade"`, `"slide_from_right"`, or `"slide_from_bottom"`.
-Android pushes and pops slide by default, draw a back arrow in an
-inset-aware toolbar, and render `header_large_title` as an expanded
-toolbar with a larger title (iOS uses the system large title).
-
-Two options are iOS-only and ignored on Android: `header_back_title`
-(the label of the back button on the next screen; Android shows a bare
-arrow) and `gesture_enabled` (whether the interactive swipe-back can
-pop the screen; Android's system back is always available). Predictive
-back on Android is enabled at the activity level: the system back
-preview appears once Python reports that the stack can't pop; screens
-themselves don't animate with the gesture.
-
-A popped screen keeps its content until its transition finishes, so it
-slides away intact. To carry an element across a push, give a view on
-each screen the same `shared_tag`; it flies from one place to the other
-while the screens move, and on iOS the back swipe drives it
-interactively. See
-[Shared-element transitions](motion.md#shared-element-transitions).
-
-## Theming
-
-Navigators draw their chrome from the app's
-[`Theme`][pythonnative.Theme], the same one your components read with
-[`use_theme`][pythonnative.use_theme]. There's no separate navigation
-theme:
-
-| Token | Used for |
+| Theme color | Used for |
 | --- | --- |
-| `colors.primary` | Back button, header buttons, the selected tab, and the active drawer row |
-| `colors.surface` | Header, tab bar, and drawer panel backgrounds |
-| `colors.background` | Screen backgrounds |
-| `colors.text` | Header titles and drawer labels |
-| `colors.border` | Hairlines under the header and above the tab bar |
-| `colors.error` | Tab badges |
+| `primary` | Header buttons, the selected tab, and the active drawer item |
+| `surface` | Backgrounds of the header, tab bar, and drawer |
+| `background` | The background of each screen |
+| `text` | Header titles and drawer items |
+| `border` | The line beside an open drawer |
 
-Without a provider, navigators follow the system appearance with
-[`LIGHT_THEME`][pythonnative.LIGHT_THEME] and
-[`DARK_THEME`][pythonnative.DARK_THEME]. To brand them, wrap the
-container in a [`ThemeProvider`][pythonnative.ThemeProvider]:
+To color a single screen or bar differently, use `header_style`, `header_tint_color`, and
+`header_title_style` in its options, or pass
+`tab_bar_style=pn.TabBarStyle(active_tint_color="#FF2D55")` to the tab navigator.
 
-```python
-from dataclasses import replace
+## Know what's native { #native-screens }
 
-LIGHT = replace(pn.LIGHT_THEME, colors=replace(pn.LIGHT_THEME.colors, primary="#FF2D55"))
-DARK = replace(pn.DARK_THEME, colors=replace(pn.DARK_THEME.colors, primary="#FF375F"))
-
-
-@pn.component
-def App() -> pn.Node:
-    return pn.ThemeProvider(pn.NavigationContainer(Root), light=LIGHT, dark=DARK)
-```
-
-Explicit `header_tint_color`, `header_style`, `header_title_style`, and
-`tab_bar_style` keys win over the theme. See the
-[Styling guide](styling.md#themes) for defining themes and adding
-tokens.
-
-## Testing
-
-Use `render`, `press`, and `back` to exercise complete navigation flows
-in one tree. `FakeHost` supplies lifecycle focus and restoration state
-when needed.
-
-```python
-from pythonnative.testing import render
-
-
-def test_home_opens_item() -> None:
-    result = render(App())
-    result.press(result.get_by_text("Open item 42"))
-    assert result.get_by_text("Item 42 (details)")
-    assert result.back()
-    assert result.get_by_text("Open item 42")
-```
+- A stack is native at every level, including inside a tab. The system draws the header and runs the
+  transition, while your screens, their state, and any provider above the navigator stay in one
+  component tree.
+- The tab bar is native. The drawer is drawn by PythonNative and follows the finger on the UI thread.
+- A screen fills the space below the header and above the tab bar. Neither one covers your content.
+- The browser preview draws its own header and tab bar, so expect small visual differences from a
+  phone, and check transitions on one.
 
 ## Next steps
 
-- See worked navigation examples: [Examples/Navigation](../examples/navigation.md).
-- Browse the API: [Navigation](../api/navigation.md).
-- Learn how focus interacts with effects: [Lifecycle](../concepts/lifecycle.md).
+- See sign-in, multi-step, and delete flows in the [Navigation example](../examples/navigation.md).
+- Share data between screens without passing it along: [Managing state](state.md).
+- Test a whole flow, back button included, in [Testing](testing.md).
+- Look up every option and method in the [Navigation reference](../api/navigation.md).

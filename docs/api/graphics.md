@@ -1,11 +1,9 @@
-# Graphics
+# Icons and SVG
 
-Vector drawing and visual effects: [`Icon`][pythonnative.Icon] for the
-bundled Lucide icon set, [`Svg`][pythonnative.components.Svg] with the shape
-classes in `pythonnative.svg` (below), and the
-[`LinearGradient`][pythonnative.components.LinearGradient] and
-[`BlurView`][pythonnative.components.BlurView] containers. The component
-factories themselves are documented on the [Components](components.md) page.
+The bundled Lucide icons, and the shapes you draw inside an
+[`Svg`](components/svg.md). [`Icon`](components/icon.md),
+[`LinearGradient`](components/linear-gradient.md), and
+[`BlurView`](components/blur-view.md) have pages of their own.
 
 ```python
 import pythonnative as pn
@@ -18,23 +16,30 @@ pn.Svg(
     svg.Path(d="M8 13 q4 5 8 0", stroke="#B45309", stroke_width=2, fill="none"),
     style=pn.style(width=48, height=48),
 )
-
-pn.LinearGradient(pn.Text("Hi"), colors=["#6366F1", "#EC4899"], style=pn.style(padding=16))
 ```
 
-See the [Assets guide](../guides/assets.md) for the drawing model and
-platform notes.
+The [images, fonts, and icons guide](../guides/assets.md) covers when to use which.
 
 ## Icons
+
+[](){ #pythonnative.icons.IconName }
+[](){ #pythonnative.IconName }
+
+`IconName` is the type of every bundled icon's name. Call
+[`icon_names`][pythonnative.icons.icon_names] for the list, or browse
+[lucide.dev/icons](https://lucide.dev/icons).
+
+[](){ #pythonnative.icons }
 
 ::: pythonnative.icons
     options:
       show_root_heading: false
       show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
+      filters: ["!^_", "!^Icon$", "!^IconName$"]
 
 ## SVG shapes and parsing
+
+[](){ #pythonnative.svg }
 
 ::: pythonnative.svg
     options:

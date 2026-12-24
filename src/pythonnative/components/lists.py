@@ -390,10 +390,8 @@ class ListController:
 
     Example:
         ```python
-        import pythonnative as pn
-
         @pn.component
-        def Chat(messages):
+        def Chat(messages: list[str]) -> pn.Node:
             list_ref = pn.use_ref()
             pn.use_layout_effect(
                 lambda: list_ref.current and list_ref.current.scroll_to_end(animated=False),
@@ -420,7 +418,14 @@ class ListController:
         self._scroll_to_offset(offset, animated)
 
     def scroll_to_index(self, index: int, animated: bool = True) -> None:
-        """Scroll so the row at ``index`` sits at the top of the viewport."""
+        """Scroll so the item at ``index`` is at the start of the viewport.
+
+        In a [`SectionList`][pythonnative.SectionList], count items across all
+        sections, without the headers.
+
+        Raises:
+            IndexError: If there's no item at ``index``.
+        """
         self._scroll_to_index(index, animated)
 
     def scroll_to_end(self, animated: bool = True) -> None:
@@ -434,7 +439,7 @@ ItemAnimation = Any
 
 
 def _item_animations(entering: Any, exiting: Any, layout: Any) -> Optional[Dict[str, Any]]:
-    """The ``VirtualList`` props for native row animations (RFC 0009)."""
+    """The ``VirtualList`` props for native row animations."""
     from ..motion.layout import Keyframes
 
     out = {}
@@ -679,7 +684,7 @@ def FlatList(
     ref: Optional[Ref] = None,
     key: Optional[str] = None,
 ) -> Element:
-    """Virtualized scrollable list that renders items from ``data`` lazily.
+    """A scrolling list that mounts only the rows near the screen.
 
     A bounded window of keyed row components supplies content to the
     renderer. UIKit collection views and Android recycler views own native
@@ -729,7 +734,8 @@ def FlatList(
             ``horizontal``), so new rows appended to ``data`` appear at
             the visible end, as in a chat transcript. Implemented with
             a mirror transform on the list and on each row.
-        num_columns: Render items in a grid of this many columns.
+        num_columns: Lay items out in a grid of this many columns. Ignored
+            when ``horizontal``.
         initial_scroll_index: Item index scrolled to, without
             animation, once the list mounts.
         list_header: Element rendered once before all rows.
@@ -746,8 +752,10 @@ def FlatList(
         on_scroll: Called with a [`ScrollEvent`][pythonnative.ScrollEvent]
             as the list scrolls.
         shows_scroll_indicator: When ``False``, hides the scroll bar.
-        content_container_style: Style applied to the inner content
-            wrapper.
+        content_container_style: Style applied to the wrapper of every row,
+            unlike [`ScrollView`][pythonnative.ScrollView], where it wraps the
+            content once. To pad the whole list, use ``list_header`` and
+            ``list_footer``, or padding in ``style``.
         style: Style for the outer scroll container.
         ref: Optional [`Ref`][pythonnative.Ref]; receives a
             [`ListController`][pythonnative.ListController] on
@@ -756,6 +764,12 @@ def FlatList(
 
     Returns:
         A virtualized list element (a function component instance).
+
+    Raises:
+        ValueError: If two items have the same key, or ``key_extractor`` is
+            passed with a [`ListData`][pythonnative.ListData].
+        TypeError: If ``item_entering``, ``item_exiting``, or ``item_layout``
+            isn't a preset.
 
     Example:
         ```python
@@ -942,7 +956,7 @@ def SectionList(
     ref: Optional[Ref] = None,
     key: Optional[str] = None,
 ) -> Element:
-    """Virtualized list with section headers interleaved between row groups.
+    """A virtualized list split into sections with headers.
 
     Flattens ``sections`` into a single virtualized sequence where each
     entry is either a header or an item, then reuses the same windowing
@@ -999,6 +1013,12 @@ def SectionList(
 
     Returns:
         A virtualized list element (a function component instance).
+
+    Raises:
+        ValueError: If a section's key is empty, or two sections, or two items
+            in a section, have the same key.
+        TypeError: If ``item_entering``, ``item_exiting``, or ``item_layout``
+            isn't a preset.
     """
     sep = float(separator_height or 0.0)
     header_renderer = render_section_header or _default_section_header

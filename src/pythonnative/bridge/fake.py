@@ -49,7 +49,7 @@ class FakeNativeView:
         self.parent: Optional["FakeNativeView"] = None
         self.frame: Tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
         self.animated: Dict[str, Any] = {}
-        """Paint props motion wrote, overriding ``props`` (RFC 0009)."""
+        """Paint props motion wrote, overriding ``props``."""
         self.exiting: Optional[int] = None
         """The ``exit`` op's owner while the view animates out, else ``None``."""
 

@@ -35,7 +35,7 @@ Key building blocks:
   its navigators.
 - **State** lives in hooks for a component and in a typed
   [`Store`][pythonnative.Store] for the app.
-- **Motion** (RFC 0009): [`worklet`][pythonnative.worklet] functions run
+- **Motion**: [`worklet`][pythonnative.worklet] functions run
   on the UI thread inside the renderer core. They read and write
   [`SharedValue`][pythonnative.SharedValue]s, which
   [`use_animated_style`][pythonnative.use_animated_style] turns into

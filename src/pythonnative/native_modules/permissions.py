@@ -11,7 +11,9 @@ native ``Permissions`` module:
   resolves to the resulting status.
 
 Statuses are ``"granted"``, ``"denied"``, ``"blocked"`` (denied with
-"don't ask again" / Settings required), or ``"undetermined"``.
+"don't ask again" / Settings required), or ``"undetermined"`` (the user
+hasn't been asked). Android reports ``"denied"`` until you ask, because it
+can't tell the two apart.
 
 Permission names are the same words you declare in the
 ``[permissions]`` table of ``pythonnative.toml``, so the string that
@@ -26,8 +28,9 @@ that plugin is in the build.
 Example:
     ```python
     import pythonnative as pn
+    from pythonnative.camera import Camera
 
-    async def scan():
+    async def scan() -> None:
         if await pn.Permissions.request("camera") != "granted":
             return
         await Camera.take_photo()
@@ -73,7 +76,7 @@ def _validate(permission: str) -> str:
 
 
 class Permissions:
-    """Runtime permission interface.
+    """Check and request system permissions.
 
     The plugin that uses a permission provides it, so a name works only when
     that plugin is in the build: ``camera`` needs ``camera`` in

@@ -147,7 +147,7 @@ def dispatch_event(tag: int, name: str, *args: Any) -> bool:
 
 
 MOTION_PROP = "_pn_motion"
-"""Prop key carrying a view's animated style and worklet handler bindings (RFC 0009)."""
+"""Prop key carrying a view's animated style and worklet handler bindings."""
 
 WorkletBinder = Callable[[Callable[..., Any]], Optional[int]]
 """Turns an event or gesture worklet into the handler binding the core runs, or ``None`` without a core."""
@@ -173,7 +173,7 @@ def extract_events(
       conditionally and the prop differ can detect listener
       addition/removal without comparing closures.
     - With ``bind_worklet``, an ``on_*`` callback marked ``@worklet`` runs
-      in the renderer core instead (RFC 0009): it stays in ``_pn_events`` so
+      in the renderer core instead: it stays in ``_pn_events`` so
       the platform reports the event, and its handler binding goes in
       ``_pn_motion["events"]`` rather than in Python's registry. Gesture
       worklets are bound the same way. Animated style bindings that

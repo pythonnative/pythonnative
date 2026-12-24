@@ -1,87 +1,182 @@
 # Documentation style guide
 
-This page describes how PythonNative's documentation and source-level
-docstrings are written. Follow it when authoring new code or revising
-existing pages so the site renders consistently and `help()` reads
-cleanly inside a Python REPL on a developer machine or device.
+How to write PythonNative's docs and docstrings, and how to check your work. The
+[contributing guide](contributing.md) covers everything else.
 
-## TL;DR
+## The short version
 
-- Use **Google-style** docstrings everywhere (modules, classes, functions).
-- Let type hints carry the types. Don't repeat them inside docstrings.
-- Use Material **admonitions** (`!!! tip "Title"`) for callouts in
-  Markdown, not plain `>` blockquotes.
-- Cross-link API symbols using mkdocstrings autorefs:
-  `` [`use_state`][pythonnative.use_state] ``.
-- Comments explain **why**, not **what** (the code already says what).
+- Write for a developer who wants to get something done. Say what they get before
+  how it works.
+- Describe what PythonNative does today, not what changed.
+- Give every page examples that run.
+- Use Google-style docstrings, and let type hints carry the types.
+- Run `mkdocs build --strict` and `scripts/check-docs.py` before you push.
 
-## Document current behavior
+## Choose the right kind of page
 
-Concepts, guides, examples, and API references describe PythonNative as it
-currently works. When behavior changes, update the existing explanation and
-examples. Check related pages, the README (also displayed on PyPI), and source
-docstrings that feed the API reference for contradictory descriptions.
+| Section | A page there | It leaves out |
+| --- | --- | --- |
+| Learn | Explains one idea, in the order a reader needs it | Every option |
+| Guides | Takes one job from the simplest case to the details | Background theory |
+| Capabilities | Covers one opt-in feature, from permission to working code | What other pages explain |
+| Examples | Builds one realistic screen | Alternatives |
+| API reference | Lists everything a name does | Teaching |
 
-Keep implementation progress, deleted-code inventories, one-time test counts,
-and local validation reports in the pull request. Release history belongs in the
-changelog and GitHub releases. Add a migration guide only when users need
-specific steps to update an existing application.
+A new feature usually belongs in an existing page. Add a page when there's a lasting
+job or idea to teach, and add it to `nav` in `mkdocs.yml`.
 
-Document current limitations and platform differences where they affect a
-reader's decisions. Put reusable development and release procedures in the
-contributing guide. A new page should teach a lasting concept or workflow;
-introducing a feature doesn't by itself call for a separate announcement page.
+### Structure a page
 
-A strict documentation build checks rendering and references. Review examples
-and behavioral claims against the implementation as well.
+1. A title in sentence case that names the job or the thing.
+2. One or two sentences that say what the reader will be able to do.
+3. The simplest complete example.
+4. Sections with headings that say what to do, such as "Keep the keyboard out of the
+   way," in the order a reader needs them.
+5. "Next steps," with two to four links that each say why to follow them.
 
-## Grammar and punctuation
+Keep page addresses and heading anchors stable. When you rename a heading that other
+pages link to, keep its anchor with `## New name { #old-name }`.
 
-We follow the *Chicago Manual of Style* (17th edition) for prose. Highlights:
+## Write plainly
 
-- **No em dashes (`—`).** Use commas, parentheses, semicolons, colons, or
-  full sentences instead. The exact replacement depends on context: use a
-  pair of commas for a brief aside, parentheses for a longer one, a colon
-  before a list or amplification, and a semicolon between two related
-  independent clauses.
-- **Use straight ASCII quotes and apostrophes** (`"` and `'`), not curly
-  quotes (`“`, `”`, `‘`, or `’`). This keeps prose copy-pasteable into
-  source code, terminals, and search.
-- Use the **serial (Oxford) comma** in lists of three or more.
-- Spell out **e.g.** and **i.e.** with periods and follow them with a
-  comma: `e.g., a counter component`.
-- Hyphenate compound modifiers before a noun (`cross-platform toolkit`,
-  `single-page application`) but not after (`the toolkit is cross platform`).
-- Use **sentence case** for headings and titles: only the first word and
-  proper nouns are capitalized.
+- Address the reader as "you," and use the present tense and active voice.
+- Prefer short sentences and common words. Define a term the first time you use it.
+- Use contractions where you'd say them.
+- Say what to do, then why. Leave out "simply," "just," and "easily."
+- State limits and platform differences where they affect a decision.
+- Leave out implementation history, test counts, and RFC numbers. They belong in the
+  pull request.
 
-## Docstrings: Google style
+### Grammar and punctuation
 
-PythonNative follows the
-[Google Python Style Guide](https://google.github.io/styleguide/pyguide.html#38-comments-and-docstrings).
-The `mkdocstrings` plugin is configured for Google style and renders
-the standard sections as tables.
+Follow the *Chicago Manual of Style*, with these choices:
 
-### Function or method
+- No em dashes. Use a comma, parentheses, a colon, a semicolon, or two sentences.
+- Straight quotes and apostrophes (`"` and `'`), so text can be pasted into code.
+- A serial comma in lists of three or more.
+- A comma after "e.g." and "i.e.," though "for example" and "that is" usually read
+  better.
+- Sentence case for headings and titles.
+- A hyphen in a compound before a noun (a cross-platform toolkit), and none after it
+  (the toolkit is cross platform).
+
+## Write examples
+
+`scripts/check-docs.py` type-checks every `python` block in the docs, the README, and
+the docstrings with `mypy --strict`, and runs `pn lint` on the complete ones:
+
+```bash
+uv run --group docs python scripts/check-docs.py [path ...]
+```
+
+A block that contains `import pythonnative as pn` has to be complete: everything it
+uses is defined in it. A shorter fragment may use names that the page introduced
+earlier, but its calls, props, and styles are still checked. Annotate functions, as
+you would in an app, and keep lines to 88 characters.
+
+When a block is meant to be wrong, say so on the line before it. Readers don't see the
+comment:
+
+```markdown
+<!-- check-docs: skip, it shows the error -->
+```
+
+### Make an example live
+
+Add `live` to a complete block, and readers can run it on the page and edit it:
+
+````markdown
+```python live="counter-basic" height="180" alt="A count of 0 above a button"
+import pythonnative as pn
+
+
+@pn.component
+def Counter() -> pn.Node:
+    count, set_count = pn.use_state(0)
+    return pn.Button(f"Count: {count}", on_press=lambda: set_count(count + 1))
+```
+````
+
+| Attribute | What it's for |
+| --- | --- |
+| `live` | A name that's unique in the docs, starting with the page's name |
+| `height` | The window's height in points. Its width is always 320. |
+| `alt` | What the picture shows, for readers who can't see it |
+| `title` | A file name to show above the code |
+
+The page shows the component named `App`, or else the last component in the block. Until the reader
+presses **Run it live**, it shows a picture. Take the pictures after you add or
+change an example, and commit them:
+
+```bash
+uv run --group docs --with playwright python scripts/capture-docs.py counter-basic
+```
+
+The script runs the example in the same runtime the site uses, in light and dark mode.
+It fails if the example raises an error, and CI runs all of them. Design for both
+modes: take colors from [`use_theme`][pythonnative.use_theme], or set both the
+background and the text.
+
+Use a live example when seeing or touching the result teaches something. Camera code,
+network calls, and native-only features are better as ordinary blocks.
+
+### Other blocks
+
+- Name the language of every block: `bash`, `toml`, `swift`, `kotlin`, `text`.
+- Put commands and their output in separate blocks, without a `$` prompt.
+- Add `title="app/main.py"` when it matters which file the code goes in.
+- Use tabs (`=== "iOS"`) for alternatives that a reader chooses between.
+
+## Link to the API
+
+Link the first mention of an API name on a page, and use plain backticks after that:
+
+```markdown
+[`use_state`][pythonnative.use_state] remembers a value between renders.
+```
+
+Link other pages with relative paths, such as `[Styling](../guides/styling.md)`. The
+strict build fails on a link to a page or a name that doesn't exist, and prints a
+message about a missing heading.
+
+## Call things out sparingly
+
+Use an admonition for something a reader would be sorry to miss, at most a couple on a
+page:
+
+```markdown
+!!! warning "Upload early"
+    The stores review an app's first version by hand.
+
+??? info "Why it works this way"
+    Collapsed until the reader opens it.
+```
+
+Use `>` only to quote someone.
+
+## Write docstrings
+
+The API reference is generated from docstrings, and editors show them as you type. The
+first line matters most, because it also appears in the
+[API index](../api/pythonnative.md).
 
 ```python
 def use_state(initial=None):
-    """Return ``(value, setter)`` for component-local state.
+    """Remember a value, and re-render when it changes.
 
-    State persists across re-renders of the same component instance.
-    The setter accepts a value or a ``current -> new`` callable; calling
-    it with an unchanged value is a no-op.
+    The value belongs to one instance of the component and lasts as long as
+    it's mounted. Setting an equal value does nothing.
 
     Args:
-        initial: The initial state value. If callable, it is invoked
-            once on first render (lazy initialization).
+        initial: The first value, or a function that returns it. The function
+            runs on the first render only.
 
     Returns:
-        A 2-tuple ``(value, setter)`` where ``value`` is the current
-        state and ``setter`` updates it (and triggers a re-render).
+        A ``(value, setter)`` pair. The setter takes a new value, or a function
+        from the current value to the next.
 
     Raises:
-        RuntimeError: If called outside a ``@component`` function.
+        RuntimeError: If called outside a component.
 
     Example:
         ```python
@@ -90,191 +185,42 @@ def use_state(initial=None):
         @pn.component
         def Counter() -> pn.Node:
             count, set_count = pn.use_state(0)
-            return pn.Button(
-                f"Count: {count}",
-                on_press=lambda: set_count(count + 1),
-            )
+            return pn.Button(f"{count}", on_press=lambda: set_count(count + 1))
         ```
     """
 ```
 
-Notes:
+- Start with one plain sentence that ends in a period and says what the name is for.
+  A component or a value can be a noun phrase: "A container that scrolls."
+- Leave types out. The reference takes them from the annotations.
+- Order the sections `Args`, `Returns`, `Yields`, `Raises`, `Note`, `Warning`, and
+  `Example`, and skip the ones you don't need.
+- Document attributes in the class's docstring, under `Attributes`.
+- Start each module with a sentence that says what it's for.
+- Give private helpers one line. They don't appear on the site.
 
-- The first line is an **imperative summary** ending in a period.
-- Leave one blank line between the summary and the extended description.
-- Use these sections in order: `Args:`, `Returns:`, `Yields:`, `Raises:`,
-  `Note:`, `Warning:`, `Example:`. Skip any that don't apply.
-- **Don't repeat type annotations** inside `Args:`; the rendered API
-  table pulls them from the function signature automatically.
-- Inside `Example:`, use a fenced code block (` ```python `) with the
-  imports needed to run the snippet so users can copy it directly.
+When you add a public name, list it in `docs/api/pythonnative.md`. When you add a
+component, give it a page in `docs/api/components/` and a tile in
+`docs/api/components.md`. The build warns if a public name, a style property, or a `pn`
+command isn't documented.
 
-### Class
+## Comment the reasons
 
-```python
-class Element:
-    """Immutable description of a single UI node.
+A comment explains what the code can't: a constraint, a trade-off, an ordering that
+matters, or a link to a platform bug. Don't narrate the next line, and don't leave a
+TODO without an issue.
 
-    An ``Element`` is a lightweight descriptor: a type plus props plus
-    children. No native views are created until the reconciler mounts
-    the tree.
-
-    Attributes:
-        type: A string for built-in elements (``"Text"``, ``"Button"``)
-            or a callable for ``@component`` function components.
-        props: Dict of properties passed to the native handler.
-        children: Ordered list of child ``Element`` instances.
-        key: Optional stable identity for keyed reconciliation.
-
-    Example:
-        ```python
-        from pythonnative import Element
-
-        node = Element("Text", {"text": "Hello"}, [])
-        ```
-    """
-```
-
-The class summary describes the type's purpose. Document construction in
-`__init__` only when there is more to say than the signature already conveys
-(set `merge_init_into_class: true` in mkdocstrings; already configured).
-
-### Module
-
-Every module should open with a one-line summary, an extended description,
-and (when illustrative) a small example:
-
-```python
-"""Hook primitives for function components.
-
-Provides React-like hooks for managing state, effects, memoization,
-context, and navigation within ``@component`` functions. Hooks must
-be called at the top level of a component (not inside conditionals
-or loops) so they can be matched to the same slot across renders.
-
-Example:
-    ```python
-    import pythonnative as pn
-
-    @pn.component
-    def Counter(initial: int = 0) -> pn.Node:
-        count, set_count = pn.use_state(initial)
-        return pn.Button(
-            f"Count: {count}",
-            on_press=lambda: set_count(count + 1),
-        )
-    ```
-"""
-```
-
-### Private helpers
-
-Underscore-prefixed members (`_helper`) are filtered out of the public
-API site (mkdocstrings `filters: ["!^_"]`). Keep their docstrings
-short (one line is usually enough), but do write them: contributors
-inspect them in editors and during code review.
-
-## Comments: explain *why*
-
-!!! quote "Rule of thumb"
-    Comments are most useful when they explain things the reader cannot
-    learn from the code itself.
-
-Good comments:
-
-- Document a non-obvious invariant or constraint.
-- Explain a trade-off between two reasonable approaches.
-- Cite an external spec, RFC, Android/iOS API doc, or upstream bug report.
-- Warn about a subtle ordering requirement (e.g., effects must be queued
-  during render and flushed after commit).
-
-Bad comments (don't add them):
-
-- Narrating what the next line does (`# increment counter`).
-- Restating the function name (`# create the page`).
-- TODOs without an owner or issue link; open a tracking issue and link it.
-
-When you find a redundant comment during a refactor, delete it. The
-diff will be smaller and the code will be easier to read.
-
-## Markdown: admonitions over blockquotes
-
-Use Material admonitions for callouts. They render with an icon, a
-colored block, and a collapsible variant:
-
-```markdown
-!!! note
-    Plain note.
-
-!!! tip "Pro tip"
-    Custom-titled tip.
-
-!!! warning
-    Heads-up about a footgun.
-
-??? info "Click to expand"
-    Collapsed by default.
-```
-
-Reserve plain Markdown blockquotes (`>`) for *quoted text* (a quote
-from the docs, a user, or an upstream project). Don't use them for
-tips or warnings.
-
-## Cross-linking
-
-Mkdocstrings plus autorefs lets you link to any documented symbol from
-plain Markdown. Prefer these short forms:
-
-```markdown
-The [`use_state`][pythonnative.use_state] hook returns a ``(value, setter)``
-tuple. See [`Element`][pythonnative.Element] for the underlying descriptor
-type and [`NavigationContainer`][pythonnative.NavigationContainer] for
-the root of a navigation tree.
-```
-
-Inside a docstring, plain backticks plus the qualified name are
-typically enough; autorefs picks them up via signature annotations
-(`signature_crossrefs: true`).
-
-## Code samples
-
-- Always tag the language: ` ```python `, ` ```bash `, ` ```kotlin `,
-  ` ```swift `, ` ```yaml `.
-- Prefer **runnable** snippets that include the imports needed to
-  copy-paste them.
-- For longer multi-step examples, lean on Material's `pymdownx.tabbed`
-  to show the same example in different forms (e.g., "Android" vs.
-  "iOS").
-
-## Page structure
-
-A typical concept or guide page follows this skeleton:
-
-1. `# Title`. H1 only on the page itself; the site nav supplies the
-   parent heading.
-2. **One-paragraph summary** of what this page covers and who it's for.
-3. **Sections** (`##`, `###`) covering the topic in order of increasing
-   depth. Lead with the simplest example.
-4. **Next steps** at the bottom with cross-links to related pages,
-   to keep the reader moving.
-
-```markdown
-## Next steps
-
-- Build your first component: [Components](components.md)
-- Manage app state: [`use_reducer`][pythonnative.use_reducer]
-- Run on a device: [Android guide](../guides/android.md)
-```
-
-## Linting
-
-Docstrings are checked by Ruff with the Google convention enabled:
+## Build the site
 
 ```bash
-ruff check src/pythonnative
+uv run --group docs mkdocs serve           # preview at localhost:8000
+uv run --group docs mkdocs build --strict  # what CI runs
 ```
 
-The relevant rule set lives in `pyproject.toml` under `[tool.ruff.lint]`.
-The site build also runs in **strict mode** (`mkdocs build --strict`)
-on every push and pull request, so missing cross-references and broken
-links fail CI.
+The theme, the home page, and the live-example runtime are in `docs/_site/`, and the
+styles are in `docs/assets/site/`.
+
+## Next steps
+
+- [Contributing](contributing.md): set up the repository and open a pull request
+- [Playground](../playground.md): try an example before you add it

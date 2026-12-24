@@ -19,7 +19,7 @@ Example:
     import pythonnative as pn
 
     @pn.component
-    def Toast(message: str):
+    def Toast(message: str) -> pn.Node:
         reduce_motion = pn.use_reduce_motion()
         pn.use_effect(lambda: pn.AccessibilityInfo.announce(message), [message])
         return pn.Text(message, style=pn.style(opacity=1 if reduce_motion else 0.9))
@@ -78,7 +78,7 @@ def _snapshot() -> AccessibilityEvent:
 
 
 class AccessibilityInfo:
-    """Accessibility settings interface (synchronous readers + change listener).
+    """Whether a screen reader or Reduce Motion is on.
 
     Raises:
         NativeModuleError: If the native module fails.

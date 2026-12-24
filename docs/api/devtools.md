@@ -1,4 +1,9 @@
-# DevTools agent and error reports
+# DevTools agent
+
+!!! note "Internal"
+
+    Apps don't need this module, and it can change in any release. It's documented
+    for contributors and for tools that build on PythonNative.
 
 The in-app half of [PythonNative Go and DevTools](../guides/devtools.md):
 the agent that answers DevTools, the inspector it uses, the REPL, live

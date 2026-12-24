@@ -84,7 +84,7 @@ _PLAIN_CHILDREN = (type(None), bool, list, tuple)
 
 
 class Element:
-    """Immutable description of a single UI node.
+    """A description of one node in the UI.
 
     Built-in elements use a string ``type`` (``"Text"``, ``"Button"``,
     ``"Column"``, etc.); components use the

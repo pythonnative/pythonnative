@@ -1,21 +1,6 @@
 # Video
 
-`pythonnative.video` plays local and remote video in a native player view:
-`AVPlayer` on iOS, Media3 ExoPlayer on Android, and an HTML5 `<video>` in the
-browser preview.
-
-## Setup
-
-```toml
-[plugins]
-use = ["video"]
-```
-
-Video needs no permission. On Android, the plugin adds
-`androidx.media3:media3-exoplayer` and `androidx.media3:media3-ui` to the build.
-Only an app that enables the plugin pays for them.
-
-## The view
+Play a video from the web, from your app's assets, or from a file on the device.
 
 ```python
 import pythonnative as pn
@@ -23,88 +8,177 @@ from pythonnative.video import Video
 
 
 @pn.component
-def Player() -> pn.Node:
-    player = pn.use_ref()
-    return pn.Column(
-        Video(
-            source=pn.asset("intro.mp4"),
-            controls=True,
-            ref=player,
-            style=pn.style(aspect_ratio=16 / 9),
-        ),
-        pn.Button("Restart", on_press=lambda: player.current.seek(0)),
+def App() -> pn.Node:
+    return Video(
+        "https://example.com/trail.mp4",
+        controls=True,
+        poster="images/trail.jpg",
+        style=pn.style(width="100%", aspect_ratio=16 / 9),
     )
 ```
 
-The view has no intrinsic size, so `style` must give it one: a `width` and
-`height`, a `flex`, or an `aspect_ratio` inside a sized parent. Without one it
-collapses to nothing.
+`controls=True` gives you the platform's own play button and scrubber. A video has no
+size of its own, so set a height, a `flex`, or, as here, an `aspect_ratio`. The poster shows until the
+first frame does.
 
-`source` takes an `http(s)` URL, a file path, a `file://` URL, a bundled
-[`Asset`][pythonnative.Asset], or a path under `app/assets/`. Changing it replaces
-what's playing.
+## Set it up
 
-| Prop | Default | Meaning |
-| --- | --- | --- |
-| `controls` | `False` | Show the platform's playback controls |
-| `autoplay` | `False` | Start as soon as the video is ready |
-| `loop` | `False` | Restart at the end |
-| `muted` | `False` | Silence the audio without changing `volume` |
-| `volume` | `1.0` | Audio level from `0.0` to `1.0` |
-| `rate` | `1.0` | Playback speed |
-| `resize_mode` | `"contain"` | `"contain"`, `"cover"`, or `"stretch"` |
-| `poster` | `None` | An image shown until playback starts |
-| `progress_interval` | `0.25` | Seconds between `on_progress` calls |
+```toml title="pythonnative.toml"
+[plugins]
+use = ["video"]
+```
 
-## Events
+Video needs no permission.
 
-| Event | Arguments | When |
-| --- | --- | --- |
-| `on_ready` | [`VideoInfo`][pythonnative.video.VideoInfo] | The source loaded and can play |
-| `on_progress` | `position`, `duration` | While playing, and after a seek, every `progress_interval` |
-| `on_end` | | Playback reached the end. A looping video doesn't fire it |
-| `on_error` | `message` | The source can't load or play |
-| `on_buffering` | `bool` | Playback stalled waiting for data, or can continue |
+## Choose a source
 
-## The handle
+The source can be a URL, a path under `app/assets/` such as `"clips/intro.mp4"`, a
+[`pn.asset`][pythonnative.asset], or the path of a file, such as one from the [camera](camera.md) or a
+[picker](pickers.md). Give the component a new `source`, and it loads that instead.
 
-A `ref` receives a [`VideoHandle`][pythonnative.video.VideoHandle]: `play()`,
-`pause()`, `seek(seconds)`, and `await position()`. `play()` restarts a video that
-has ended.
+`resize_mode` decides how the picture fits a view with a different shape: `"contain"` shows all of it with
+bars, `"cover"` fills the view and crops, and `"stretch"` distorts.
 
-## Lifecycle
+## Loop a silent background video
 
-The player is released when the view unmounts. When the app goes to the
-background, playback pauses, and it resumes when the app returns if it was playing.
-Android also releases the player while the activity is stopped, since a device has
-few hardware decoders, and rebuilds it at the same position.
+```python
+Video(
+    "clips/waves.mp4",
+    autoplay=True,
+    loop=True,
+    muted=True,
+    resize_mode="cover",
+    style=pn.style(position="absolute", top=0, right=0, bottom=0, left=0),
+)
+```
 
-## Platform differences
+Mute a video that plays by itself. It's kinder to the user, and browsers refuse to autoplay with sound.
 
-- **Controls.** iOS shows `AVPlayerViewController`, Android shows `PlayerView`'s
-  controller, and the preview shows the browser's own.
-- **Silent switch.** On iOS, a video with sound changes the app's audio session
-  from the default `solo_ambient` to `playback`, so the silent switch doesn't mute
-  it. A category the app chose with
-  [`Audio.set_mode`][pythonnative.audio.Audio.set_mode] stays as it is.
-- **Autoplay in the preview.** A browser may refuse to start a video with sound
-  until the user has interacted with the page. Native platforms don't.
-- **Ready in the preview.** `on_ready` fires at `loadedmetadata`, a little earlier
-  than on device.
+## Build your own controls
 
-## What wasn't verified on a simulator
+Leave out `controls`, and drive the player through a `ref`. Its events tell you what to draw:
 
-These ran on the iOS simulator and an Android API 31 emulator with local clips:
-`on_ready`, `on_progress`, `on_end`, `on_buffering`, `on_error`, `play`, `pause`,
-`seek`, `position`, replay after the end, native controls, and unmounting. Android
-also showed the poster, and released the player in the background and rebuilt it on
-return. The rest remains unproven:
+```python
+import pythonnative as pn
+from pythonnative.video import Video
 
-- Sound output itself: the clips ran muted, and only positions were observed.
-- Playback from a network URL, including stalls that fire `on_buffering` mid-stream,
-  since the verification deliberately ran with no network dependency.
-- The poster and the pause and resume around backgrounding on iOS.
-- The hardware decoder limit that Android's release on stop guards against. An
-  emulator decodes in software.
-- The browser preview's manager: its script passes a syntax check and the dev server
-  serves it, but it hasn't played anything in a browser.
+
+@pn.component
+def Player(url: str) -> pn.Node:
+    video = pn.use_ref()
+    playing, set_playing = pn.use_state(False)
+    position, set_position = pn.use_state(0.0)
+    duration, set_duration = pn.use_state(0.0)
+
+    def toggle() -> None:
+        if playing:
+            video.current.pause()
+        else:
+            video.current.play()
+        set_playing(not playing)
+
+    def progress(seconds: float, total: float) -> None:
+        set_position(seconds)
+
+    return pn.Column(
+        Video(
+            url,
+            ref=video,
+            on_ready=lambda info: set_duration(info.duration),
+            on_progress=progress,
+            on_end=lambda: set_playing(False),
+            style=pn.style(width="100%", aspect_ratio=16 / 9),
+        ),
+        pn.Slider(
+            value=position,
+            max_value=max(duration, 1.0),
+            on_change=lambda seconds: video.current.seek(seconds),
+        ),
+        pn.Button("Pause" if playing else "Play", on_press=toggle),
+        style=pn.style(gap=12),
+    )
+```
+
+| Call | What it does |
+| --- | --- |
+| `play()` | Starts or resumes. After the end, starts over |
+| `pause()` | Pauses in place |
+| `seek(seconds)` | Jumps, staying within the video |
+| `await position()` | Asks for the exact position now |
+
+| Event | When |
+| --- | --- |
+| `on_ready(info)` | The video loaded. [`VideoInfo`][pythonnative.video.VideoInfo] has `duration`, `width`, and `height`. A live stream's duration is 0 |
+| `on_progress(position, duration)` | Every `progress_interval` seconds while playing, 0.25 by default |
+| `on_buffering(waiting)` | Playback stalled for data, or picked up again |
+| `on_end()` | It reached the end. A looping video never does |
+| `on_error(message)` | It can't be played |
+
+`volume` runs from 0 to 1, and `rate=1.5` plays faster.
+
+## Where it works
+
+| | |
+| --- | --- |
+| iOS | Devices and simulators. A video with sound plays even when the silent switch is on |
+| Android | Devices and emulators |
+| Browser preview | The browser's own player, so the formats depend on the browser. It can refuse to autoplay with sound |
+| PythonNative Go | The same as in your own build |
+
+A playing video pauses when the app goes to the background and picks up when it comes back. To keep sound
+going in the background on iOS, use [`Sound`](audio.md#keep-playing-in-the-background) instead.
+
+## Handle errors
+
+A missing file, an unsupported format, or a dropped connection calls `on_error` with a message that's meant
+for your logs. Show something of your own:
+
+```python
+import pythonnative as pn
+from pythonnative.video import Video
+
+
+@pn.component
+def SafePlayer(url: str) -> pn.Node:
+    failed, set_failed = pn.use_state(False)
+
+    def report(message: str) -> None:
+        print("Video failed:", message)
+        set_failed(True)
+
+    if failed:
+        return pn.Text("This video can't be played.")
+    return Video(url, controls=True, on_error=report, style=pn.style(height=220))
+```
+
+## Test it
+
+A `Video` renders in tests but doesn't play. Call its events yourself:
+
+```python
+import pythonnative as pn
+from pythonnative.testing import render
+from pythonnative.video import Video, VideoInfo
+
+
+@pn.component
+def Length() -> pn.Node:
+    seconds, set_seconds = pn.use_state(0.0)
+    return pn.Column(
+        Video("clips/intro.mp4", on_ready=lambda info: set_seconds(info.duration)),
+        pn.Text(f"{seconds:.0f} seconds"),
+    )
+
+
+def test_shows_the_length() -> None:
+    screen = render(Length())
+    screen.fire(screen.get_by_type("Video"), "on_ready", VideoInfo(12, 1920, 1080))
+    assert screen.get_by_text("12 seconds")
+```
+
+## Next steps
+
+- [Play sound without a picture](audio.md), and choose how it mixes with other apps.
+- [Bundle a clip](../assets.md) with your app.
+- [Record a video](camera.md#record-video) to play here.
+- [`pythonnative.video`](../../api/video.md) lists every prop and method.

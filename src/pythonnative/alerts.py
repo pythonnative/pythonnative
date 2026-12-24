@@ -17,14 +17,14 @@ Example:
     import pythonnative as pn
 
 
-    async def maybe_delete():
+    async def maybe_delete() -> None:
         if await pn.Alert.confirm(
             title="Delete item?",
             message="This action cannot be undone.",
             confirm_label="Delete",
             cancel_label="Keep",
         ):
-            await delete_item()
+            print("Deleted")
     ```
 """
 
@@ -71,7 +71,7 @@ async def _present(
 
 
 class Alert:
-    """Imperative alert / action-sheet helper.
+    """Show a system alert or action sheet, and wait for the answer.
 
     All methods are static. Use [`show`][pythonnative.alerts.Alert.show]
     for a fire-and-forget single-button notice,
@@ -201,6 +201,9 @@ class Alert:
         Returns:
             The selected label, or ``None`` if the user dismissed or
             tapped the cancel button.
+
+        Raises:
+            ValueError: If ``options`` is empty.
 
         Example:
             ```python

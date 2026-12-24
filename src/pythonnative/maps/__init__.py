@@ -24,7 +24,7 @@ Example:
 
     @pn.component
     def Stores() -> pn.Node:
-        chosen, set_chosen = pn.use_state(None)
+        chosen, set_chosen = pn.use_state("")
         return pn.Column(
             MapView(
                 initial_region=Region(OSLO, 0.05, 0.05),

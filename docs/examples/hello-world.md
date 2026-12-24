@@ -1,92 +1,87 @@
 # Hello world
 
-The smallest possible PythonNative app. You'll learn how to:
+The smallest PythonNative app is one function in one file. This page builds it up into a greeting that
+knows your name, and shows how little of what's on screen has to be stored.
 
-- Define a component with `@pn.component`.
-- Manage state with `use_state`.
-- Compose elements with `pn.Column`.
-- Run it with `pn preview` and `pn run`.
-
-## The code
-
-Save this as `app/main.py`:
-
-```python
+```python live="hello-world-app" title="app/main.py" height="160" alt="The words Hello, world in the middle of the screen"
 import pythonnative as pn
 
 
 @pn.component
 def App() -> pn.Node:
-    count, set_count = pn.use_state(0)
     return pn.Column(
-        pn.Text(f"Count: {count}", style={"font_size": 24, "bold": True}),
-        pn.Button("Tap me", on_press=lambda: set_count(count + 1)),
-        style={"gap": 12, "padding": 16, "align_items": "stretch"},
+        pn.Text("Hello, world", style=pn.style(font_size=28, bold=True)),
+        style=pn.style(flex=1, align_items="center", justify_content="center"),
     )
 ```
 
-## What's happening
+`App` is where every app starts: PythonNative imports `app/main.py`, finds the component called `App`, and
+gives it the whole screen. `flex=1` makes the column fill that screen, and the two alignment styles put its
+child in the middle.
 
-- `@pn.component` registers `App` as a function component. Hooks
-  (like `use_state`) work because the decorator establishes a hook
-  context for each call.
-- `pn.use_state(0)` returns `(value, setter)`. The setter triggers a
-  re-render scheduled on the Python application thread.
-- `pn.Column(*children, style=...)` returns a vertical container
-  element. Both the children and the style are read on every render;
-  the reconciler diffs them against the previous render and updates
-  the underlying `UIView` / `FrameLayout` in place.
-- `pn.Text` and `pn.Button` map to native widgets via their
-  Swift and Kotlin component managers.
-- After every commit a [layout pass](../concepts/layout.md) computes
-  frame for each widget using Yoga and the platform's intrinsic
-  measurements. `gap`, `padding`, and `align_items` follow shared
-  layout rules; fonts and control sizes can differ by platform.
+## Greet someone by name
 
-## Run it
+Add one piece of state, the text in the field, and work out the rest from it:
 
-### Preview in the browser
+```python live="hello-world-greeting" height="300" alt="A card that says Hello, stranger above a field for your name"
+import pythonnative as pn
 
-For the fastest feedback loop, start the dev server and open the
-browser preview before reaching for an emulator or simulator. The
-preview imports your real app code, so if your project declares
-packages in `[requirements].packages`, `pip install` them first. From
-the project root:
 
-```bash
-pn preview
+@pn.component
+def App() -> pn.Node:
+    colors = pn.use_theme().colors
+    name, set_name = pn.use_state("")
+    greeting = f"Hello, {name.strip() or 'stranger'}"
+    letters = sum(letter.isalpha() for letter in name)
+
+    return pn.Column(
+        pn.LinearGradient(
+            pn.Text(greeting, style=pn.style(font_size=28, bold=True, color="#FFFFFF")),
+            pn.Text(
+                f"{letters} letters" if letters else "What's your name?",
+                style=pn.style(color="#E3F3FC"),
+            ),
+            colors=["#0287C3", "#04587F"],
+            style=pn.style(padding=24, gap=4, border_radius=20),
+        ),
+        pn.TextInput(
+            value=name,
+            on_change=set_name,
+            placeholder="Your name",
+            auto_correct=False,
+            style=pn.style(height=48, font_size=17, color=colors.text),
+        ),
+        style=pn.style(flex=1, gap=16, padding=20, justify_content="center"),
+    )
 ```
 
-A browser tab opens with `app/main.py`'s `App` in a phone frame. Edit a
-component, save, and the preview refreshes in place. See the
-[Browser preview guide](../guides/browser-preview.md) for the toolbar
-and more options.
+There's no `greeting` state, and no code that updates the card. Typing calls `set_name`, `App` runs again, and
+`greeting` comes out different. It's the habit to pick up from this page: keep the few facts the user gave you
+in state, and compute everything else while rendering. Two values that are both stored can disagree. A value
+that's computed can't.
 
-### Run on a device or simulator
-
-Leave `pn preview` running and, from the project root in another
-terminal:
+## Run it on your machine
 
 ```bash
-pn run android   # or: pn run ios
+pip install pythonnative
+pn init hello
+cd hello
 ```
 
-`pn run` will:
+Replace what's in `app/main.py` with either example, and start it:
 
-1. Stage your `app/` and the bundled `pythonnative` package into the
-   appropriate native template under `build/`.
-2. Build it (`gradle installDebug` on Android, `xcodebuild` on iOS),
-   unless an identical native build already exists.
-3. Install and launch it on a connected device or simulator, pointed
-   at the running dev server.
-4. Stream logs back to the terminal.
+```bash
+pn preview       # In your browser.
+pn run ios       # In the iOS simulator, on a Mac.
+pn run android   # In an emulator, or on a phone that's plugged in.
+```
 
-The app is now a dev client: saves under `app/` Fast Refresh it, and
-its output shows up in the `pn preview` terminal. See the
-[Development workflow](../guides/dev-workflow.md) for the details.
+While any of them is running, saving the file updates the app in place, and the name you typed stays in the
+field.
 
 ## Next steps
 
-- Build a slightly richer counter: [Counter](counter.md).
-- Add a second screen and navigation: [Navigation](navigation.md).
-- Learn the runtime model: [Mental model](../concepts/mental-model.md).
+- [Follow the tutorial](../tutorial.md) to build a small app with a list and a second screen.
+- [Build a better counter](counter.md) with buttons that repeat and numbers that move.
+- [Read how rendering works](../concepts/mental-model.md) if running `App` again on every key press sounds
+  slow.

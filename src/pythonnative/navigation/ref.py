@@ -35,7 +35,7 @@ _NOT_MOUNTED = "Navigation container is not mounted"
 
 
 class NavigationRef:
-    """Handle to the root navigator, usable outside components.
+    """Navigate from outside the component tree.
 
     Create one at module level and bind it with
     ``NavigationContainer(ref=...)``, so push-notification handlers,
@@ -77,11 +77,21 @@ class NavigationRef:
         self._require().replace(target)
 
     def pop(self, count: int = 1) -> bool:
-        """Pop ``count`` screens; returns whether anything happened."""
+        """Pop ``count`` screens off the nearest stack.
+
+        Returns:
+            ``False`` when there's nothing to pop, and ``True`` otherwise, even
+            if a ``before_remove`` listener kept the screen.
+        """
         return self._require().pop(count)
 
     def go_back(self) -> bool:
-        """Pop one screen; returns whether anything happened."""
+        """Pop one screen off the nearest stack.
+
+        Returns:
+            ``False`` when there's nothing to pop, and ``True`` otherwise, even
+            if a ``before_remove`` listener kept the screen.
+        """
         return self._require().go_back()
 
     def pop_to(self, target: ScreenTarget, /) -> None:

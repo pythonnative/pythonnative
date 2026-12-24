@@ -1,149 +1,225 @@
-# Purchases
+# In-app purchases
 
-`pythonnative.purchases` sells in-app products through StoreKit 2 on iOS and Google Play
-Billing on Android. Off device, and in the browser preview, a fake store stands in, so the same
-code runs in tests.
+Sell upgrades, consumables, and subscriptions through the App Store and Google Play. The same code handles
+both, and off a device a fake store stands in for them, so you can build and test the whole flow before you
+have a developer account.
 
-## Setup
+Here's an unlock you can buy. Nothing here is a real store, so press the button:
 
-```toml
+```python live="purchases-pro" height="340" alt="A card offering Pro for $4.99 with a buy button"
+from decimal import Decimal
+
+import pythonnative as pn
+from pythonnative.purchases import Product, Purchases, fake_store
+
+fake_store.set_products(
+    [Product("pro", "Pro", "Unlimited plants", Decimal("4.99"), "USD", "$4.99", "one_time")]
+)
+
+
+@pn.component
+def App() -> pn.Node:
+    colors = pn.use_theme().colors
+    price, set_price = pn.use_state("")
+    owned, set_owned = pn.use_state(False)
+
+    async def load() -> None:
+        products = await Purchases.products(["pro"])
+        set_price(products[0].display_price if products else "")
+
+    async def buy() -> None:
+        result = await Purchases.purchase("pro")
+        if result.status == "purchased" and result.transaction is not None:
+            set_owned(True)
+            await Purchases.finish(result.transaction)
+
+    pn.use_effect(load, [])
+    return pn.Column(
+        pn.Icon("sprout", size=44, color=colors.success),
+        pn.Text("Pro", style=pn.style(font_size=28, bold=True, color=colors.text)),
+        pn.Text("Track unlimited plants", style=pn.style(color=colors.text_secondary)),
+        pn.Text("Thank you!", style=pn.style(color=colors.success))
+        if owned
+        else pn.Button(f"Buy for {price}", on_press=buy, disabled=not price),
+        style=pn.style(flex=1, gap=12, align_items="center", justify_content="center"),
+    )
+```
+
+On a device, the same `buy` opens the store's own sheet, and setting up `fake_store` does nothing.
+
+## Set it up
+
+```toml title="pythonnative.toml"
 [plugins]
 use = ["purchases"]
 ```
 
-There's no permission to declare. You define products in App Store Connect and the Play Console,
-and refer to them here by ID. StoreKit 2 needs iOS 15: below that, `is_available` returns `False`
-and everything else raises `NativeModuleError` with the code `unsupported`. The app's deployment
-target can stay at 13.
+There's no permission to declare. You create the products in App Store Connect and the Play Console, with the
+same ID in both if you can, and refer to them by that ID. Purchases need iOS 15 or later. Your app can still
+support older versions, where `Purchases.is_available()` returns `False`.
 
-## Selling something
+## Show what's for sale
 
-```python
-from pythonnative.purchases import Purchases
-
-products = await Purchases.products(["pro"])
-result = await Purchases.purchase(products[0].id)
-if result.status == "purchased":
-    unlock_pro()
-    await Purchases.finish(result.transaction)
-```
-
-| Call | Returns |
-| --- | --- |
-| `await Purchases.is_available()` | Whether the device can buy anything now |
-| `await Purchases.products(ids)` | A list of [`Product`][pythonnative.purchases.Product]. An ID the store doesn't know is left out |
-| `await Purchases.purchase(product_id)` | A [`PurchaseResult`][pythonnative.purchases.PurchaseResult] |
-| `await Purchases.restore()` | A list of [`Transaction`][pythonnative.purchases.Transaction]: what the user owns now |
-| `await Purchases.finish(transaction, consume=False)` | Nothing. Tells the store the goods were delivered |
-| `Purchases.on_update(callback)` | A function that unsubscribes |
-
-A purchase's `status` is `purchased`, `pending`, or `cancelled`. All three are outcomes and return
-normally. `pending` waits on something outside the app, such as a parent's approval, and the
-transaction arrives later through `on_update`. A real failure raises `NativeModuleError`:
-
-| Code | When |
-| --- | --- |
-| `unknown_product` | The store doesn't know that ID |
-| `purchase_failed` | The store refused, or another purchase is in progress on Android |
-| `restore_failed` | iOS only: `AppStore.sync` failed |
-| `unavailable` | Android only: no connection to Google Play after retrying |
-| `store_error` | Android only: a query failed |
-| `unsupported` | iOS below 15 |
-
-**Always finish a transaction after delivering what it paid for.** Until you do, the store delivers
-it again on every launch. Play goes further and refunds a purchase left unacknowledged for three
-days.
-
-## Hearing about purchases later
+Ask the store for names and prices, and never write a price in your code: it differs by country and
+currency.
 
 ```python
-def on_update(transaction: Transaction) -> None:
-    if transaction.revoked:
-        lock_pro()
-    else:
-        unlock_pro()
-        pn.run_async(Purchases.finish(transaction))
-
-
-Purchases.on_update(on_update)
+products = await Purchases.products(["pro", "tip"])
+for product in products:
+    print(product.title, product.description, product.display_price)
 ```
 
-`on_update` covers what didn't come from a `purchase` call: a pending purchase completing, a purchase
-made outside the app, and a transaction a previous launch left unfinished. Native holds these for
-the first subscriber, so subscribe early but don't worry about missing one.
+A product the store doesn't know is left out of the list. That's also what happens before the store has
+approved it, so handle an empty list, and check
+[`is_available`][pythonnative.purchases.Purchases.is_available] to tell the user that this device can't buy
+anything at all.
 
-## Platform differences
+## Deliver, then finish
+
+A [`PurchaseResult`][pythonnative.purchases.PurchaseResult] has one of three statuses, and none is an error:
+
+| `status` | What to do |
+| --- | --- |
+| `"purchased"` | Unlock it, save that, and then call `finish` with the transaction |
+| `"pending"` | Say it's waiting. A parent may have to approve it, or a payment may have to clear. The transaction comes later, through `on_update` |
+| `"cancelled"` | Nothing. The user closed the sheet |
+
+[`finish`][pythonnative.purchases.Purchases.finish] tells the store that you delivered. Call it only after
+you've saved the purchase, because until then the store keeps offering you the transaction, and that's what
+saves you if the app crashes in between.
+
+!!! warning "Google refunds what you don't finish"
+
+    An unfinished purchase is refunded after three days on Google Play.
+
+A handler belongs to the component whose button started it, and is canceled if that component unmounts. If
+buying Pro replaces the button's screen, run the purchase as an application task so that `finish` still
+happens:
+
+```python
+from pythonnative.runtime import run_application_task
+
+pn.Button("Buy", on_press=lambda: run_application_task(buy()))
+```
+
+For something that can be bought again, such as a tip or a pack of coins, finish it with
+`consume=True`. Google Play needs that, and the App Store ignores it.
+
+## Listen for purchases that arrive later
+
+Some transactions don't come from a `purchase` call: an approval that took a day, a purchase on another
+device, a refund, or one that was never finished. Subscribe once, near the root of your app:
+
+```python
+import pythonnative as pn
+from pythonnative.purchases import Purchases, Transaction
+
+
+async def deliver(transaction: Transaction) -> None:
+    await pn.AsyncStorage.set_json("pro", not transaction.revoked)
+    if not transaction.revoked:
+        await Purchases.finish(transaction)
+
+
+@pn.component
+def Shop() -> pn.Node:
+    pn.use_effect(lambda: Purchases.on_update(deliver), [])
+    return pn.Text("Shop")
+```
+
+Transactions that came before you subscribed are kept for you. Send every purchase through one `deliver`
+function, whether it came from a button or from here, and you have one place to get right.
+
+## Restore on a new device
+
+```python
+async def restore() -> None:
+    for transaction in await Purchases.restore():
+        await deliver(transaction)
+```
+
+Apple expects a visible "Restore purchases" button. Call `restore` from that button and not at launch,
+because iOS may ask the user to sign in.
+
+## Verify on your server
+
+For anything worth stealing, send `transaction.token` to your server and check it with the store there. On
+iOS the token is a signed JWS, and `transaction.verified` also tells you whether the device's own check
+passed. On Android the token goes to the Google Play Developer API, and `verified` is always `False`, because
+the device can't check.
+
+## Where it works
 
 | | iOS | Android |
 | --- | --- | --- |
-| `Product.kind` | `consumable`, `non_consumable`, or `subscription` | `one_time` or `subscription`. Play doesn't record whether a product is consumable |
-| `Transaction.token` | The signed JWS | The purchase token |
-| `Transaction.verified` | Whether StoreKit's signature check passed | Always `False`. The device has no verdict to give, so check `token` on your server with the Google Play Developer API |
-| `Transaction.revoked` | `True` after a refund | Always `False`. Play reports refunds to your server, not the device |
-| `finish` | Finishes the transaction. Ignores `consume` | Acknowledges, or consumes with `consume=True` so the product can be bought again |
-| Consumables in `restore` | Finished ones are gone | Consumed ones are gone |
-| Subscriptions | The product's plan | The product's first offer, priced at its last phase |
-| `restore` | Can prompt the user to sign in, so call it from a button | Silent |
+| Real purchases | iOS 15 and later | Devices with Google Play, from a build that Play signed |
+| `product.kind` | `consumable`, `non_consumable`, or `subscription` | `one_time` or `subscription`. Play doesn't say whether a product can be consumed |
+| Refunds | Arrive through `on_update` with `revoked=True` | Go only to your server |
+| Subscriptions | The product's plan | The product's first offer, at the price of its last phase |
 
-For anything worth protecting, check `token` on your server on both platforms.
+The browser preview uses `fake_store`, which sells nothing until you give it products. PythonNative Go can't
+load yours, because they belong to your app's own ID, so test with your own build.
 
-## Testing with the fake store
+## Handle errors
 
-Off device, [`fake_store`][pythonnative.purchases.fake_store] answers every call. It isn't a simulator
-of either real store: it answers immediately, charges nothing, and sells only what you tell it to.
-On a device, calls never reach it, so setting it up there does nothing. Like Google Play, it consumes a
-purchase only when `finish` passes `consume=True`, so a consumable your tests can buy twice can be bought
-twice on both stores.
+`products`, `purchase`, `restore`, and `finish` raise
+[`NativeModuleError`][pythonnative.native_modules.NativeModuleError]:
+
+| `code` | What happened |
+| --- | --- |
+| `unknown_product` | The store has no product with that ID |
+| `purchase_failed` | The store refused, or another purchase is in progress |
+| `restore_failed` | iOS: the App Store couldn't sync |
+| `unavailable` | Android: there's no connection to Google Play, even after retrying |
+| `store_error` | Android: a request to Google Play failed |
+| `unsupported` | iOS is older than 15 |
+
+## Test it
+
+[`fake_store`][pythonnative.purchases.fake_store] answers at once and never charges anyone. Say what's for
+sale and how the next purchase ends:
 
 ```python
 from decimal import Decimal
-from pythonnative.purchases import Product, Purchases, fake_store
 
-fake_store.reset()
-fake_store.set_products([
-    Product("pro", "Pro", "Everything", Decimal("4.99"), "USD", "$4.99", "non_consumable"),
-])
+from app.main import App
 
-fake_store.set_outcome("cancelled")
-assert (await Purchases.purchase("pro")).status == "cancelled"
+from pythonnative.purchases import Product, fake_store
+from pythonnative.testing import render, wait_for
 
-fake_store.set_outcome("purchased")
-transaction = (await Purchases.purchase("pro")).transaction
-await Purchases.finish(transaction)
-assert fake_store.finished == [transaction.id]
+PRO = Product("pro", "Pro", "Unlimited plants", Decimal("4.99"), "USD", "$4.99", "one_time")
 
-fake_store.push_update("pro")   # What on_update hears when a pending purchase completes.
+
+def test_buying_pro() -> None:
+    fake_store.reset()
+    fake_store.set_products([PRO])
+    screen = render(App())
+    screen.press(wait_for(lambda: screen.get_by_text("Buy for $4.99")))
+    assert wait_for(lambda: screen.get_by_text("Thank you!"))
+    assert len(fake_store.finished) == 1
+
+
+def test_canceling() -> None:
+    fake_store.reset()
+    fake_store.set_products([PRO])
+    fake_store.set_outcome("cancelled")
+    screen = render(App())
+    screen.press(wait_for(lambda: screen.get_by_text("Buy for $4.99")))
+    assert screen.query_by_text("Thank you!") is None
 ```
 
-`set_outcome` also takes a `NativeModuleError` to raise, and `set_available` sets what `is_available`
-answers.
+`set_outcome` also takes a `NativeModuleError` to raise, `set_available(False)` closes the store, and
+`push_update("pro")` completes a purchase from outside the app, as an approval would.
 
-## Testing with StoreKit's local configuration
+The fake store tells you that your code is right, not that your products are set up. Before you ship, buy
+something with a sandbox account on iOS and from a Play test track on Android. In between, Xcode can serve
+products from a `.storekit` file, but only when you launch the app from Xcode with **StoreKit Configuration**
+set in the scheme. An app that `pn run` started doesn't see it.
 
-Xcode can serve products from a `.storekit` file instead of the App Store. There are two ways to turn
-that on, and `pn run` uses neither:
+## Next steps
 
-- In Xcode, set **Product > Scheme > Edit Scheme > Run > Options > StoreKit Configuration**, and run
-  from Xcode. The setting applies only to Xcode's own launch. An app started by `pn run` or
-  `simctl launch` doesn't get it.
-- In an XCTest, create an `SKTestSession` from the file, with `disableDialogs` set to skip the sheets.
-
-Without either, a simulator finds no products, and `restore` shows a sign-in sheet that waits until
-someone answers it.
-
-## What has been verified
-
-- **iOS simulator, against an `SKTestSession` from a `.storekit` file**, created at launch by a throwaway
-  plugin that loaded Xcode's StoreKitTest into the app, with dialogs off: `is_available`,
-  `products` for a non-consumable, a consumable, and a subscription, with typed prices. `purchase` of each,
-  returning a signed transaction with `verified=True`. `finish`. `restore`, which left out the finished consumable.
-  A `pending` result with Ask to Buy on. `on_update` for a purchase the session made itself, including one made
-  before the first subscriber, which waited for it.
-- **Android emulator:** the plugin compiles against Play Billing and reaches Google Play's service, with
-  its connection retry. That emulator answers "Billing service unavailable", so `is_available` is `False`
-  and the rest raises `unavailable`.
-- **Not verified:** the iOS purchase sheet and a user's cancel, since test sessions skip dialogs. StoreKit replaying
-  an unfinished transaction at the next launch, which a relaunched test session didn't do. A real App Store sandbox
-  purchase. **Any Play purchase:** the flow can't complete on an emulator or without a
-  Play-signed build uploaded to a test track, so `products`, `purchase`, `finish`, and `restore` have never
-  returned a real answer on Android. Try them on an internal test track before you ship.
+- [Field Notes](../../examples/fieldnotes.md) has a complete Pro screen, with a line for every way the store
+  can let you down.
+- [Release your app](../building-for-release.md), which both stores need before they sell anything.
+- [Gate a feature with Face ID](biometrics.md) if what you sell is private.
+- [`pythonnative.purchases`](../../api/purchases.md) has every type and method.

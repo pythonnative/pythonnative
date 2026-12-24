@@ -1,108 +1,61 @@
 # Components
 
-Element factory functions for the built-in PythonNative widgets. These
-return immutable [`Element`][pythonnative.Element] descriptors; nothing
-is mounted to a native view tree until the
-[`Reconciler`][pythonnative.reconciler.Reconciler] processes them.
+Every built-in component, each with an example you can run and edit. Import
+them all from the package: `import pythonnative as pn`, then `pn.Text(...)`.
 
-Containers take their children positionally as `*children: pn.Node`,
-and every other argument is a keyword argument on the factory, which
-makes it part of the generated native contract for iOS, Android, and
-the browser preview. Keywords shared by many components are declared
-once as [shared props](#shared-props) instead of in every factory. Platform notes (an Android-only ripple, an iOS-only keyboard
-appearance) are recorded on the argument itself. Event callbacks
-receive the [typed payloads](#typed-event-payloads) below rather than
-dicts, and a `ref=` argument receives a typed
-[handle](handles.md) after commit.
+Children are positional and everything else is a keyword argument. Visual and
+layout properties go in `style`, which takes a [`Style`][pythonnative.Style] or
+a list of them. Most components also accept the
+[shared props](shared-props.md) for accessibility, testing, and motion.
 
-For the visual and layout properties accepted by each component's
-`style` argument, see the
-[Component Property Reference](component-properties.md).
+## Layout
 
-::: pythonnative.components
-    options:
-      show_root_heading: false
-      show_root_toc_entry: false
-      members_order: source
-      filters:
-        - "!^_"
-        - "!^(ContentSizeEvent|ImageLoadEvent|KeyPressEvent|LayoutEvent|ScrollEvent|SelectionEvent|WebNavigationEvent)$"
+```gallery
+view scroll-view safe-area-view keyboard-avoiding-view spacer
+```
 
-## Components built on Motion
+## Text and input
 
-`BottomSheet` and `Swipeable` are written in Python with
-[Motion](motion.md) worklets: the drag, the snap decision, and the
-spring run on the UI thread, and your Python callbacks hear about the
-result once it settles. Both are exported from `pythonnative`. See the
-[Motion guide](../guides/motion.md#components-built-on-motion) for
-usage.
+```gallery
+text text-input button pressable switch checkbox slider segmented-control picker date-picker
+```
 
-::: pythonnative.components.bottom_sheet
-    options:
-      show_root_heading: false
-      show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
+## Lists
 
-::: pythonnative.components.swipeable
-    options:
-      show_root_heading: false
-      show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
+```gallery
+flat-list section-list refresh-control swipeable
+```
 
-## Shared props
+## Pictures and drawing
 
-Every built-in view accepts the
-[`AccessibilityProps`][pythonnative.AccessibilityProps] and
-[`MotionProps`][pythonnative.MotionProps] keywords (together,
-[`CommonProps`][pythonnative.CommonProps]), and `View`, `Column`, `Row`,
-and `Pressable` also accept the [`ViewProps`][pythonnative.ViewProps]
-layout and gesture keywords.
-Factories declare them as `**props: Unpack[...]`, so a type checker
-validates each keyword as if it were spelled out in the signature.
-Built-in props are validated at run time only in development builds.
+```gallery
+icon svg image image-background linear-gradient blur-view web-view
+```
 
-::: pythonnative.components.props
-    options:
-      show_root_heading: false
-      show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
+## Feedback and overlays
 
-## List data and records
+```gallery
+activity-indicator progress-bar modal bottom-sheet portal status-bar
+```
 
-`ListData` publishes explicit keyed edits to `FlatList`. `Section` gives each
-section a stable identity, and `ViewableItem` describes a visible item. See the
-[list guide](../guides/lists.md) for ownership, batching, and performance details.
+## Structure
 
-::: pythonnative.list_data
-    options:
-      show_root_heading: false
-      show_root_toc_entry: false
-      members: [ListData, Section, ViewableItem]
-      members_order: source
-      filters: ["!^_"]
+```gallery
+fragment suspense error-boundary strict-mode
+```
 
-## Typed event payloads
+## From capability packages
 
-Frozen dataclasses delivered to `on_layout`, `on_scroll` (and the drag
-and momentum callbacks), `on_selection_change`, `on_key_press`,
-`on_content_size_change`, `on_load`, and the `WebView` navigation
-callbacks. Field names match the wire payload, and an event
-[worklet](../guides/motion.md#event-worklets) reads the same fields by
-name (`event.y` in an `on_scroll` worklet).
-
-::: pythonnative.components.events
-    options:
-      show_root_heading: false
-      show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
+These come from an opt-in [capability](../guides/capabilities/index.md), so you
+import them from their own module:
+[`CameraView`][pythonnative.camera.CameraView],
+[`MapView`][pythonnative.maps.MapView], and
+[`Video`][pythonnative.video.Video].
 
 ## Next steps
 
-- Wire interactions with [Hooks](hooks.md).
-- Drive a mounted view through its [handle](handles.md).
-- Group named styles with [`StyleSheet`][pythonnative.StyleSheet].
-- Build navigation with [`NavigationContainer`][pythonnative.NavigationContainer].
+- [Components](../concepts/components.md): write your own and combine them
+- [Layout](../guides/layout.md) and [Styling](../guides/styling.md): arrange
+  them and make them look right
+- [Custom native components](../guides/custom-native-components.md): wrap a
+  native view PythonNative doesn't have

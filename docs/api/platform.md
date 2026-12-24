@@ -1,29 +1,26 @@
 # Platform
 
-The [`Platform`][pythonnative.Platform] class exposes runtime
-information about the host platform and a `select` helper for writing
-platform-aware code without scattering `if IS_IOS` / `if IS_ANDROID`
-branches throughout the codebase.
+Which platform the app is running on, for the few places where that matters.
+
+```python
+import pythonnative as pn
+
+padding = pn.Platform.select({"ios": 20, "android": 16}, default=16)
+```
+
+| Attribute | Value |
+| --- | --- |
+| `Platform.OS` | `"ios"`, `"android"`, `"web"` in the browser preview, or `"test"` |
+| `Platform.Version` | The operating system's version, as a string |
+| `Platform.is_ios`, `is_android`, `is_web`, `is_test` | `True` on that platform |
 
 ::: pythonnative.platform
     options:
       show_root_heading: false
       show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
-
-## Quick reference
-
-| Attribute | Values |
-|---|---|
-| `Platform.OS` | `"ios"`, `"android"`, `"web"`, or `"test"` |
-| `Platform.Version` | Best-effort OS version string |
-| `Platform.is_ios` / `Platform.is_android` / `Platform.is_web` / `Platform.is_test` | Booleans |
-| `Platform.select(spec, default=None)` | Pick a value matching the current platform |
-
-- `"web"` means the `pn preview` browser preview.
 
 ## See also
 
-- [Window dimensions, safe area, keyboard hooks](hooks.md) for
-  reactive metric access.
+- [`Device`][pythonnative.Device]: the model and system details
+- [`use_window_dimensions`][pythonnative.use_window_dimensions]: adapt to the
+  window's size, which often matters more than the platform

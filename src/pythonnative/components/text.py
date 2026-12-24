@@ -44,7 +44,7 @@ def Text(
     key: Optional[str] = None,
     **props: Unpack[CommonProps],
 ) -> Element:
-    """Display a string of text, optionally with styled nested spans.
+    """Text, optionally with styled spans inside it.
 
     Style properties: ``font_size``, ``color``, ``bold``,
     ``font_weight``, ``font_family``, ``italic``, ``text_align``,
@@ -65,7 +65,7 @@ def Text(
         "Read the ",
         pn.Text("terms", on_press=open_terms, style=pn.style(color="#06F")),
         ".",
-        max_lines=2,
+        style=pn.style(max_lines=2),
         ellipsize_mode="tail",
         selectable=True,
     )
@@ -139,7 +139,7 @@ def Button(
     key: Optional[str] = None,
     **props: Unpack[CommonProps],
 ) -> Element:
-    """Display a tappable button.
+    """A button with a text label.
 
     Style properties: ``color``, ``background_color``, ``font_size``,
     ``border_radius``, ``border_width``, ``border_color``, ``shadow_*``,
@@ -216,7 +216,7 @@ def TextInput(
     key: Optional[str] = None,
     **props: Unpack[CommonProps],
 ) -> Element:
-    """Display a text-entry field (single-line by default, or ``multiline``).
+    """An editable text field, with one line or many.
 
     Style properties: ``font_size``, ``color``, ``background_color``,
     ``border_*``, plus the common layout props.
@@ -273,8 +273,10 @@ def TextInput(
             ``"next"``, ``"send"``, ``"search"``.
         max_length: Maximum number of characters allowed.
         placeholder_color: Color used for the placeholder string.
-        editable: When ``False``, the field is read-only (still
-            selectable).
+        editable: When ``False``, the user can't change the text. On a phone
+            they can't select it either, except in a multiline field on iOS.
+            For text to copy, use [`Text`][pythonnative.Text] with
+            ``selectable=True``.
         clear_button: When ``True``, shows a clear ("x") button while
             editing (iOS ``clearButtonMode``; an inline button on
             Android).

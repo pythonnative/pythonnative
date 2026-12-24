@@ -1,21 +1,24 @@
-# Component
+# Defining components
 
-The [`@component`][pythonnative.component.component] decorator turns a plain
-function into a [`Component`][pythonnative.Component]: calling it
-returns an [`Element`][pythonnative.Element] instead of running the
-body, and the reconciler runs the body (with hooks) when the element
-mounts or its props change. The component's signature is its prop
-list, so type checkers verify every call. Positional `*children`
-receive child nodes; keyword arguments are props. Key a component's
-element with [`Element.with_key`][pythonnative.element.Element.with_key]
-(`Row(item).with_key(item.id)`), since `key=` isn't a prop.
-[`memo`][pythonnative.memo] skips re-rendering when props are
-unchanged. In development builds, props are also checked against the
-function's annotations; see
-[`prop_checks`](#development-prop-checks).
+[`@pn.component`][pythonnative.component.component] turns a function into a
+component. Its parameters are the component's props, so a type checker verifies
+every use.
+
+```python
+import pythonnative as pn
+
+
+@pn.component
+def Greeting(name: str, *, excited: bool = False) -> pn.Node:
+    return pn.Text(f"Hello, {name}{'!' if excited else '.'}")
+
+
+hello = Greeting("Ada", excited=True)
+```
 
 ::: pythonnative.component
     options:
+      heading_level: 2
       show_root_heading: false
       show_root_toc_entry: false
       members_order: source
@@ -29,7 +32,7 @@ function's annotations; see
       show_root_toc_entry: false
       members: false
 
-## Next steps
+## See also
 
-- Learn the model in [Components](../concepts/components.md).
-- Add state and effects with [Hooks](hooks.md).
+- [Components](../concepts/components.md): props, children, keys, and composition
+- [Hooks](hooks.md): give a component state

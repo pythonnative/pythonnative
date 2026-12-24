@@ -35,7 +35,7 @@ _last_state: NetInfoState = {
 
 
 class NetInfo:
-    """Network connectivity interface."""
+    """Whether the device is online, and how."""
 
     @staticmethod
     def fetch() -> NetInfoState:
@@ -92,7 +92,7 @@ on_event("NetInfo", "change", _on_native_change)
 
 
 def use_net_info() -> NetInfoState:
-    """Subscribe a component to [`NetInfo`][pythonnative.NetInfo].
+    """The network connection's state. Re-renders when it changes.
 
     Returns:
         The latest connectivity snapshot dict; the component

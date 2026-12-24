@@ -1,8 +1,12 @@
 # Utilities
 
-Platform detection and Android context helpers. These are the lowest
-layer the rest of the package builds on; you usually only need them if
-you are writing your own native handler or interop code.
+!!! note "Internal"
+
+    Apps don't need this module, and it can change in any release. It's documented
+    for contributors and for tools that build on PythonNative.
+
+Platform detection and Android context helpers, which the rest of the package builds
+on. In an app, use [`Platform`][pythonnative.Platform].
 
 ::: pythonnative.utils
     options:
@@ -13,4 +17,5 @@ you are writing your own native handler or interop code.
 
 ## Next steps
 
+- Check the platform from an app with [Platform](platform.md).
 - Read about the broader runtime in [Architecture](../concepts/architecture.md).

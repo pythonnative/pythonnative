@@ -144,7 +144,8 @@ class Location:
 
         Raises:
             NativeModuleError: With the code ``permission_denied`` when the
-                user refuses.
+                user refuses, or ``unavailable`` when location is turned off
+                on Android.
         """
         stream = event_stream(
             native_module("Location"),

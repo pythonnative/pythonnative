@@ -1,61 +1,191 @@
 # Navigation
 
-Small examples that show the three navigators (stack, tab, and drawer),
-how screens receive their params as ordinary arguments, and how
-navigators nest. Every screen is a `@pn.component`, and every navigator
-is a module-level value rendered by
-[`NavigationContainer`][pythonnative.NavigationContainer].
+Three flows that most apps have, each with a decision about navigation that's easy to get wrong: signing in, asking a few
+questions in a row, and deleting the thing you're looking at.
 
-For the conceptual model and the full API, see the
-[Navigation guide](../guides/navigation.md) and the
-[Navigation API reference](../api/navigation.md).
+The [navigation guide](../guides/navigation.md) covers the parts: stacks, tabs, drawers, options, and links.
 
-## Run it
+## Put sign-in in front of the app
 
-Create a project with `pn init navigation-demo`, then `cd navigation-demo`.
-Replace `app/main.py` with the Stack, Tab, Drawer, or Nesting snippet
-below. Each includes its imports and defines `App`, the project's root
-component.
+Don't push the app on top of a login screen. The back button would lead back to it, and every screen would have to check
+who's there. Choose between two trees instead, and let state decide:
 
-From the project root, run `pn preview` to open the app in your browser.
-To run on a device or simulator, leave the preview running and use
-`pn run android` or `pn run ios` in another terminal from the same
-directory. See the [Browser preview guide](../guides/browser-preview.md)
-and [Development workflow](../guides/dev-workflow.md) for more options.
+```python live="navigation-sign-in" height="420" alt="A sign-in screen with a welcome message and a Sign in button"
+from collections.abc import Callable
+from dataclasses import dataclass
 
-## Stack navigator
-
-A pushable, poppable stack: the default for "go from screen A to
-screen B with a back button."
-
-```python
 import pythonnative as pn
 
 
+@dataclass(frozen=True)
+class Session:
+    user: str
+    set_user: Callable[[str], None]
+
+
+SessionContext = pn.create_context(Session("", print))
+CENTER = pn.style(flex=1, gap=12, align_items="center", justify_content="center")
+
+
 @pn.component
-def HomeScreen() -> pn.Node:
-    nav = pn.use_navigation()
+def SignIn() -> pn.Node:
+    session = pn.use_context(SessionContext)
     return pn.Column(
-        pn.Text("Home", style={"font_size": 28, "bold": True}),
-        pn.Button("View profile", on_press=lambda: nav.push(ProfileScreen(user_id=42))),
-        style={"gap": 12, "padding": 16},
+        pn.Icon("leaf", size=48, color="#2F9E58"),
+        pn.Text("Your plants miss you", style=pn.style(font_size=22, bold=True)),
+        pn.Button("Sign in as Ada", on_press=lambda: session.set_user("Ada")),
+        style=CENTER,
     )
 
 
 @pn.component
-def ProfileScreen(user_id: int) -> pn.Node:
-    nav = pn.use_navigation()
-    pn.use_screen_options(title=f"User {user_id}")
+def Garden() -> pn.Node:
+    session = pn.use_context(SessionContext)
     return pn.Column(
-        pn.Text(f"User #{user_id}", style={"font_size": 24}),
-        pn.Button("Back", on_press=nav.go_back),
-        style={"gap": 12, "padding": 16},
+        pn.Text(f"Hello, {session.user}", style=pn.style(font_size=22, bold=True)),
+        pn.Button("Sign out", on_press=lambda: session.set_user("")),
+        style=CENTER,
+    )
+
+
+@pn.component
+def Shop() -> pn.Node:
+    return pn.Column(pn.Text("Seeds and pots"), style=CENTER)
+
+
+Tabs = pn.TabNavigator(
+    pn.Screen(Garden, title="Garden", tab_bar_icon="flower"),
+    pn.Screen(Shop, title="Shop", tab_bar_icon="shopping-basket"),
+)
+
+
+@pn.component
+def App() -> pn.Node:
+    user, set_user = pn.use_state("")
+    inside = pn.NavigationContainer(Tabs) if user else SignIn()
+    return SessionContext.Provider(inside, value=Session(user, set_user))
+```
+
+The app's screens exist only while someone is signed in, so none of them has to handle nobody. Signing out unmounts all of
+it, and with it whatever the last person had open. In a real app, keep the token in [`pn.SecureStore`][pythonnative.SecureStore],
+and show a splash while you read it at launch, so people who are signed in never see the sign-in screen flash by.
+
+## Ask a few questions in a row
+
+Give each step a screen, and pass what's been answered so far along as params. Every step can go back without losing
+anything, and none has to know about the others:
+
+```python live="navigation-steps" height="420" alt="A screen titled Step 1 of 3 asking how much light there is, with three choices"
+import pythonnative as pn
+
+QUESTIONS = [
+    ("How much light is there?", ["Full sun", "Some shade", "Hardly any"]),
+    ("How often will you water?", ["Every day", "Once a week", "I'll forget"]),
+]
+
+
+@pn.component
+def Step(answers: tuple[str, ...] = ()) -> pn.Node:
+    nav = pn.use_navigation()
+    colors = pn.use_theme().colors
+    pn.use_screen_options(title=f"Step {len(answers) + 1} of 3")
+    question, choices = QUESTIONS[len(answers)]
+
+    def choose(choice: str) -> None:
+        chosen = (*answers, choice)
+        more = len(chosen) < len(QUESTIONS)
+        nav.push(Step(answers=chosen) if more else Done(answers=chosen))
+
+    def option(choice: str) -> pn.Element:
+        return pn.Pressable(
+            pn.Text(choice, style=pn.style(font_size=17, color=colors.text)),
+            on_press=lambda: choose(choice),
+            style=pn.style(padding=16, border_radius=12, background_color=colors.surface),
+        )
+
+    return pn.Column(
+        pn.Text(question, style=pn.style(font_size=22, bold=True, color=colors.text)),
+        [option(choice).with_key(choice) for choice in choices],
+        style=pn.style(flex=1, gap=12, padding=20, background_color=colors.background),
+    )
+
+
+@pn.component
+def Done(answers: tuple[str, ...]) -> pn.Node:
+    nav = pn.use_navigation()
+    return pn.Column(
+        pn.Text("Get a cactus", style=pn.style(font_size=22, bold=True)),
+        pn.Text(" and ".join(answers)),
+        pn.Button("Start over", on_press=nav.pop_to_top),
+        style=pn.style(flex=1, gap=12, padding=20, align_items="center"),
+    )
+
+
+Root = pn.StackNavigator(pn.Screen(Step), pn.Screen(Done, title="Step 3 of 3"))
+
+
+@pn.component
+def App() -> pn.Node:
+    return pn.NavigationContainer(Root)
+```
+
+The steps are one component pushed more than once, and what it asks depends on how many answers it was given. `nav.push` always
+adds a screen, where `nav.navigate` would notice that a `Step` is already open and reuse it. At the end, `pop_to_top` returns to
+the first step in one move.
+
+## Delete something from its own screen
+
+Pass a record's ID to its screen, not the record. The screen reads the current version from the store, so an edit made anywhere
+shows up. It also has to answer an awkward question: what if the record is gone?
+
+```python live="navigation-delete" height="420" alt="A list of three trips under a Trips header"
+import pythonnative as pn
+
+store = pn.Store({"1": "Lisbon", "2": "Kyoto", "3": "Oslo"})
+
+
+@pn.component
+def Trips() -> pn.Node:
+    nav = pn.use_navigation()
+    colors = pn.use_theme().colors
+    trips = pn.use_store(store)
+
+    def row(trip_id: str, city: str) -> pn.Element:
+        return pn.Pressable(
+            pn.Text(city, style=pn.style(font_size=17, color=colors.text)),
+            on_press=lambda: nav.push(Trip(trip_id=trip_id)),
+            style=pn.style(padding=16, border_radius=12, background_color=colors.surface),
+        )
+
+    return pn.Column(
+        [row(trip_id, city).with_key(trip_id) for trip_id, city in trips.items()],
+        style=pn.style(flex=1, gap=8, padding=16, background_color=colors.background),
+    )
+
+
+@pn.component
+def Trip(trip_id: str) -> pn.Node:
+    nav = pn.use_navigation()
+    city = pn.use_store(store, lambda trips: trips.get(trip_id))
+    pn.use_screen_options(title=city or "Trip")
+
+    async def delete() -> None:
+        if await pn.Alert.confirm(f"Delete {city}?", confirm_label="Delete"):
+            nav.go_back()
+            store.update(lambda trips: {k: v for k, v in trips.items() if k != trip_id})
+
+    if city is None:
+        return pn.Text("This trip was deleted.", style=pn.style(margin=20))
+    return pn.Column(
+        pn.Text(f"Three days in {city}", style=pn.style(font_size=20)),
+        pn.Button("Delete trip", on_press=delete),
+        style=pn.style(flex=1, gap=16, padding=20),
     )
 
 
 Root = pn.StackNavigator(
-    pn.Screen(HomeScreen, title="Home"),
-    ProfileScreen,
+    pn.Screen(Trips, title="Trips"),
+    pn.Screen(Trip, path="trips/{trip_id}"),
 )
 
 
@@ -64,208 +194,34 @@ def App() -> pn.Node:
     return pn.NavigationContainer(Root)
 ```
 
-`ProfileScreen(user_id=42)` is an ordinary call, so your editor
-autocompletes `user_id` and your type checker rejects a missing or
-misspelled param. `nav.push(...)` always adds a new screen,
-`nav.navigate(...)` returns to an existing `ProfileScreen` if there is
-one, and `nav.go_back()` pops one screen. To replace the entire history
-(after signing in, for example), use `nav.reset(HomeScreen())`.
+`city` can be `None` for longer than you'd think. A link or a notification can open a trip that was deleted last week, and another
+device can delete the one you're looking at. A line of text covers all of it, and `trips[trip_id]` would've crashed.
 
-## Tab navigator
+The guide has the other half of editing: [asking before changes are
+discarded](../guides/navigation.md#ask-before-discarding-changes).
 
-A persistent native tab bar, with one screen per tab. Each tab keeps
-its own state across switches.
+## Test a flow
+
+`render` runs the navigators too, so a test can walk through all the screens:
 
 ```python
-import pythonnative as pn
+from app.main import App
+
+from pythonnative.testing import render
 
 
-@pn.component
-def FeedScreen() -> pn.Node:
-    return pn.Text("Feed", style={"padding": 16, "font_size": 24})
-
-
-@pn.component
-def SearchScreen() -> pn.Node:
-    query, set_query = pn.use_state("")
-    return pn.Column(
-        pn.TextInput(value=query, on_change=set_query, placeholder="Search..."),
-        pn.Text(f"Results for: {query}"),
-        style={"gap": 12, "padding": 16},
-    )
-
-
-@pn.component
-def SettingsScreen() -> pn.Node:
-    return pn.Text("Settings", style={"padding": 16, "font_size": 24})
-
-
-Tabs = pn.TabNavigator(
-    pn.Screen(FeedScreen, title="Feed", tab_bar_icon="house"),
-    pn.Screen(SearchScreen, title="Search", tab_bar_icon="search"),
-    pn.Screen(SettingsScreen, title="Settings", tab_bar_icon="settings"),
-)
-
-
-@pn.component
-def App() -> pn.Node:
-    return pn.NavigationContainer(Tabs)
+def test_signing_in_and_out() -> None:
+    screen = render(App())
+    screen.press(screen.get_by_text("Sign in as Ada"))
+    assert screen.get_by_text("Hello, Ada")
+    screen.press(screen.get_by_text("Sign out"))
+    assert screen.get_by_text("Your plants miss you")
 ```
-
-The search box keeps its query when the user switches to **Settings**
-and back: tab screens stay mounted unless a screen sets
-`unmount_on_blur=True`. Tab screens must be callable without arguments,
-so give any tab parameters defaults.
-
-## Drawer navigator
-
-A side drawer for primary navigation in larger apps.
-
-```python
-import pythonnative as pn
-from pythonnative.navigation import DrawerNavigation
-
-
-@pn.component
-def MenuButton() -> pn.Node:
-    nav = pn.use_navigation()
-    assert isinstance(nav, DrawerNavigation)
-    return pn.Button("Menu", on_press=nav.toggle_drawer)
-
-
-@pn.component
-def InboxScreen() -> pn.Node:
-    return pn.Column(
-        MenuButton(),
-        pn.Text("Inbox", style={"font_size": 24}),
-        style={"gap": 12, "padding": 16},
-    )
-
-
-@pn.component
-def SentScreen() -> pn.Node:
-    return pn.Column(
-        MenuButton(),
-        pn.Text("Sent", style={"font_size": 24}),
-        style={"gap": 12, "padding": 16},
-    )
-
-
-Drawer = pn.DrawerNavigator(
-    pn.Screen(InboxScreen, title="Inbox"),
-    pn.Screen(SentScreen, title="Sent"),
-)
-
-
-@pn.component
-def App() -> pn.Node:
-    return pn.NavigationContainer(Drawer)
-```
-
-The drawer is drawn in Python and has no navigation bar of its own, so
-each screen renders its own **Menu** button. The drawer opens with a
-swipe from the leading edge or with `toggle_drawer()` on the
-[`DrawerNavigation`][pythonnative.navigation.DrawerNavigation] handle.
-`use_navigation()` is typed as the base `Navigation`, so the
-`isinstance` check narrows it to the drawer handle.
-
-## Nesting
-
-Navigators compose: a navigator is a valid screen of another
-navigator. A common shape is a root stack whose first screen is a tab
-navigator, so detail screens push over the tab bar:
-
-```python
-import pythonnative as pn
-
-
-@pn.component
-def PostLink(id: int) -> pn.Node:
-    nav = pn.use_navigation()
-    return pn.Button(f"Post {id}", on_press=lambda: nav.push(PostScreen(id=id)))
-
-
-@pn.component
-def FeedScreen() -> pn.Node:
-    return pn.Column(
-        *(PostLink(id=post_id).with_key(post_id) for post_id in range(1, 4)),
-        style={"gap": 8, "padding": 16},
-    )
-
-
-@pn.component
-def ProfileScreen(user: str = "me") -> pn.Node:
-    return pn.Text(f"Profile: {user}", style={"padding": 16, "font_size": 24})
-
-
-@pn.component
-def PostScreen(id: int) -> pn.Node:
-    nav = pn.use_navigation()
-    pn.use_screen_options(title=f"Post {id}")
-    return pn.Column(
-        pn.Text(f"Post #{id} by ada"),
-        pn.Button("View author", on_press=lambda: nav.navigate(ProfileScreen(user="ada"))),
-        style={"gap": 12, "padding": 16},
-    )
-
-
-Tabs = pn.TabNavigator(
-    pn.Screen(FeedScreen, title="Feed", tab_bar_icon="house", path="feed"),
-    pn.Screen(ProfileScreen, title="Profile", tab_bar_icon="user", path="u/{user}"),
-    name="Main",
-)
-
-Root = pn.StackNavigator(
-    pn.Screen(Tabs, header_shown=False),
-    pn.Screen(PostScreen, path="posts/{id}"),
-)
-
-
-@pn.component
-def App() -> pn.Node:
-    return pn.NavigationContainer(Root, link_prefixes=["navdemo://"])
-```
-
-`nav.push(PostScreen(id=...))` from the feed tab reaches the root
-stack, because a target the tab navigator doesn't know is handed to its
-parent. **View author** navigates back down: the root stack finds
-`ProfileScreen` inside `Tabs`, pops the post, and selects the profile
-tab with `user="ada"`. The same static tree answers deep links, so
-`navdemo://posts/2` opens `PostScreen(id=2)` above the feed and
-`navdemo://u/ada` opens the profile tab.
-
-## Focus-aware effects
-
-When you need to run something only while a screen is visible (a
-camera, GPS, or an animation), use
-[`use_focus_effect`][pythonnative.use_focus_effect]:
-
-```python
-from collections.abc import Callable
-
-
-@pn.component
-def CameraScreen() -> pn.Node:
-    def start() -> Callable[[], None]:
-        start_camera()
-        return stop_camera
-
-    pn.use_focus_effect(start, [])
-    return pn.View()
-```
-
-The cleanup runs as soon as the user navigates away, even if the
-screen stays mounted.
-
-To try this with the Tab navigator example, add `CameraScreen` and
-stand-ins for `start_camera` and `stop_camera`, and replace
-`pn.Screen(SettingsScreen, ...)` with
-`pn.Screen(CameraScreen, title="Camera", tab_bar_icon="camera")`. Run
-`pn preview`, then switch between the Camera and Feed tabs to trigger
-the effect and its cleanup.
 
 ## Next steps
 
-- Reference: [Navigation API](../api/navigation.md).
-- Patterns and lifecycle: [Navigation guide](../guides/navigation.md).
-- Render lists inside a tab: [Lists](lists.md).
+- [Navigation guide](../guides/navigation.md): every navigator and option, and how screens get their params.
+- [Open a screen from a link](../guides/navigation.md#deep-links), or from a
+  [notification](../guides/capabilities/notifications.md#open-a-screen-from-a-tap).
+- [Share state between screens](../guides/state.md#share-it-everywhere-with-a-store) in a larger app.
+- [Field Notes](fieldnotes.md) combines tabs, a stack, links, and a lock screen.

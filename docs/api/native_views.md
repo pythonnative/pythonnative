@@ -1,5 +1,10 @@
 # Native views
 
+!!! note "Internal"
+
+    Apps don't need this module, and it can change in any release. It's documented
+    for contributors and for tools that build on PythonNative.
+
 The boundary between PythonNative's element tree and concrete native
 widgets. Each commit's diff is expressed as a flat list of
 [mutation ops](mutations.md) referencing integer tags, applied through a
@@ -23,11 +28,11 @@ backend was installed.
       show_root_heading: false
       show_root_toc_entry: false
       members_order: source
-      filters: ["!^_"]
+      filters: ["!^_", "!^BridgeBackend$", "!^NativeViewRef$"]
 
 ## Mutation ops
 
-The op types themselves are documented in [Mutation ops](mutations.md).
+The op types themselves are documented in [Mutations](mutations.md).
 
 ## Event routing
 
@@ -44,9 +49,9 @@ The registry and its dispatch entry point are documented in
       filters: ["!^_"]
 
 !!! note "Component managers"
-    The native implementations live in the templates:
-    `PythonNativeKit/Sources/PythonNativeKit/Components` (Swift) and
-    `pythonnative/src/main/java/com/pythonnative/runtime/components`
+    The native implementations are in
+    `src/pythonnative/native/ios/Sources/PythonNativeKit/Components` (Swift) and
+    `src/pythonnative/native/android/src/main/java/com/pythonnative/runtime/components`
     (Kotlin). Their hooks are described in
     [Native views (concept)](../concepts/native-views.md#component-managers).
 
@@ -56,9 +61,5 @@ The registry and its dispatch entry point are documented in
   [Native views (concept)](../concepts/native-views.md).
 - Read the wire protocol in [Bridge](bridge.md).
 - See how the reconciler drives the backend in [Reconciler](reconciler.md).
-- Read the op vocabulary managers apply in [Mutation ops](mutations.md).
-- Read the callback registry managers dispatch into in [Events](events.md).
-- Read the values managers size themselves against in
-  [Platform metrics](platform_metrics.md).
 - Declare your own element type with
   [`define_component`][pythonnative.sdk.define_component] in the [SDK](sdk.md).

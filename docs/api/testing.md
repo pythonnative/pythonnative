@@ -1,55 +1,57 @@
 # Testing
 
-`pythonnative.testing` renders components without a device or
-simulator. [`render`][pythonnative.testing.render] mounts an element
-into a [`FakeBackend`][pythonnative.testing.FakeBackend], which commits to
-the host build of the renderer core,
-and returns a [`RenderResult`][pythonnative.testing.RenderResult] with
-Testing Library-style queries and event helpers;
-[`render_hook`][pythonnative.testing.render_hook] does the same for a
-bare hook. [`within`][pythonnative.testing.within] scopes the queries
-to one subtree, [`wait_for`][pythonnative.testing.wait_for] polls a
-predicate while draining the framework loop, and
-[`fake_clock`][pythonnative.testing.fake_clock] puts `asyncio` timers
-on virtual time.
+Render components in ordinary Python tests, then find and use what's on screen the
+way a person would. No device or simulator is involved.
+
+```python
+import pythonnative as pn
+from pythonnative.testing import render
+
+
+@pn.component
+def Counter() -> pn.Node:
+    count, set_count = pn.use_state(0)
+    return pn.Button(f"Count: {count}", on_press=lambda: set_count(count + 1))
+
+
+def test_counter() -> None:
+    screen = render(Counter())
+    screen.press(screen.get_by_text("Count: 0"))
+    assert screen.get_by_text("Count: 1")
+```
 
 ::: pythonnative.testing
     options:
       show_root_heading: false
       show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
 
 ## Queries
 
-Every query comes in four flavors: `get_by_*` (exactly one match or
-`LookupError`), `query_by_*` (the match or `None`), `get_all_by_*`
-(every match), and `find_by_*` (`get_by_*` wrapped in `wait_for`).
-`RenderResult` and the scope returned by `within` share this class.
+Each query comes in four forms. [`RenderResult`][pythonnative.testing.RenderResult]
+and [`within`][pythonnative.testing.within] have all of them.
+
+| Form | Returns | When nothing matches |
+| --- | --- | --- |
+| `get_by_*` | The one match | Raises `LookupError` |
+| `query_by_*` | The first match | Returns `None` |
+| `get_all_by_*` | Every match | Returns an empty list |
+| `find_by_*` | The one match, after waiting for it | Raises when time runs out |
 
 ::: pythonnative.testing.queries.Queries
     options:
       show_root_heading: false
       show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
 
 ## pytest plugin
 
-Installing `pythonnative` registers this plugin under the `pytest11`
-entry point, so every pytest session gets the runtime-reset fixture and
-`pn_clock` without a `conftest.py`. Disable it with
-`-p no:pythonnative`.
+Installing PythonNative registers this plugin, so your tests need no
+`conftest.py`. To turn it off, pass `-p no:pythonnative` to pytest.
 
 ::: pythonnative.testing.pytest_plugin
     options:
       show_root_heading: false
       show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
 
-## Next steps
+## See also
 
-- Read the [Testing guide](../guides/testing.md) for patterns.
-- Test navigation flows against a
-  [`FakeHost`][pythonnative.testing.FakeHost].
+- [Testing](../guides/testing.md): test navigation, async work, and native calls

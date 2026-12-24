@@ -22,7 +22,7 @@ Two effect phases exist, mirroring React:
   loop and is cancelled when its dependencies change or the component
   unmounts.
 
-The current hook state travels in a :mod:`contextvars` context rather
+The current hook state travels in a ``contextvars`` context rather
 than a plain global, so ``async def`` component bodies keep their hook
 identity across ``await`` boundaries even when several coroutine
 renders interleave on the event loop.
@@ -37,7 +37,7 @@ Example:
     import pythonnative as pn
 
     @pn.component
-    def Counter(initial: int = 0):
+    def Counter(initial: int = 0) -> pn.Node:
         count, set_count = pn.use_state(initial)
         return pn.Column(
             pn.Text(f"Count: {count}"),
@@ -88,7 +88,12 @@ StateSetter = Callable[[Union[T, Callable[[T], T]]], None]
 """Setter returned by [`use_state`][pythonnative.use_state]: accepts a value or ``current -> new``."""
 
 Deps = Optional[Sequence[object]]
-"""A hook dependency list: any sequence (list or tuple) of values, or ``None`` for "every render"."""
+"""Values that decide when a hook runs again.
+
+``None`` means every render for ``use_effect``, ``use_layout_effect``,
+``use_memo``, and ``use_callback``, and only the first for ``use_query`` and
+``use_resource``.
+"""
 
 _SENTINEL = object()
 
@@ -141,7 +146,7 @@ class RenderOwner(Protocol):
 
 
 class Ref(Generic[T]):
-    """Mutable container returned by [`use_ref`][pythonnative.use_ref].
+    """A box whose ``current`` you can change, from [`use_ref`][pythonnative.use_ref].
 
     A ``Ref`` holds one value on its ``current`` attribute. Mutating
     ``current`` never triggers a re-render, which makes refs the right
@@ -774,7 +779,7 @@ def use_state(initial: T) -> Tuple[T, StateSetter[T]]: ...
 
 
 def use_state(initial: Any = None) -> Tuple[Any, StateSetter[Any]]:
-    """Return ``(value, setter)`` for component-local state.
+    """Remember a value, and re-render when it changes.
 
     State persists across re-renders of the same component instance.
     The setter accepts a value or a ``current -> new`` callable; calling
@@ -796,7 +801,7 @@ def use_state(initial: Any = None) -> Tuple[Any, StateSetter[Any]]:
         import pythonnative as pn
 
         @pn.component
-        def Counter():
+        def Counter() -> pn.Node:
             count, set_count = pn.use_state(0)
             return pn.Button(
                 f"Count: {count}",
@@ -891,7 +896,7 @@ def _state_setter(ctx: HookState, idx: int) -> Callable[[Any], None]:
 
 
 def use_reducer(reducer: Callable[[S, A], S], initial: Union[S, Callable[[], S]]) -> Tuple[S, Callable[[A], None]]:
-    """Return ``(state, dispatch)`` for reducer-based state management.
+    """Manage state with a function that turns the current state and an action into the next.
 
     A reducer is a pure function that takes the current state and an
     action and returns the next state. Use it instead of
@@ -914,6 +919,22 @@ def use_reducer(reducer: Callable[[S, A], S], initial: Union[S, Callable[[], S]]
 
     Raises:
         RuntimeError: If called outside a ``@component`` function.
+
+    Example:
+        ```python
+        import pythonnative as pn
+
+        def reduce(count: int, action: str) -> int:
+            return 0 if action == "reset" else count + 1
+
+        @pn.component
+        def Counter() -> pn.Node:
+            count, dispatch = pn.use_reducer(reduce, 0)
+            return pn.Column(
+                pn.Button(f"{count}", on_press=lambda: dispatch("add")),
+                pn.Button("Reset", on_press=lambda: dispatch("reset")),
+            )
+        ```
     """
     ctx = _require_hook_state("use_reducer")
     if ctx._hook_log is not None:
@@ -947,7 +968,7 @@ def use_reducer(reducer: Callable[[S, A], S], initial: Union[S, Callable[[], S]]
 
 
 def use_effect(effect: Callable[[], Any], deps: Deps = None) -> None:
-    """Schedule a side effect to run after the native commit.
+    """Run a side effect after the screen updates.
 
     Effects are queued during the render pass and flushed once the
     reconciler has finished applying all native-view mutations, which
@@ -967,7 +988,7 @@ def use_effect(effect: Callable[[], Any], deps: Deps = None) -> None:
 
     An **async** ``effect`` (an ``async def``) runs as a task on the
     framework loop. When ``deps`` change or the component unmounts, the
-    in-flight task is cancelled (:class:`asyncio.CancelledError` is
+    in-flight task is cancelled (``asyncio.CancelledError`` is
     raised at its current ``await``), giving async effects structured
     cancellation for free. If the coroutine finishes and returns a
     callable, that callable runs as the cleanup instead.
@@ -989,10 +1010,10 @@ def use_effect(effect: Callable[[], Any], deps: Deps = None) -> None:
         import pythonnative as pn
 
         @pn.component
-        def Clock():
+        def Clock() -> pn.Node:
             now, set_now = pn.use_state("")
 
-            async def tick():
+            async def tick() -> None:
                 while True:
                     set_now(time.strftime("%H:%M:%S"))
                     await asyncio.sleep(1)
@@ -1019,7 +1040,7 @@ def use_effect(effect: Callable[[], Any], deps: Deps = None) -> None:
 
 
 def use_layout_effect(effect: Callable[[], Any], deps: Deps = None) -> None:
-    """Schedule a side effect that runs in the commit phase, before passive effects.
+    """Run a side effect as soon as an update is laid out, before other effects.
 
     Like [`use_effect`][pythonnative.use_effect], but the callback
     fires *before* passive effects, as soon as native has mounted the
@@ -1066,7 +1087,7 @@ def use_layout_effect(effect: Callable[[], Any], deps: Deps = None) -> None:
 
 
 def use_memo(factory: Callable[[], T], deps: Deps = None) -> T:
-    """Return a memoized value that is recomputed only when ``deps`` change.
+    """Recompute a value only when ``deps`` change.
 
     Use this for expensive computations whose inputs change rarely. For
     cheap computations, plain inline code is faster (memoization itself
@@ -1116,7 +1137,7 @@ F = TypeVar("F", bound=Callable[..., Any])
 
 
 def use_callback(callback: F, deps: Deps = None) -> F:
-    """Return a stable reference to ``callback``, refreshed when ``deps`` change.
+    """Keep the same function object until ``deps`` change.
 
     Equivalent to ``use_memo(lambda: callback, deps)``. Useful when
     passing a function as a prop to a memoized child component, so the
@@ -1156,7 +1177,7 @@ def use_ref(initial: T) -> Ref[T]: ...
 
 
 def use_ref(initial: Any = None) -> Ref[Any]:
-    """Return a [`Ref`][pythonnative.Ref] that persists across renders.
+    """Keep a mutable value, or reach a native view, without re-rendering.
 
     Refs are useful for storing values that must survive renders without
     triggering them: timers, last-seen values, native handles, and so on.
@@ -1203,7 +1224,7 @@ def use_imperative_handle(
     factory: Callable[[], Any],
     deps: Deps = None,
 ) -> None:
-    """Publish a controller object on ``ref.current``.
+    """Choose what a component's ``ref`` gives its parent.
 
     The composite-component counterpart to passing ``ref=`` to a
     built-in element. Call it inside a component that accepts a
@@ -1225,10 +1246,19 @@ def use_imperative_handle(
 
     Example:
         ```python
+        from collections.abc import Callable
+
+        import pythonnative as pn
+
+        class Form:
+            def __init__(self, reset: Callable[[], None]) -> None:
+                self.reset = reset
+
         @pn.component
-        def VideoPlayer(source: str, ref: pn.Ref | None = None):
-            pn.use_imperative_handle(ref, lambda: PlayerController(...), [source])
-            return pn.View(...)
+        def NameForm(ref: pn.Ref[Form] | None = None) -> pn.Node:
+            name, set_name = pn.use_state("")
+            pn.use_imperative_handle(ref, lambda: Form(reset=lambda: set_name("")), [])
+            return pn.TextInput(value=name, on_change=set_name)
         ```
     """
 
@@ -1251,7 +1281,7 @@ def use_imperative_handle(
 
 
 def use_resource(fetcher: Callable[[], Any], deps: Deps = None) -> Resource[Any]:
-    """Start an async fetch and cache it across renders.
+    """Load a value while rendering, and suspend until it's ready.
 
     The fetch starts immediately (during render, not after commit) and
     the resulting [`Resource`][pythonnative.Resource] is cached until
@@ -1282,7 +1312,7 @@ def use_resource(fetcher: Callable[[], Any], deps: Deps = None) -> Resource[Any]
     Example:
         ```python
         @pn.component
-        async def UserCard(user_id: str):
+        async def UserCard(user_id: str) -> pn.Node:
             user = await pn.use_resource(lambda: api.get_user(user_id), [user_id])
             return pn.Text(user["name"])
         ```
@@ -1313,7 +1343,7 @@ def use_resource(fetcher: Callable[[], Any], deps: Deps = None) -> Resource[Any]
 
 
 def use_transition() -> Tuple[bool, Callable[[Callable[[], None]], None]]:
-    """Return ``(is_pending, start_transition)`` for low-priority updates.
+    """Run low-priority updates, and know while they're pending.
 
     State updates made inside ``start_transition(fn)`` are marked as
     *transitions*. Their render runs after urgent work, and it can be
@@ -1340,12 +1370,12 @@ def use_transition() -> Tuple[bool, Callable[[Callable[[], None]], None]]:
     Example:
         ```python
         @pn.component
-        def Search():
+        def Search() -> pn.Node:
             query, set_query = pn.use_state("")
             results_for, set_results_for = pn.use_state("")
             is_pending, start_transition = pn.use_transition()
 
-            def on_change(text):
+            def on_change(text) -> None:
                 set_query(text)  # urgent: keep the input responsive
                 start_transition(lambda: set_results_for(text))
 
@@ -1406,7 +1436,7 @@ def use_deferred_value(value: T) -> T:
 
 @dataclass(frozen=True)
 class QueryResult(Generic[T]):
-    """Snapshot of a [`use_query`][pythonnative.use_query] subscription.
+    """What [`use_query`][pythonnative.use_query] returns.
 
     Attributes:
         data: The most recent successful result, or the ``initial``
@@ -1433,15 +1463,19 @@ def use_query(
     key: Any = None,
     client: Any = None,
 ) -> QueryResult[T]:
-    """Subscribe to an async fetcher and re-render when its result changes.
+    """Load data and track its loading, error, and refresh state.
 
-    The fetcher is called on mount and any time ``deps`` change, with
-    cancellation propagated when the component unmounts mid-fetch.
+    The fetcher runs when the component mounts and when the query's identity
+    changes: its ``key`` if you pass one, and its ``deps`` otherwise. A keyed
+    result is shared, and a component that mounts within 30 seconds of the
+    last fetch reuses it. A fetch is canceled when the last component using it
+    unmounts.
 
     Args:
         fetcher: Zero-arg ``async`` callable that resolves to the
             current data.
-        deps: Dependency list. Refetches whenever any entry changes.
+        deps: Values that identify the query. A change fetches again. When
+            omitted, the query is fetched once. Ignored when ``key`` is given.
         initial: Optional starting value for ``data`` before the
             first fetch completes.
         key: Explicit hashable key for sharing results across subscribers.
@@ -1460,13 +1494,13 @@ def use_query(
     Example:
         ```python
         @pn.component
-        def UserCard(user_id: str):
+        def UserCard(user_id: str) -> pn.Node:
             q = pn.use_query(lambda: api.get_user(user_id), [user_id])
             if q.loading:
                 return pn.Text("Loading...")
             if q.error:
                 return pn.Text(f"Error: {q.error}")
-            return pn.Text(q.data["name"])
+            return pn.Text(q.data["name"] if q.data else "Not found")
         ```
     """
     from .query import default_client
@@ -1495,7 +1529,7 @@ def use_query(
 
 @dataclass(frozen=True)
 class MutationState(Generic[T]):
-    """Snapshot of a [`use_mutation`][pythonnative.use_mutation] subscription.
+    """The progress of a [`use_mutation`][pythonnative.use_mutation] call.
 
     Attributes:
         data: The most recent successful return value of the mutator,
@@ -1511,7 +1545,7 @@ class MutationState(Generic[T]):
 
 
 class MutationCall(Generic[T]):
-    """Awaitable handle returned by a mutator trigger.
+    """One running mutation, which you can await.
 
     Returned by the second element of the
     [`use_mutation`][pythonnative.use_mutation] tuple. Awaiting the
@@ -1521,11 +1555,11 @@ class MutationCall(Generic[T]):
 
     Example:
         ```python
-        # Fire-and-forget:
-        save_button.on_press = lambda: mutate(post)
+        # Discard it:
+        pn.Button("Save", on_press=lambda: mutate(post))
 
-        # Or await for the result:
-        async def submit():
+        # Or await the result:
+        async def submit() -> None:
             try:
                 created = await mutate(post)
             except ApiError as exc:
@@ -1556,7 +1590,7 @@ class MutationCall(Generic[T]):
 def use_mutation(
     mutator: Callable[..., Awaitable[T]],
 ) -> Tuple[MutationState[T], Callable[..., MutationCall[T]]]:
-    """Wrap an async mutator with loading/error state and a trigger.
+    """Track a request that changes something, and trigger it on demand.
 
     Returns ``(state, mutate)``. Call ``mutate(*args, **kwargs)`` to
     invoke the mutator; ``state`` reflects loading/error/data and
@@ -1574,13 +1608,13 @@ def use_mutation(
     Example:
         ```python
         @pn.component
-        def NewPostForm():
+        def NewPostForm() -> pn.Node:
             state, save = pn.use_mutation(api.create_post)
 
             return pn.Column(
                 pn.Button("Save", on_press=lambda: save(post)),
                 state.loading and pn.Text("Saving..."),
-                state.error and pn.Text(str(state.error)),
+                pn.Text(str(state.error)) if state.error else None,
             )
         ```
     """
@@ -1628,29 +1662,41 @@ def use_mutation(
 
 
 def use_subscription(subscribe: Callable[[Callable[[], None]], Callable[[], None]], get_snapshot: Callable[[], T]) -> T:
-    """Subscribe to an external store and re-render when its snapshot changes.
+    """Read an outside source, and re-render when it changes.
 
-    The Pythonic counterpart of React's ``useSyncExternalStore``: the
-    platform-metric hooks below are built on it, and it's the right
-    primitive for app-level stores that live outside the component
-    tree.
+    Use it for a value that lives outside the component tree, such as a media
+    player's current track. For state of your own,
+    [`Store`][pythonnative.Store] is simpler.
+
+    A change re-renders the component urgently, even inside a transition: the
+    source already holds the new value, so deferring the re-render would show
+    components out of step.
 
     Args:
-        subscribe: ``subscribe(on_change) -> unsubscribe``. Called once
-            on mount; ``on_change`` must be invoked whenever the store
-            changes.
+        subscribe: ``subscribe(on_change) -> unsubscribe``. Called on mount,
+            and again whenever a different function is passed, so define it at
+            module level or wrap it in
+            [`use_callback`][pythonnative.use_callback]. Call ``on_change``
+            whenever the value changes.
         get_snapshot: Zero-arg callable returning the current value.
             Re-read on every render.
-
-    A store change re-renders its subscribers urgently, even when it's
-    written inside a transition: the store already holds the new value,
-    so deferring the re-render would show subscribers out of step.
 
     Returns:
         The current snapshot.
 
     Raises:
         RuntimeError: If called outside a ``@component`` function.
+
+    Example:
+        ```python
+        def subscribe(on_change: Callable[[], None]) -> Callable[[], None]:
+            return player.add_listener(on_change)
+
+        @pn.component
+        def NowPlaying() -> pn.Node:
+            title = pn.use_subscription(subscribe, lambda: player.title)
+            return pn.Text(title)
+        ```
     """
     _require_hook_state("use_subscription")
     _, set_tick = use_state(0)
@@ -1682,7 +1728,7 @@ def use_subscription(subscribe: Callable[[Callable[[], None]], Callable[[], None
 
 
 def use_window_dimensions() -> WindowDimensions:
-    """Return the current viewport size and re-render when it changes.
+    """The window's size. Re-renders when it changes.
 
     Equivalent to React Native's ``useWindowDimensions``. The values
     are pushed by the screen host whenever the platform reports a new
@@ -1692,9 +1738,9 @@ def use_window_dimensions() -> WindowDimensions:
         A [`WindowDimensions`][pythonnative.platform_metrics.WindowDimensions]
         named tuple with ``width`` and ``height`` floats in layout
         units (pt on iOS, dp on Android). Both are ``0.0`` until the
-        screen host has run its first layout pass. Being a tuple, it
-        unpacks (``width, height = pn.use_window_dimensions()``) and
-        compares by value.
+        screen host has run its first layout pass. It also has the
+        user's text size as ``font_scale`` and the pixel density as
+        ``scale``.
 
     Raises:
         RuntimeError: If called outside a ``@component`` function.
@@ -1705,7 +1751,7 @@ def use_window_dimensions() -> WindowDimensions:
 
 
 def use_safe_area_insets() -> SafeAreaInsets:
-    """Return the current safe-area insets and re-render on change.
+    """The space the notch, status bar, and home indicator take. Re-renders when it changes.
 
     Mirrors ``react-native-safe-area-context``'s ``useSafeAreaInsets``.
 
@@ -1723,7 +1769,7 @@ def use_safe_area_insets() -> SafeAreaInsets:
 
 
 def use_keyboard_height() -> float:
-    """Return the on-screen keyboard height (or 0) and re-render on change.
+    """The on-screen keyboard's height, or 0 when it's hidden. Re-renders when it changes.
 
     Useful for custom layout that needs to react to keyboard
     show/hide events. Most apps should use
@@ -1739,7 +1785,7 @@ def use_keyboard_height() -> float:
 
 
 def use_color_scheme() -> ColorScheme:
-    """Return the effective color scheme and re-render when it changes.
+    """Whether the app is in light or dark mode. Re-renders when it changes.
 
     Equivalent to React Native's ``useColorScheme``. The system value
     is published by the screen host; an app-level override set through
@@ -1813,7 +1859,7 @@ class Context(Generic[T]):
             Theme = pn.create_context({"primary": "#007AFF"})
 
             @pn.component
-            def App():
+            def App() -> pn.Node:
                 return Theme.Provider(Header(), Body(), value={"primary": "#FF0000"})
             ```
         """
@@ -1850,7 +1896,7 @@ class Context(Generic[T]):
 
 
 def create_context(default: T = None, *, name: Optional[str] = None) -> Context[T]:  # type: ignore[assignment,unused-ignore]
-    """Create a new context with an optional default value.
+    """Create a value that a whole subtree can read.
 
     Args:
         default: Returned by [`use_context`][pythonnative.use_context]
@@ -1869,7 +1915,7 @@ def create_context(default: T = None, *, name: Optional[str] = None) -> Context[
 
 
 def use_context(context: Context[T]) -> T:
-    """Read the current value of ``context`` from the nearest Provider.
+    """Read ``context`` from the nearest provider above.
 
     If no enclosing Provider exists, returns the context's default.
     The component is registered as a subscriber: when the nearest
@@ -1930,7 +1976,7 @@ def use_back_handler(handler: Callable[[], bool]) -> None:
     Example:
         ```python
         @pn.component
-        def Editor():
+        def Editor() -> pn.Node:
             dirty, set_dirty = pn.use_state(False)
             pn.use_back_handler(lambda: dirty)  # block back while dirty
             ...

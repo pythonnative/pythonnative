@@ -1,12 +1,44 @@
 # Notifications
 
-`pythonnative.notifications` schedules local notifications and tells the app when
-one arrives or gets tapped. On iOS it uses `UNUserNotificationCenter`. On Android it
-uses `NotificationManager` and `AlarmManager`.
+Schedule a notification for later, and open the right screen when someone taps it. These are local
+notifications, which your app schedules on the device itself. To send them from a server, add
+[push](push.md).
 
-## Setup
+```python
+import pythonnative as pn
+from pythonnative.notifications import Notifications
 
-```toml
+
+@pn.component
+def App() -> pn.Node:
+    message, set_message = pn.use_state("")
+
+    async def remind() -> None:
+        if not await Notifications.request_permission():
+            set_message("Turn on notifications in Settings to get reminders.")
+            return
+        await Notifications.schedule(
+            "Water the ferns",
+            "They like it before noon.",
+            delay_seconds=60 * 60,
+            identifier="ferns",
+            data={"plant": "ferns"},
+        )
+        set_message("I'll remind you in an hour.")
+
+    return pn.Column(
+        pn.Button("Remind me", on_press=remind),
+        pn.Text(message),
+        style=pn.style(flex=1, gap=16, align_items="center", justify_content="center"),
+    )
+```
+
+iOS shows its permission prompt only once, so ask when the user has just done something that needs it,
+as here, and not at launch.
+
+## Set it up
+
+```toml title="pythonnative.toml"
 [plugins]
 use = ["notifications"]
 
@@ -14,112 +46,180 @@ use = ["notifications"]
 notifications = true
 
 [plugins.notifications]
-android_icon = "assets/notification.png"  # optional
+android_icon = "assets/notification.png"  # Optional.
 ```
 
-A build without `notifications` under `[permissions]` fails and names the line to
-add. On Android that entry is what declares `POST_NOTIFICATIONS`.
+Android draws the small icon in the status bar from its transparency alone, so a full-color app icon
+usually turns into a solid blob. Give `android_icon` a white picture on a transparent background.
 
-Android's status bar draws a notification's small icon from its alpha channel, so a
-full-color app icon usually shows as a solid shape. `android_icon` takes a path to a
-white-on-transparent PNG. Without one, notifications use the app's icon. Android 8.0
-falls back to a system icon instead, because its System UI crashes on an adaptive
-icon in a notification.
+## Schedule, replace, and cancel
 
-## Scheduling
+A notification has an `identifier`, and there's at most one per identifier. Scheduling again with the
+same one replaces it, which is what you want for "remind me about this plant." Use a different one for
+each thing you might cancel on its own:
 
 ```python
-from pythonnative.notifications import Notifications
+await Notifications.schedule("Water the ferns", delay_seconds=3600, identifier="ferns")
+await Notifications.cancel("ferns")
+await Notifications.cancel_all()
+```
 
-if await Notifications.request_permission():
+`cancel` removes the notification whether it's waiting or already on screen. `schedule` returns `False`,
+and schedules nothing, if the user hasn't allowed notifications.
+
+There's no repeating schedule. For a daily reminder, schedule the next few when the app opens. For a
+clock time, work out the delay:
+
+```python
+from datetime import datetime, timedelta
+
+
+async def remind_tomorrow() -> None:
+    now = datetime.now()
+    morning = (now + timedelta(days=1)).replace(hour=8, minute=0, second=0)
     await Notifications.schedule(
-        "Reminder",
-        "Time for a walk!",
-        delay_seconds=60,
-        identifier="walk",
-        data={"entry": 42},
+        "Good morning", delay_seconds=(morning - now).total_seconds(), identifier="morning"
     )
 ```
 
-`schedule` returns `False` and schedules nothing when permission isn't granted.
-Scheduling again with the same `identifier` replaces the pending notification.
+## Open a screen from a tap
 
-| Method | Meaning |
-| --- | --- |
-| `request_permission()` | Prompts if needed. Returns whether notifications can be shown |
-| `schedule(title, body, *, delay_seconds, identifier, data, badge, sound)` | Deliver after a delay |
-| `cancel(identifier)` | Remove a pending or delivered notification |
-| `cancel_all()` | Remove every pending and delivered notification |
-| `set_badge(count)` | Set the number on the app icon (iOS) |
-
-`Permissions.check("notifications")` and `Permissions.request("notifications")` work
-when the plugin is in the build, because the plugin owns that permission name.
-
-## Hearing about them
+Put what you need to find the screen again in `data`. A tap can come while the app is running, or be the
+reason it launched, and [`on_response`][pythonnative.notifications.Notifications.on_response] covers
+both, because a tap waits until someone subscribes:
 
 ```python
-from pythonnative.notifications import Notifications
+import pythonnative as pn
+from pythonnative.notifications import NotificationResponse, Notifications
 
-def open_entry(response) -> None:
-    navigate_to(response.data["entry"])
+navigation = pn.NavigationRef()
 
-if launch := Notifications.last_response():
-    open_entry(launch)
-unsubscribe = Notifications.on_response(open_entry)
+
+@pn.component
+def Home() -> pn.Node:
+    return pn.Text("Your plants")
+
+
+@pn.component
+def Plant(name: str) -> pn.Node:
+    return pn.Text(f"All about {name}")
+
+
+Root = pn.StackNavigator(pn.Screen(Home), pn.Screen(Plant))
+
+
+def open_plant(response: NotificationResponse) -> None:
+    plant = response.data.get("plant")
+    if isinstance(plant, str):
+        navigation.navigate(Plant(name=plant))
+
+
+@pn.component
+def PlantApp() -> pn.Node:
+    pn.use_effect(lambda: Notifications.on_response(open_plant), [])
+    return pn.NavigationContainer(Root, ref=navigation)
 ```
 
-- `on_received(callback)` runs for each notification that arrives while the app is
-  in the foreground. It gets a `ReceivedNotification`, and the notification still
-  appears. In the background the system shows it without telling the app.
-- `on_response(callback)` runs when the user taps one. It gets a
-  `NotificationResponse` with `identifier`, `title`, `body`, `data`, and `action`.
-- `last_response()` returns the tap that launched the app from cold, for the whole
-  life of the process.
+`on_response` returns a function that unsubscribes, and the lambda hands it to the effect as its cleanup.
 
-## Early events
+Check `data` before you use it, as the example does. On Android, another app can start yours with any
+`data` it likes, so treat it the way you'd treat a link from the web.
 
-Python starts after the app does, and an app subscribes later still, from a screen's
-effect. So native code holds these events while nobody is subscribed, up to the 64
-most recent of each kind, and hands them to the first subscriber.
+If you'd rather start on the right screen than flash the home screen first, read
+[`Notifications.last_response()`][pythonnative.notifications.Notifications.last_response] during the first
+render and build your initial navigation state from it. That claims the tap, so subscribe after you
+read it, and `on_response` won't deliver it again.
+[Field Notes](../../examples/fieldnotes.md#start-on-the-right-screen) does this.
 
-That covers the launching tap, so an app that only uses `on_response` doesn't miss
-it. An app that reads `last_response` first claims that tap and won't see it again
-through `on_response`. Read first and then subscribe, as above, and each tap is
-handled once. Subscribing first delivers the tap to both.
+## Know when one arrives
 
-## Platform differences
+[`on_received`][pythonnative.notifications.Notifications.on_received] runs for each notification that
+arrives while the app is in the foreground, and the notification still appears. While the app is in the
+background, the system shows it without telling your code.
+
+## Where it works
 
 | | iOS | Android |
 | --- | --- | --- |
-| Permission prompt | Always, the first time | Android 13 (API 33) and up. Below that, `request_permission` reports whether notifications are enabled |
-| `set_badge` | Sets the icon's number | Raises `NativeModuleError` with the code `unsupported`: there's no such API |
-| `badge` on `schedule` | Sets the icon's number on arrival | A hint that launchers showing a count may use |
-| `sound=False` | No sound | Uses a separate silent channel on Android 8 and up |
-| Foreground arrival | A banner | In the shade, at the channel's default importance |
-| Delayed delivery | Exact | Inexact, so power management may defer it. No exact-alarm permission is needed |
-| Survives process death | Yes | Yes |
-| Survives reboot | Yes | No: reboot, force-stop, and removing the app clear alarms |
+| Permission | Asks the first time | Asks on Android 13 and later. Before that, notifications are on unless the user turns them off |
+| Timing | On time | Close to it. The system may delay one to save power |
+| After a restart | Still scheduled | Gone after a reboot or a force stop. Schedule again when the app opens |
+| `Notifications.set_badge(3)` | Sets the number on the app's icon | Raises `unsupported`, because Android has no such call |
+| `badge=3` on `schedule` | Sets the number when the notification arrives | A hint that some launchers use |
 
-On Android the data of a tap arrives through the launching intent, and any installed
-app can start an exported activity with such extras. Treat `data` as untrusted, as
-you would a deep link.
+The browser preview has no notifications: `request_permission` and `schedule` return `False`.
+PythonNative Go works like your own build, except that `android_icon` doesn't apply.
 
-## Verification
+## Handle errors
 
-These ran on an iOS 26.2 simulator and an API 31 emulator:
+Not having permission isn't an error: `request_permission` and `schedule` return `False`.
+A negative `delay_seconds` or `badge` raises `ValueError`. `set_badge` raises
+[`NativeModuleError`][pythonnative.native_modules.NativeModuleError] with the code `unsupported`
+anywhere but iOS, so check `pn.Platform.OS == "ios"` first.
 
-- Scheduling, canceling, and `cancel_all`, right away and delayed. `on_received`
-  fired on both.
-- `set_badge` returned on iOS and raised `unsupported` on Android. The number on the
-  icon itself wasn't checked.
-- Tapping a notification with the app running, and from cold, with both orders of
-  `last_response` and `on_response`. On iOS the taps were on real banners. On Android
-  they were in the shade.
-- On Android, an alarm firing after the process died, with no Python running, and a
-  later launch not reporting the old tap again. On iOS, a local notification firing
-  after the app was terminated, then launching it.
-- Events that arrived while Python was still starting.
+## Test it
 
-Android 13's prompt wasn't exercised, because the emulator runs API 31. Android 8.0's
-icon fallback wasn't exercised either. Nor were the iOS 13 code paths, or any physical
-device.
+In tests, permission is refused, which covers the unhappy path. For the rest, register a fake that
+remembers what was scheduled:
+
+```python
+from collections.abc import Iterator
+
+import pytest
+from app.main import App
+
+from pythonnative.native_modules.registry import (
+    register_python_module,
+    unregister_python_module,
+)
+from pythonnative.testing import render, wait_for
+
+
+class FakeNotifications:
+    def __init__(self) -> None:
+        self.scheduled: list[str] = []
+
+    def request_permission(self) -> bool:
+        return True
+
+    def schedule(self, title: str, **options: object) -> bool:
+        self.scheduled.append(title)
+        return True
+
+
+@pytest.fixture
+def fake() -> Iterator[FakeNotifications]:
+    fake = FakeNotifications()
+    register_python_module("Notifications", fake)
+    yield fake
+    unregister_python_module("Notifications")
+
+
+def test_schedules_a_reminder(fake: FakeNotifications) -> None:
+    screen = render(App())
+    screen.press(screen.get_by_text("Remind me"))
+    assert wait_for(lambda: screen.get_by_text("I'll remind you in an hour."))
+    assert fake.scheduled == ["Water the ferns"]
+
+
+def test_explains_a_refusal() -> None:
+    screen = render(App())
+    screen.press(screen.get_by_text("Remind me"))
+    refusal = "Turn on notifications in Settings to get reminders."
+    assert wait_for(lambda: screen.get_by_text(refusal))
+```
+
+To tap one, emit the event that the platform would:
+
+```python
+from pythonnative.native_modules.registry import emit
+
+emit("Notifications", "response", {"identifier": "ferns", "data": {"plant": "ferns"}})
+```
+
+## Next steps
+
+- [Send push notifications](push.md) from your server. Taps arrive through the same `on_response`.
+- [Link to screens by URL](../navigation.md#deep-links), so a notification's `data` can hold a link.
+- [Refresh in the background](background.md) without showing anything.
+- [`pythonnative.notifications`](../../api/notifications.md) has every argument.

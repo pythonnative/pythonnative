@@ -48,7 +48,7 @@ def Image(
     key: Optional[str] = None,
     **props: Unpack[CommonProps],
 ) -> Element:
-    """Display a bundled, local, or remote image.
+    """A picture from the app's bundle, a file, or the network.
 
     Style properties: ``background_color``, ``border_*``, ``opacity``,
     ``transform``, plus the common layout props.
@@ -70,8 +70,8 @@ def Image(
         default_source: A bundled or local image shown until ``source``
             has loaded (and left in place if it fails). Must not be a
             network URL.
-        scale_type: Fit mode: ``"cover"``, ``"contain"``, ``"stretch"``,
-            ``"center"``.
+        scale_type: How the picture fits: ``"contain"`` (the default),
+            ``"cover"``, ``"stretch"``, or ``"center"``.
         tint_color: Color overlay applied to template images
             (monochrome icons).
         placeholder_color: Background color shown while a remote image
@@ -86,8 +86,8 @@ def Image(
             ``on_load`` or ``on_error``.
         on_error: Callback invoked with an error message when a remote
             image fails to download or decode.
-        fade_duration: Milliseconds to cross-fade the image in once it
-            has loaded (Android and the browser; iOS shows it at once).
+        fade_duration: Milliseconds to fade the image in once it loads.
+            iOS skips it when Reduce Motion is on.
         headers: Extra HTTP headers sent with a network ``source``
             (authorization, cache control).
         style: Style dict (or list of dicts).
@@ -132,13 +132,10 @@ def ImageBackground(
     key: Optional[str] = None,
     **props: Unpack[CommonProps],
 ) -> Element:
-    """Render ``children`` layered on top of a background image.
+    """A container with a picture behind its children.
 
-    Composed entirely from existing primitives: an absolutely-filled
-    [`Image`][pythonnative.Image] sits behind a content
-    [`View`][pythonnative.View] holding ``children``. The container's
-    ``style`` controls sizing/padding; the image stretches to fill it
-    via ``position: "absolute"`` and zeroed insets.
+    The picture is an [`Image`][pythonnative.Image] that fills the container,
+    and ``children`` go in a [`View`][pythonnative.View] on top of it.
 
     Args:
         *children: Foreground content drawn over the image.
@@ -146,7 +143,10 @@ def ImageBackground(
             URI, or file path (see [`Image`][pythonnative.Image]).
         scale_type: Background fit mode (``"cover"`` is the most common
             for backgrounds).
-        style: Style dict for the container (size, padding, alignment).
+        style: Style for the container: its size, margins, padding, and
+            background. ``justify_content`` and ``align_items`` don't reach
+            the children. To align them, wrap them in a ``Column`` with
+            ``flex=1``.
         key: Stable identity for keyed reconciliation.
         **props: Shared accessibility and test keywords; see
             [`AccessibilityProps`][pythonnative.AccessibilityProps].
@@ -186,7 +186,7 @@ def WebView(
     ref: Optional[Ref] = None,
     key: Optional[str] = None,
 ) -> Element:
-    """Embed web content from a URL or an inline HTML string.
+    """A web page, or HTML you provide.
 
     Args:
         url: HTTP(S) URL to load. Ignored when ``html`` is given.
@@ -195,14 +195,14 @@ def WebView(
             finishes loading.
         on_load_start: Callback invoked with the URL when loading starts.
         on_error: Callback invoked with a top-level load error message.
-        on_message: Callback invoked with the string payload whenever
-            page JavaScript calls
-            ``window.pythonnative.postMessage(...)``.
+        on_message: Called with the string that page JavaScript passes to
+            ``postMessage``. Android puts it on ``window.pythonnative``. iOS
+            puts it on ``window.webkit.messageHandlers.pythonnative``, and so
+            does the browser preview, for a page given as ``html``.
         on_navigation_state_change: Callback invoked with a typed navigation
             state when the top-level document starts or finishes loading.
-        inject_javascript: JavaScript evaluated after each page load
-            (useful for installing the ``postMessage`` bridge or
-            tweaking the DOM).
+        inject_javascript: JavaScript to run after each page load, for
+            example to change the page's styles.
         scroll_enabled: When ``False``, disables scrolling inside the
             web content.
         style: Style dict (or list of dicts).

@@ -22,9 +22,9 @@ Example:
     import pythonnative as pn
 
     if url := pn.Linking.get_initial_url():
-        navigate_to(url)
+        print("Opened by", url)
 
-    unsubscribe = pn.Linking.add_listener(navigate_to)
+    unsubscribe = pn.Linking.add_listener(lambda url: print("Received", url))
     ```
 """
 
@@ -43,7 +43,7 @@ def _call_bool(method: str, **args: Any) -> bool:
 
 
 class Linking:
-    """System URL / deep-link interface (synchronous).
+    """Open URLs, and receive the ones that open the app.
 
     Raises:
         NativeModuleError: If the native module fails.

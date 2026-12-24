@@ -1,4 +1,4 @@
-"""Public extension surface for PythonNative.
+"""Declare native components and modules of your own.
 
 The ``pythonnative.sdk`` package collects the *stable* extension
 contract that third-party packages rely on: the
@@ -17,7 +17,8 @@ A custom native component is three things:
 2. A Swift ``PNComponentManager`` and a Kotlin ``ComponentManager``
    registered under the component's name by the package's native
    plugin (``pn_plugin.json`` next to ``ios/`` and ``android/`` source
-   folders; see ``docs/guides/custom-native-components.md``).
+   folders; see
+   [Custom native components](../guides/custom-native-components.md)).
 3. A ``define_component(name, props)`` call in Python that declares the
    element name, binds its props type, and returns the element factory.
 
@@ -58,7 +59,7 @@ Example:
 
 
     @pn.component
-    def App():
+    def App() -> pn.Node:
         return pn.Column(
             Badge(text="3", color="#0A84FF"),
             pn.Text("Inbox"),

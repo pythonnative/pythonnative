@@ -9,7 +9,7 @@ after commit and clears it back to ``None`` on unmount:
 | ``TextInput`` | [`TextInputHandle`][pythonnative.TextInputHandle] |
 | ``ScrollView`` | [`ScrollViewHandle`][pythonnative.ScrollViewHandle] |
 | ``WebView`` | [`WebViewHandle`][pythonnative.WebViewHandle] |
-| everything else | [`ViewHandle`][pythonnative.ViewHandle] |
+| Every other component that accepts ``ref`` | [`ViewHandle`][pythonnative.ViewHandle] |
 
 Every handle exposes the view's ``tag``, its ``type_name``, and
 ``frame`` (the last committed [`LayoutEvent`][pythonnative.LayoutEvent],
@@ -25,7 +25,7 @@ Example:
     import pythonnative as pn
 
     @pn.component
-    def Search():
+    def Search() -> pn.Node:
         field = pn.use_ref()
         pn.use_effect(lambda: field.current and field.current.focus(), [])
         return pn.TextInput(placeholder="Search", ref=field)
@@ -59,7 +59,7 @@ class ScrollOffset:
 
 
 class ViewHandle:
-    """The imperative handle for a mounted built-in element.
+    """Measure, focus, or send commands to a mounted view.
 
     Attributes:
         tag: The reconciler-assigned view tag.
@@ -106,7 +106,7 @@ class ViewHandle:
 
 
 class TextInputHandle(ViewHandle):
-    """Handle for [`TextInput`][pythonnative.TextInput]."""
+    """Focus, blur, clear, or read a [`TextInput`][pythonnative.TextInput]."""
 
     __slots__ = ()
 
@@ -137,12 +137,12 @@ class TextInputHandle(ViewHandle):
 
 
 class ScrollViewHandle(ViewHandle):
-    """Handle for [`ScrollView`][pythonnative.ScrollView]."""
+    """Scroll a [`ScrollView`][pythonnative.ScrollView] from code."""
 
     __slots__ = ()
 
     def scroll_to(self, x: Optional[float] = None, y: Optional[float] = None, animated: bool = True) -> None:
-        """Scroll to a content offset; an omitted axis keeps its current offset."""
+        """Scroll to a content offset. An omitted axis goes to 0."""
         args: Dict[str, Any] = {"animated": bool(animated)}
         if x is not None:
             args["x"] = float(x)
@@ -165,7 +165,7 @@ class ScrollViewHandle(ViewHandle):
 
 
 class WebViewHandle(ViewHandle):
-    """Handle for [`WebView`][pythonnative.WebView]."""
+    """Navigate a [`WebView`][pythonnative.WebView] and run JavaScript in it."""
 
     __slots__ = ()
 

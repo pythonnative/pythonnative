@@ -1,5 +1,10 @@
 # Reconciler
 
+!!! note "Internal"
+
+    Apps don't need this module, and it can change in any release. It's documented
+    for contributors and for tools that build on PythonNative.
+
 Diffs successive element trees and applies the smallest set of native
 mutations that bring the on-screen view tree in line with the new
 description. The reconciler is platform-agnostic; it talks to native
@@ -44,6 +49,32 @@ raises `RuntimeError("Too many re-renders")` through the nearest
       show_root_toc_entry: false
       members_order: source
       filters: ["!^_"]
+
+## Hook state
+
+What backs the [hooks](hooks.md) while a component renders.
+
+::: pythonnative.hooks
+    options:
+      show_root_heading: false
+      show_root_toc_entry: false
+      members:
+        - HookState
+        - RenderOwner
+        - current_hook_state
+        - install_hook_state
+        - restore_hook_state
+        - provider_environment
+
+## Scheduling
+
+::: pythonnative.scheduler
+    options:
+      show_root_heading: false
+      show_root_toc_entry: false
+      filters:
+        - "!^_"
+        - "!^(start_transition|batch_updates)$"
 
 ## Next steps
 

@@ -18,9 +18,10 @@ Example:
     async def buy_pro() -> None:
         products = await Purchases.products(["pro"])
         result = await Purchases.purchase(products[0].id)
-        if result.status == "purchased" and result.transaction.verified:
-            unlock_pro()
-            await Purchases.finish(result.transaction)
+        transaction = result.transaction
+        if transaction is not None and transaction.verified:
+            print("Unlocked", transaction.product_id)
+            await Purchases.finish(transaction)
     ```
 
 Always finish a transaction after granting what it paid for. The store keeps

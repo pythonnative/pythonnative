@@ -30,7 +30,7 @@ from .registry import NativeModuleError, native_module
 
 
 class SecureStore:
-    """Encrypted secret storage (synchronous).
+    """Encrypted storage for tokens and other secrets.
 
     Raises:
         NativeModuleError: If the Keychain / EncryptedSharedPreferences

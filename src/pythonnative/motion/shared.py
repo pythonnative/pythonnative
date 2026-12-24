@@ -1,4 +1,4 @@
-"""Shared values: state both the Python thread and the UI thread read and write (RFC 0009)."""
+"""Shared values: state both the Python thread and the UI thread read and write."""
 
 from __future__ import annotations
 
@@ -32,6 +32,9 @@ class SharedValue(Generic[T]):
     Reading ``.value`` during a render doesn't re-render when it changes;
     drive the view with [`use_animated_style`][pythonnative.use_animated_style]
     instead.
+
+    A value from [`use_derived_value`][pythonnative.use_derived_value] is
+    read-only: writing it raises ``AttributeError``.
     """
 
     __slots__ = ("id", "_value", "_readonly", "_target", "_overlay", "_published_at_write", "__weakref__")
@@ -75,7 +78,13 @@ class SharedValue(Generic[T]):
         runtime.set(self, value)
 
     async def animate(self, animation: Any) -> bool:
-        """Run ``animation`` on this value and return whether it finished."""
+        """Run ``animation`` on this value and return whether it finished.
+
+        Raises:
+            AttributeError: If this is a derived value, which is read-only.
+            TypeError: If ``animation`` isn't an animation, such as
+                ``with_spring(...)``.
+        """
         from .animations import Animation
         from .runtime import runtime
 

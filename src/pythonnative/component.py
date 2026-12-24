@@ -10,11 +10,8 @@ instead of performing one. The reconciler invokes the function body
 later, with hook state installed.
 
 The decorator preserves the function's signature for type checkers via
-:class:`typing.ParamSpec`, so ``Greeting(nme="x")`` is a static error
+``typing.ParamSpec``, so ``Greeting(nme="x")`` is a static error
 and editors autocomplete props from the function definition.
-
-Children
---------
 
 Children are positional. A component that accepts children declares a
 ``*children: pn.Node`` parameter, exactly like the built-in containers:
@@ -31,16 +28,13 @@ Positional arguments to a component *without* ``*children`` bind to its
 positional parameters, so ``Greeting("World")`` works for
 ``def Greeting(name: str)``.
 
-Keys
-----
-
 ``key`` identifies an element, not a prop, so a component's signature
 can't declare it. Key a component's element with
 [`Element.with_key`][pythonnative.element.Element.with_key], which type-checks
 at every call site:
 
 ```python
-pn.Column(*(Row(item).with_key(item.id) for item in items))
+pn.Column([Row(item).with_key(item.id) for item in items])
 ```
 
 Passing ``key=`` to a user component raises ``TypeError``; built-in
@@ -182,7 +176,7 @@ class _CallPlan:
 
 
 class Component(Generic[P]):
-    """A render-function wrapped by [`@component`][pythonnative.component.component].
+    """What [`@component`][pythonnative.component.component] returns: a function whose calls describe UI.
 
     Calling a ``Component`` does not run the function; it returns an
     [`Element`][pythonnative.Element] describing the call so the
@@ -370,7 +364,7 @@ def component(fn: RenderFn[P]) -> Component[P]:
         import pythonnative as pn
 
         @pn.component
-        def Greeting(name: str = "World"):
+        def Greeting(name: str = "World") -> pn.Node:
             return pn.Text(f"Hello, {name}!")
         ```
     """
@@ -419,12 +413,12 @@ def memo(
         ```python
         @pn.memo
         @pn.component
-        def ExpensiveRow(label: str):
+        def ExpensiveRow(label: str) -> pn.Node:
             ...
 
         @pn.memo(equal=lambda a, b: a["id"] == b["id"])
         @pn.component
-        def Row(id: int, extra: dict):
+        def Row(id: int, extra: dict[str, str]) -> pn.Node:
             ...
         ```
     """

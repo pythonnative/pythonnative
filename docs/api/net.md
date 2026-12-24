@@ -1,18 +1,14 @@
 # Network
 
-A small, dependency-free async HTTP client and WebSocket client. Use
-[`fetch`][pythonnative.fetch] for the common "call a JSON API" path, including
-multipart uploads and streamed responses, and
-[`WebSocket`][pythonnative.WebSocket] for a live connection. Reach for
-`httpx` or `aiohttp` if you need HTTP/2. See the
-[Networking guide](../guides/networking.md).
+An async HTTP client and a WebSocket client, with nothing to install. For HTTP/2,
+or features these don't have, add `httpx` to your requirements.
+
+## HTTP
 
 ::: pythonnative.net
     options:
       show_root_heading: false
       show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
 
 [](){#pythonnative.websocket}
 
@@ -22,16 +18,9 @@ multipart uploads and streamed responses, and
     options:
       show_root_heading: false
       show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
 
-## Patterns
+## See also
 
-- **Inside a component**: pair with
-  [`use_query`][pythonnative.use_query] for loading/error state and
-  automatic cancellation on unmount.
-- **In an event handler**: wrap an `async def` in
-  [`pn.run_async`][pythonnative.run_async] so a sync `on_press` can
-  drive an awaitable request.
-- **Mutations**: pair with [`use_mutation`][pythonnative.use_mutation]
-  to track ``loading`` / ``error`` for POST/PUT/DELETE flows.
+- [Networking](../guides/networking.md): errors, timeouts, uploads, and streaming
+- [`use_query`][pythonnative.use_query] and
+  [`use_mutation`][pythonnative.use_mutation]: track a request's progress on screen

@@ -4,10 +4,15 @@
 import pythonnative as pn
 from pythonnative.testing import render
 
-def test_counter():
+@pn.component
+def Counter() -> pn.Node:
+    count, set_count = pn.use_state(0)
+    return pn.Button(f"Count: {count}", on_press=lambda: set_count(count + 1))
+
+def test_counter() -> None:
     result = render(Counter())
     assert result.get_by_text("Count: 0")
-    result.press(result.get_by_text("+"))
+    result.press(result.get_by_text("Count: 0"))
     assert result.get_by_text("Count: 1")
 ```
 """
@@ -63,7 +68,7 @@ def settle(reconciler: Any = None, timeout: float = 1.0) -> None:
 
 
 class FakeHost:
-    """Application lifecycle and restoration host for navigation tests.
+    """A stand-in for the app around your screens, for testing focus and restored navigation.
 
     Pass as ``render(..., host=FakeHost())`` to provide restoration state.
     Screens remain in the logical tree. ``set_focused`` simulates the
@@ -221,7 +226,7 @@ class RenderResult(Queries):
         self.settle()
 
     def presented_style(self, target: Target) -> Dict[str, Any]:
-        """``target``'s style as the platform shows it: committed props with motion's writes on top (RFC 0009)."""
+        """``target``'s style as the platform shows it: committed props with motion's writes on top."""
         tag = target.tag if isinstance(target, FakeView) else int(target)
         return self.backend.presented_style(tag)
 

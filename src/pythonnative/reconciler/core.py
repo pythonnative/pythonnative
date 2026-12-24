@@ -20,7 +20,7 @@ Each pass runs the same phases in order:
    effect that raises is routed to the nearest ``ErrorBoundary``, exactly
    like a render-time exception.
 
-Child lists follow React's identity rule (RFC 0010): each entry of a
+Child lists follow React's identity rule: each entry of a
 child list occupies a slot, ``None`` and ``False`` keep their slot empty,
 and a list is a group whose items are matched among themselves. A keyed
 element matches the old child with the same key; an unkeyed one matches
@@ -130,7 +130,7 @@ def _effect_depth(state: HookState) -> int:
 class Preempted(BaseException):
     """Raised inside a transition pass when urgent input is waiting; the pass rolls back.
 
-    Derives from :class:`BaseException` so neither error boundaries nor
+    Derives from ``BaseException`` so neither error boundaries nor
     application code catch it.
     """
 
@@ -1824,7 +1824,7 @@ class Reconciler(BoundaryMixin, LayoutMixin):
         """Strip reconciler-owned keys, then split event callables from native props.
 
         Worklet event and gesture handlers become handler bindings the
-        renderer core runs (RFC 0009), and layout animation props become
+        renderer core runs, and layout animation props become
         the descriptors the core reads.
         """
         if not props:

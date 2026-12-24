@@ -19,7 +19,7 @@ Example:
     import pythonnative as pn
 
     @pn.component
-    def Greeting():
+    def Greeting() -> pn.Node:
         locale = pn.use_locales()[0]
         text = "Hola" if locale.language_code == "es" else "Hello"
         return pn.Text(text, style=pn.style(text_align="right" if locale.is_rtl else "left"))
@@ -87,7 +87,7 @@ def _fetch_locales() -> List[Locale]:
 
 
 class Localization:
-    """Locale and time-zone interface (synchronous).
+    """The user's languages, region, and time zone.
 
     Raises:
         NativeModuleError: If the native module fails.

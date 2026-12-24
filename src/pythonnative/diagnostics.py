@@ -19,6 +19,8 @@ Dev mode turns on:
 
 In production none of this runs: validation is skipped, hook-order
 checks are skipped, and errors propagate exactly as raised.
+[`set_error_handler`][pythonnative.diagnostics.set_error_handler] still
+receives them.
 
 The **startup timeline** runs in every build: each launch logs one
 ``[PN] startup:`` line, and
@@ -62,7 +64,7 @@ __all__ = [
 
 
 class HookOrderError(RuntimeError):
-    """Raised in dev mode when hooks are called in a different order than the previous render.
+    """Raised in development when hooks run in a different order than the previous render.
 
     Hooks map to state slots by call order, so calling them inside
     conditionals or loops (or returning early between hook calls)
@@ -226,7 +228,7 @@ def startup_timeline() -> Dict[str, float]:
     test, the browser preview) records only the phases it ran.
 
     Returns:
-        A new ``{phase: milliseconds}`` dict.
+        A new dict that maps each phase to its milliseconds.
     """
     return dict(_startup)
 
@@ -444,7 +446,10 @@ def set_error_handler(handler: Optional[Callable[[BaseException, str], None]]) -
         ```python
         import pythonnative as pn
 
-        pn.set_error_handler(lambda error, phase: crash_reporter.capture(error, tags={"phase": phase}))
+        def report(error: BaseException, phase: str) -> None:
+            print(f"{phase} failed: {error!r}")  # send it to your crash reporter
+
+        pn.set_error_handler(report)
         ```
     """
     global _error_handler

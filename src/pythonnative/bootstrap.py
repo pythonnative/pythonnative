@@ -14,7 +14,7 @@ client that syncs sources from ``pn start``, and imports the entry module,
 so the first screen only has to render. Along the way it records the
 startup timeline's ``contracts``, ``bridge``, and ``app`` marks (see
 [`startup_timeline`][pythonnative.diagnostics.startup_timeline]). From then on the native runtime drives
-everything through ``callback("host", ...)``; see ``docs/concepts/bridge.md``.
+everything through ``callback("host", ...)``; see [Bridge](../concepts/bridge.md).
 """
 
 from __future__ import annotations
@@ -45,8 +45,8 @@ def start(dev: bool = False, strict: bool = False, entry: Optional[str] = None) 
             doesn't pay for the import.
 
     Returns:
-        A status dict (``{"protocol": 2, "platform": "ios"}``) that the
-        template logs. Unless ``strict`` is set this never raises:
+        A status dict that the template logs, such as
+        ``{"protocol": 2, "platform": "ios"}``. Unless ``strict`` is set this never raises:
         failures are printed and reported in the dict under
         ``"error"``.
     """

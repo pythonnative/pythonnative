@@ -24,6 +24,8 @@ jobs:
         run: uv sync --locked --group docs
       - name: Build site
         run: uv run mkdocs build --strict
+      - name: Check snippets and prose
+        run: uv run --group docs python scripts/check-docs.py
       - name: Deploy to GitHub Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: peaceiris/actions-gh-pages@v3
@@ -31,3 +33,19 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./site
           cname: pythonnative.com
+
+  # Run every live example in the site's own runtime, in a real browser.
+  examples:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v10.0.1
+        with:
+          enable-cache: true
+          python-version: '3.13'
+      - run: uv sync --locked --group docs
+      - run: uv run --group docs --with playwright python scripts/capture-docs.py --check
+        env:
+          CHROME_BIN: /usr/bin/google-chrome

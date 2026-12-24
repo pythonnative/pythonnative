@@ -1,14 +1,11 @@
-# Style
+# Style types
 
-PythonNative styles are plain Python dicts typed by the
-[`Style`][pythonnative.Style] `TypedDict`. An element's `style` prop
-may be a single dict, a list of dicts (later entries win on key
-collision, and `None` entries are skipped), or `None`.
-[`StyleSheet`][pythonnative.StyleSheet] is a namespace base class for
-named styles with typed attribute access, and
-[`ABSOLUTE_FILL`][pythonnative.style.ABSOLUTE_FILL] is the common
-full-parent overlay. Theme tokens and theme-dependent styles live in
-[Theme](theme.md).
+The functions and types behind the `style` prop. For what each key does, see
+[Style properties](component-properties.md).
+
+A style is a plain dict that the [`Style`][pythonnative.Style] `TypedDict`
+describes, so a type checker catches a misspelled key. Components accept one dict,
+a list of them (later entries win, and `None` is skipped), or `None`.
 
 ::: pythonnative.style
     options:
@@ -17,9 +14,7 @@ full-parent overlay. Theme tokens and theme-dependent styles live in
       members_order: source
       filters: ["!^_"]
 
-## Next steps
+## See also
 
-- See worked examples in [Styling](../guides/styling.md).
-- Use design tokens and dark mode with [Theme](theme.md).
-- See the full per-component property catalogue in
-  [Component properties](component-properties.md).
+- [Styling](../guides/styling.md): how to organize styles in an app
+- [Theme](theme.md): design tokens and dark mode

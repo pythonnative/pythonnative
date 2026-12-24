@@ -1,123 +1,165 @@
+---
+search:
+  boost: 1
+---
+
 # Mental model
 
-PythonNative is a *thin* layer over native UIKit and Android view
-hierarchies, with a React-style component model on top. If you have
-worked with React Native, the surface API will feel familiar; the
-runtime, however, is meaningfully different.
+You write functions that say what the screen should look like for the data you have.
+PythonNative calls them when the data changes, works out what's different, and updates the
+native views to match. This page is about that idea and the few that follow from it.
 
-## TL;DR
+## The screen is a function of state
 
-- `@pn.component` functions return immutable
-  [`Element`][pythonnative.Element] descriptors, typed as
-  [`pn.Node`][pythonnative.element.Node]. Nothing is mounted until the
-  [`Reconciler`][pythonnative.reconciler.Reconciler] commits the tree.
-- A component's signature is its prop list, so your type checker
-  verifies every call, including navigation: a screen's parameters are
-  its route params, and `nav.push(ItemScreen(id=42))` is an ordinary
-  call.
-- Hooks ([`use_state`][pythonnative.use_state],
-  [`use_effect`][pythonnative.use_effect], etc.) drive re-renders.
-  State updates are batched automatically: every setter call in one
-  callback, effect, or task step produces one render pass.
-- Re-rendering produces a new tree; the reconciler diffs it against
-  the previous one, skips subtrees whose elements didn't change, and
-  applies the smallest set of native mutations.
-- State lives in hooks for one component, in context for a subtree,
-  and in a [`Store`][pythonnative.Store] for the app. See
-  [Managing state](../guides/state.md).
-- Native widgets are created and updated by Swift and Kotlin
-  component managers that receive one serialized transaction per
-  commit over the [native bridge](bridge.md). Mobile applications embed
-  CPython; the browser preview has its own JavaScript renderer.
+This lamp has one piece of state: whether it's on. The component doesn't say how to turn a dark
+room into a bright one. It says what the room looks like in each case. To try an example from these
+pages in your own project, paste it into `app/main.py` and rename its last component to `App`.
 
-## The runtime in one diagram
+```python live="mental-model-lamp" height="260" alt="A dark blue room with a moon icon and a button labeled Turn on"
+import pythonnative as pn
 
-```text
-@pn.component fn   --->   Element tree   --->   Reconciler   --->   Native views
-        ^                                            |
-        |                                            v
-   set_state()   <---------   schedule re-render   batched   --->   diff + patch
-                                                                          |
-                                                                          v
-                                                                     flush effects
+
+@pn.component
+def Lamp() -> pn.Node:
+    on, set_on = pn.use_state(False)
+    ink = "#12202C" if on else "#F1F6FA"
+    return pn.View(
+        pn.Icon("sun" if on else "moon", size=64, color=ink),
+        pn.Text(
+            "Good morning" if on else "Good night",
+            style=pn.style(font_size=22, bold=True, color=ink),
+        ),
+        pn.Button(
+            "Turn off" if on else "Turn on", on_press=lambda: set_on(not on)
+        ),
+        style=pn.style(
+            flex=1,
+            gap=16,
+            align_items="center",
+            justify_content="center",
+            background_color="#F6CE53" if on else "#17222C",
+        ),
+    )
 ```
 
-Each render pass has three phases:
+In many toolkits you'd find the label and change its text, then find the background and change
+its color, and you'd have to get that right for every path between states. Here you only change
+`on`. If the screen looks wrong, there's one place to look: what the function returns for that
+state.
 
-1. **Render**: component functions run; hooks record state reads,
-   queue effects, register memos. No native widgets change yet.
-2. **Commit**: the reconciler applies the diff to native views,
-   creating, updating, and removing widgets through one serialized
-   transaction that the Swift and Kotlin component managers apply.
-3. **Effect**: pending [`use_effect`][pythonnative.use_effect]
-   callbacks fire in depth-first order; cleanups from the previous
-   render run before the new callbacks.
+What `Lamp` returns isn't a view. `pn.Text(...)` creates a small description, called an
+**element**, and elements are cheap to make and throw away. That's why it's fine to describe the
+whole screen again on every change.
 
-If an effect sets state, the loop kicks off again. A component that
-keeps dirtying itself for more than fifty passes raises
-`RuntimeError("Too many re-renders")`, routed through the nearest
-[`ErrorBoundary`][pythonnative.ErrorBoundary] like any render error.
+## What happens when state changes
 
-## How PythonNative differs from React Native
+Tapping the button calls `set_on(True)`. Then:
 
-| Concept | React Native | PythonNative |
-|---|---|---|
-| Component language | JavaScript / TypeScript | Python |
-| Bridge | Fabric: one C++ shadow tree commit per render; TurboModules for device APIs | One JSON transaction per commit applied by Swift / Kotlin component managers; named native modules for device APIs |
-| Threading | UI runs on the main thread; JS on a separate thread | Native UI on its platform thread; Python on a dedicated asyncio application thread |
-| Distribution | Metro bundler ships a JS bundle | `pn build` bundles your `app/` and the `pythonnative` package into the native project |
-| Dev loop | Metro dev server; Expo Go / dev client on device; Fast Refresh | `pn start` dev server with a QR code; PythonNative Go or the project's debug build connect over an authenticated WebSocket; Fast Refresh reloads `.py` modules in place |
-| Dev tools | React Native DevTools, LogBox, the dev menu | DevTools served by `pn start` (components, console and REPL, problems, network, performance); the dev menu, element inspector, and performance monitor on device; `debugpy` breakpoints from VS Code |
-| Navigation | `navigation.navigate("Detail", {id})` with a typed `ParamList` | `nav.push(DetailScreen(id=42))`; navigators are module-level values |
-| Styles and themes | `StyleSheet.create({...})`; separate app and navigation themes | `class Styles(pn.StyleSheet)` namespaces; one `Theme` dataclass for the app and its navigators |
-| Global state | Zustand, Redux, or Jotai | `pn.Store` with `pn.use_store(store, selector)` |
-| Rules of hooks | `eslint-plugin-react-hooks` | `pn lint` |
-| Preview without a device | Expo web / Snack | `pn preview` renders in a browser tab through the same bridge protocol the native runtimes speak |
-| Native widgets | Wrapped by Fabric component managers | Wrapped by `PNComponentManager` (Swift) / `ComponentManager` (Kotlin) classes |
+1. **Render.** PythonNative calls `Lamp` again. `use_state` now returns `True`, and the function
+   returns a new tree of elements.
+2. **Commit.** PythonNative compares that tree with the last one. The icon, the text, the
+   button's title, and the background are different, so it updates those and leaves everything
+   else alone. A native view that stays on the screen keeps its scroll position, focus, and
+   selection.
+3. **Effects.** Code you registered with [`use_effect`][pythonnative.use_effect] runs after the
+   screen is up to date. That's where timers, subscriptions, and requests go.
 
-Python components run on a dedicated application thread. Native calls cross
-a versioned, serialized bridge and marshal widget operations to the platform
-UI thread. Native events are queued back to Python. Some module calls can
-return synchronously; asynchronous results and cancellation use the bridge's
-promise protocol. See [The native bridge](bridge.md) for the contract.
+Only the component whose state changed runs again, along with the components it returns.
+Several changes made in one event handler produce one render, not several.
 
-## How PythonNative differs from Toga, BeeWare, Kivy
+A render can happen at any time and more than once, so a component's body should only compute
+what to show. Read props and state, return elements, and leave anything that reaches outside
+to event handlers and effects.
 
-- Toga and Kivy are imperative widget toolkits. PythonNative is
-  declarative: you describe the tree per render, and the reconciler
-  figures out the diff.
-- Kivy renders its own widgets via OpenGL. PythonNative renders
-  *real* native widgets, so your buttons look like UIKit buttons on
-  iOS and Material buttons on Android. Applications configure accessibility
-  labels and roles and test interaction on each platform.
-- BeeWare's Briefcase is a packaging story; PythonNative ships its
-  own `pn` CLI for the same purpose, plus a UI runtime.
+## Data goes down, events come up
 
-## Mental shortcuts
+A component gets its data from its parent as arguments, and it reports what happened by calling a
+function its parent gave it. `Stepper` below knows nothing about bills or tips. It shows a value
+and says when someone wants a different one:
 
-When something feels surprising, fall back on these rules:
+```python live="mental-model-tip" height="250" alt="A tip calculator with a people counter, a tip percentage counter, and the amount each person pays"
+from collections.abc import Callable
 
-!!! tip "It's just Python"
-    Application functions run in CPython. Native Swift, Kotlin, and C++
-    libraries are compiled when building the app.
-    `print(x)` reaches the device console; `import foo` runs the
-    bundled module. If a stack trace mentions `pythonnative.*`, you
-    can open that file in your editor and read the source.
+import pythonnative as pn
 
-!!! tip "Components are functions"
-    Each call to a `@component` function should produce the same
-    output for the same input plus current hook state. Side effects
-    belong in [`use_effect`][pythonnative.use_effect].
 
-!!! tip "Native widgets are real"
-    A `pn.Text` becomes a `UILabel` or a `TextView`. Anything you can
-    do to those in their respective SDKs, you can usually do with a
-    [custom native component](../guides/custom-native-components.md):
-    a Swift and a Kotlin manager plus a
-    [`define_component`][pythonnative.sdk.define_component] call.
+@pn.component
+def Stepper(
+    label: str, value: int, step: int, on_change: Callable[[int], None]
+) -> pn.Node:
+    return pn.Row(
+        pn.Text(label, style=pn.style(font_size=17, flex=1)),
+        pn.Button("-", on_press=lambda: on_change(max(value - step, step))),
+        pn.Text(
+            str(value),
+            style=pn.style(font_size=17, width=32, text_align="center"),
+        ),
+        pn.Button("+", on_press=lambda: on_change(value + step)),
+        style=pn.style(align_items="center", gap=8),
+    )
+
+
+@pn.component
+def SplitTheBill() -> pn.Node:
+    people, set_people = pn.use_state(3)
+    tip, set_tip = pn.use_state(20)
+    each = 84 * (1 + tip / 100) / people
+    return pn.Column(
+        pn.Text(f"${each:.2f} each", style=pn.style(font_size=34, bold=True)),
+        pn.Text(f"$84.00 bill, {tip}% tip", style=pn.style(font_size=16)),
+        Stepper("People", people, step=1, on_change=set_people),
+        Stepper("Tip", tip, step=5, on_change=set_tip),
+        style=pn.style(padding=24, gap=16),
+    )
+```
+
+Two habits keep this simple as an app grows:
+
+- **Give each value one owner.** `people` lives in `SplitTheBill`, because that's the lowest
+  component that contains everything using it. Two copies of a value drift apart.
+- **Compute what you can.** `each` isn't state. It follows from the bill, the tip, and the
+  number of people, so it's worked out on every render and is never stale.
+
+When passing a value down through many layers gets tedious, share it with a context or a store.
+[Managing state](../guides/state.md) helps you choose.
+
+## Where your code runs
+
+Your app contains a regular CPython interpreter, and your components run in it on a thread of
+their own. The views are real ones, made by Swift and Kotlin code on the platform's UI thread:
+`pn.Text` is a `UILabel` on iOS and a `TextView` on Android.
+
+Between them sits the renderer core, a C++ library that checks each change, computes the layout,
+and hands the result to the UI thread. The [browser preview](../guides/browser-preview.md) runs
+the same core, compiled to WebAssembly, and draws browser widgets instead of native ones. That's
+why layout matches your phone there, while fonts and controls look different.
+
+```mermaid
+flowchart LR
+    A["Your components<br/>(application thread)"] -->|what changed| B["Renderer core<br/>(validation and layout)"]
+    B -->|view updates| C["Native views<br/>(UI thread)"]
+    C -->|taps, text, scrolling| A
+```
+
+Because these are separate threads, you'll notice two things:
+
+- **Slow Python doesn't freeze scrolling or animations, but it does delay your app's
+  response.** While one event handler runs a long loop, the next tap waits. Use `await` for
+  requests, and break up long computations; see
+  [Async and data](../guides/async.md).
+- **Something that follows a finger can't wait for Python on every frame.** Mark the handler
+  with [`@pn.worklet`][pythonnative.worklet], and the core runs it on the UI thread. See
+  [Worklets](../guides/worklets.md).
+
+## It's still Python
+
+Nothing is translated to another language. `print` shows up in your terminal, a traceback points
+at your line, breakpoints work, and `import` finds the packages your app bundles. If a traceback
+goes through `pythonnative`, you can open that file and read it.
 
 ## Next steps
 
-- See the runtime in detail: [Architecture](architecture.md).
-- Walk through a render: [Lifecycle](lifecycle.md).
-- Learn how trees are diffed: [Reconciliation](reconciliation.md).
+- [Components](components.md): props, children, conditional rendering, and keys.
+- [Hooks](hooks.md): state, effects, and writing hooks of your own.
+- [Managing state](../guides/state.md): where a value should live once several screens need it.
+- [Coming from React Native](coming-from-react-native.md): what's the same, and what isn't.

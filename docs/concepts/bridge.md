@@ -1,424 +1,353 @@
 # The native bridge
 
-Python reaches the native side through two channels. Commits, layout
-reads, view commands, and motion requests go to the **renderer core**,
-a C++20 library with a C ABI (`native/core/include/pn_core.h`) that every
-target links: the iOS app binary, Android's `libpncore.so`, the
-`pythonnative._core` extension that tests and tooling load on the
-development machine, and the browser preview's WebAssembly build. Native
-module calls go to the platform runtime: Swift in
-`src/pythonnative/native/ios` and Kotlin in
-`src/pythonnative/native/android`. App templates stage and embed both.
+The bridge is everything that passes between Python, the
+[renderer core](architecture.md#the-renderer-core), and the platform. This page is the reference
+for it: which thread does what, and what each message looks like. It's written for people who work
+on PythonNative itself, write native code against it, or read a trace. For the overall picture,
+read [Architecture](architecture.md) first.
 
-Python owns component state, reconciliation, and logical relationships.
-The core owns validation, the shadow tree, layout, view flattening, list
-datasets, the motion runtime (worklets, shared values, animations, and
-layout animations; see [Motion](../guides/motion.md)), and (on Android,
-in the browser, and in tests) gesture recognition. The platform's
-mounting layer owns widgets, text drawing, input, scrolling, navigation
-containers, accessibility, and the frame clock. Python binds the core
-with `ctypes` ([`pythonnative.bridge.core`](../api/bridge.md#renderer-core));
-the protocol version is 8.
+```mermaid
+flowchart TB
+    P[Python]
+    C[Renderer core]
+    U[UI thread]
+    P -->|commits, commands, motion requests| C
+    C -->|mount transactions, motion writes| U
+    U -->|view events, sizes| C
+    C -->|events, frames, results| P
+    P <-->|module calls and events| U
+```
+
+Python calls the core through a C API, `native/core/include/pn_core.h`, using `ctypes`. The
+Swift, Kotlin, and JavaScript runtimes call the same API. The current protocol version is 8.
+Native module calls skip the core's tree and go straight to the platform.
 
 ## Threads and the deadlock rule
 
-| Thread | Calls into the core | May wait on |
+| Thread | What it does | What it may wait for |
 | --- | --- | --- |
-| Python application loop | `pn_core_measure`, `pn_core_command`, `pn_core_motion` (short, under the core lock), `pn_core_shared_read` (a published snapshot) | the core lock |
-| Commit worker (the loop's executor) | `pn_core_commit`, with the GIL released by `ctypes` | the core lock; the UI thread, only to measure an `intrinsic` leaf |
-| Core work (a non-UI thread the platform schedules) | `pn_core_work`, which relayouts after container and intrinsic size reports | the core lock; the UI thread, as above |
-| Platform UI thread | `pn_core_mount_next`, `pn_core_mount_finished`, `pn_core_animation_frame`, `pn_core_take_writes`, `pn_core_event`, `pn_core_pointer`, `pn_core_exit_finished`, `pn_core_shared_elements`, `pn_core_report_*`, list reads | nothing |
+| Application thread | Runs all your Python code. Sends commands, motion requests, and module calls | The core's lock, and the UI thread during a module call |
+| Commit worker | Runs `pn_core_commit` with Python's GIL released | The core's lock, and the UI thread to measure a control |
+| Core worker | Lays out again after a native size change (`pn_core_work`) | The core's lock, and the UI thread to measure a control |
+| Events thread | Hands messages from native code to Python's event loop | Nothing on the native side |
+| UI thread | Mounts transactions, reports events, and runs worklets and animations | Nothing |
 
-The rule that keeps this deadlock-free: **the UI thread never waits on
-another thread and never takes the core's commit lock.** It takes mount
-transactions from a queue, owns the mount-side state (list data sources,
-the motion runtime's shared values and bindings, gesture recognizers),
-and runs worklets there. It posts everything else
-(container sizes, loaded image sizes, re-measure requests) to the core
-without blocking. The core asks the platform to run that deferred work
-through its `schedule_work` callback, on any thread but the UI thread.
-Any other thread may therefore wait on the UI thread.
+One rule keeps this free of deadlocks: **the UI thread never waits for another thread, and never
+takes the core's commit lock.** It takes finished transactions from a queue and leaves requests in
+another. Because it never waits, any other thread can safely wait for it.
 
-A commit follows these steps:
+Follow the same rule in native code you write. Don't block the UI thread on a result from Python.
+Send an event, and let Python call you back.
 
-1. The reconciler builds wire operations and the backend serializes one
-   envelope.
-2. The commit worker calls `pn_core_commit`. The core parses the envelope,
-   validates every operation against the compiled contracts and the
-   current tree, applies it, lays out with Yoga, flattens layout-only
-   views, diffs against the mounted tree, queues a binary mount
-   transaction, asks the platform to drain the queue (`schedule_mount`),
-   and returns the acknowledgement. It never waits for the mount.
-3. Python publishes refs and frames, then runs layout and passive effects.
-4. On its next turn, the UI thread takes each queued transaction with
-   `pn_core_mount_next`, applies it, and reports `pn_core_mount_finished`.
-   One transaction mounts at a time.
+Two parts of the table have practical consequences:
 
-Effects therefore run after the core accepts and lays out a commit, not
-after widgets exist. Commands and motion requests those effects issue
-queue behind the commit's mount, so they always reach the widgets it
-creates.
+- **Module calls run on the UI thread.** The application thread waits until the method returns, or
+  until it says that the result will come later. Do slow work on another queue, and settle the
+  promise from there.
+- **Messages from native code are queued.** They arrive in order, even those sent before Python has
+  finished starting. Scroll positions and gesture updates are the exception: when several are
+  waiting for the same view, Python sees only the latest.
 
-Native never waits for Python, and Python never answers a callback:
-every message (`event`, `host`, `module`, `motion`, `layout`, and
-`command`) is queued and delivered in order to the application loop.
-Navigation back requests and recycled-row requests are asynchronous.
-Messages sent before Python has started, such as a screen's `create`
-while the interpreter is still booting, wait in the queue until Python
-registers its callback. Platforms cache restoration state as Python
-publishes it (`Host.set_state`) and hand it back in the next `create`
-payload as `restored_state`. Viewport metrics (size, insets, keyboard
-height, color scheme, scale, and font scale) travel on the `layout` and
-`resume` host events. Adjacent continuous scroll and gesture samples can
-be coalesced; discrete input preserves order. An event or gesture whose
-handler is a worklet runs in the core and isn't queued to Python at
-all.
+## The life of a commit
+
+1. The reconciler collects its operations, and the backend serializes them into one JSON envelope.
+2. The commit worker calls `pn_core_commit`. The core checks every operation, applies them to the
+   shadow tree, lays out, decides which views to flatten, and queues a mount transaction. It
+   returns an acknowledgement without waiting for the mount.
+3. Python sets refs, updates their frames, and runs effects.
+4. The UI thread takes the transaction with `pn_core_mount_next`, applies it, and calls
+   `pn_core_mount_finished`.
+
+Effects therefore run after a commit is accepted, which can be before its views exist. Commands and
+motion requests from an effect wait in the same queue as the mount, so they always find their view.
+
+Python keeps running while a commit is on its way. State changes that arrive in the meantime are
+collected for the next render, and events for the views in the commit are held until it's done.
 
 ## Commits
 
-A surface commit has this shape:
+This is the first commit of a screen with a text and a button in a column:
 
 ```json
 {
   "version": 8,
-  "application": "3f2a9c41-6c1e-4b8a-9d55-0d1f7e2b8c10",
+  "application": "c97b4328-47bb-4ac9-88fb-98022fcf5046",
   "surface": 1,
-  "revision": 42,
+  "revision": 1,
   "ops": [
-    ["c", 7, "Text", {"text": "Hi", "_pn_layout": true}],
-    ["u", 3, {"background_color": "#fff"}, ["opacity"]],
-    ["i", 3, 7, 0],
-    ["d", 5]
+    ["c", 1, "Column", {"padding": 16, "gap": 8, "flex_direction": "column"}],
+    ["c", 2, "Text", {"text": "Count: 0", "_pn_layout": true}],
+    ["i", 1, 2, 0],
+    ["c", 3, "Button", {"title": "Add one", "_pn_events": ["on_press"]}],
+    ["i", 1, 3, 1]
   ],
-  "layout": {"roots": [1], "width": 390, "height": 844, "selective": true}
+  "layout": {"roots": [1], "width": 390.0, "height": 844.0, "selective": true}
 }
 ```
 
+There are four operations:
+
 | Operation | Fields |
 | --- | --- |
-| `c` | tag, component type, props |
-| `u` | tag, changed props, removed property names; `null` remains a value |
-| `i` | parent tag, child tag, insertion index (move-aware) |
-| `d` | tag; children must already be destroyed |
+| `c`, create | tag, component name, props |
+| `u`, update | tag, changed props, names of removed props |
+| `i`, insert or move | parent tag, child tag, index |
+| `d`, destroy | tag. Children are destroyed before their parent |
 
-Geometry never travels from Python: the core lays out every commit. The
-optional `layout` object names the screen roots and the surface's
-viewport, which Python's host learns from the platform's `layout` host
-events. With `selective: true`, the acknowledgement carries frames only
-for tags marked `_pn_layout` (views with a ref or an `on_layout`
-callback); diagnostics and tests pass `false` to collect every changed
-frame. `pn_core_layout` lays out against a new viewport without a commit.
+In an update, `null` is a value like any other. A prop that should go back to its default is named
+in the list of removed props.
 
-Python builds the wire operations once and serializes the envelope once
-per commit. The core validates the entire envelope before mutating
-anything, in every build: the protocol version, the application identity,
-the exact next revision (`1` for a new application), operation arity,
-live tags, known components, every prop and removal against the compiled
-contract tables, insertion bounds, cycles, destruction order, one dataset
-patch per list per commit, and the layout request. It stages the checks
-over the entries the commit touches, so validation costs time
-proportional to the commit rather than to the mounted tree.
+`application` is a new UUID each time the tree is mounted from scratch, and `revision` goes up by
+one with each commit. `layout` lists the tags of the screen's roots and the space they have. Frames
+never appear in a commit, because the core computes them. Python asks for the ones it needs by
+setting `_pn_layout` on views with a ref or an `on_layout` handler. `selective: false`, which tests
+use, returns all frames that changed.
 
-An accepted commit returns:
+The core answers:
 
 ```json
 {
-  "ok": true, "application": "3f2a9c41-...", "surface": 1, "revision": 42,
-  "metrics": {"validate_ns": 41000, "commit_ns": 230000, "operations": 6},
+  "ok": true,
+  "application": "c97b4328-47bb-4ac9-88fb-98022fcf5046",
+  "surface": 1,
+  "revision": 1,
+  "metrics": {"validate_ns": 29847, "commit_ns": 279436, "operations": 7},
   "layout": {
-    "application": "3f2a9c41-...", "surface": 1, "revision": 42,
-    "frames": [[7, 16.0, 120.0, 60.0, 16.0]],
-    "metrics": {"layout_ns": 95000, "visited": 4, "views": 12}
+    "application": "c97b4328-47bb-4ac9-88fb-98022fcf5046",
+    "surface": 1,
+    "revision": 1,
+    "frames": [[2, 16.0, 16.0, 358.0, 16.0]],
+    "metrics": {"layout_ns": 172857, "visited": 3, "views": 3}
   }
 }
 ```
 
-`layout` is present when the envelope carried a layout request. Each frame
-is `[tag, x, y, width, height]`, relative to the view's logical parent.
-Python advances its bookkeeping only after the acknowledgement. A rejection
-is `{"ok": false, "failed": false, "application", "surface", "revision",
-"error", "op"}`, where `error` names the reason (for a prop, the component
-and the property) and `op` is the index of the offending operation. It
-leaves the core's tree as it was, so the previous revision stays current.
+`operations` counts what was queued for the UI thread, frames included, so it differs from the
+number of operations in the commit. A frame is `[tag, x, y, width, height]`, relative to the view's parent in the component tree. When
+only the size of the screen changes, `pn_core_layout` returns the same `layout` object without a
+commit.
 
-A mount that fails on the UI thread (a manager throws, or a decode fails)
-marks the surface failed and sends a `host` message named
-`surface_failed` with `{"surface", "error"}`. A failed surface rejects
-further incremental commits. A new application identity and a complete
-remount establish a clean surface; replaying a partial commit isn't a
-recovery strategy. The current app host uses one surface. In a release build
-it schedules that remount itself. A second failure within a minute mounts the
-fallback screen instead, so a broken tree can't loop, and every failure reaches
-[`pn.set_error_handler`][pythonnative.set_error_handler] with the phase `mount`.
+## When a commit fails
 
-The application loop keeps running while an acknowledgement is pending.
-A reconciler queues state writes instead of rendering against an
-uncommitted tree. Shared backend transactions serialize; preparation uses
-the acknowledged revision when a transaction reaches the front. Refs,
-effects, and native events wait for publication. Cancelling a caller's
-wait doesn't cancel the commit.
+There are two kinds of failure, and they're handled differently.
 
-### Incremental list packets
+**The core rejects the commit.** Before changing anything, the core checks the whole envelope: the
+protocol version, the exact next revision, that every tag exists, and that every prop matches the
+component's contract. If anything is wrong, it changes nothing and says why:
 
-`VirtualList.dataset` contains `base`, `revision`, and `changes`. Each revision
-advances by one. There may be one dataset patch per list per commit.
+```json
+{
+  "ok": false,
+  "failed": false,
+  "application": "c97b4328-47bb-4ac9-88fb-98022fcf5046",
+  "surface": 1,
+  "revision": 1,
+  "error": "invalid op 0: invalid Text.text: 3",
+  "op": 0
+}
+```
 
-| Change | Payload |
-| --- | --- |
-| `reset` | array of `[key, item_revision, extent, sticky]` records |
-| `i` | insertion index, row record |
-| `u` | replacement row record with the same key |
-| `d` | key to remove |
-| `m` | key, final index |
+The screen stays as it was, and Python raises a
+[`CommitError`][pythonnative.native_views.bridge_backend.CommitError]. These checks run in release
+builds too.
 
-A reset must be first. Keys are unique nonempty strings; extents are finite and
-positive. The core keeps two copies of each dataset. The commit side
-validates a patch against its base revision during `pn_core_commit`. The
-mount side publishes it when the UI thread applies the `VirtualList`
-create or update that carries it (`pn_core_list_apply`), and then answers
-the native data source (`pn_core_list_count`, `pn_core_list_key`,
-`pn_core_list_extent`, `pn_core_list_sticky`, `pn_core_list_row_revision`)
-without the commit lock. Native window events include the active sticky
-header. Application scroll events keep the `ScrollEvent` shape and are
-emitted only when subscribed.
+**The UI thread can't mount a transaction.** By then some views may already have changed, so the
+tree can't be trusted. The core marks the surface as failed, sends Python a `surface_failed`
+message, and refuses further updates. The only way forward is to mount everything again under a new
+`application` id. In development you see the error screen. In a release build the host remounts by
+itself, once. If it fails again within a minute, it mounts a fallback screen with a retry button
+instead of looping. Either way, [`pn.set_error_handler`][pythonnative.set_error_handler] receives
+the error with the phase `"mount"`.
 
 ## Mount transactions
 
-The core hands the UI thread a little-endian binary buffer:
+What the UI thread receives is a binary buffer. It's shorter than the commit that caused it when
+the core [flattens](layout.md#view-flattening) views, and it contains frames. All numbers are
+little-endian:
 
 | Part | Encoding |
 | --- | --- |
-| Header | `u32` magic `PNMT`, `u16` format (`1`), `u16` reserved, `i64` surface, `i64` revision, `i64` transaction id, `u32` op count |
-| `0` reset | (destroy every view of the surface) |
+| Header | `u32` magic `PNMT`, `u16` format (1), `u16` reserved, `i64` surface, `i64` revision, `i64` transaction id, `u32` number of operations |
+| `0` reset | Destroy every view on the surface |
 | `1` create | `i64` tag, `str` component, `value` props |
-| `2` update | `i64` tag, `u8` flags (`1`: recreate the widget), `value` changed props, `u32` count, `str` removed keys |
-| `3` insert | `i64` parent, `i64` child, `u32` mounted index (move-aware) |
-| `5` delete | `i64` tag (also detaches the view from its parent) |
+| `2` update | `i64` tag, `u8` flags (1 means make a new widget), `value` changed props, `u32` count, `str` removed keys |
+| `3` insert | `i64` parent, `i64` child, `u32` index |
+| `5` delete | `i64` tag |
 | `6` frame | `i64` tag, `f64` x, y, width, height |
 | `7` command | `i64` tag, `str` name, `value` arguments, `i64` call id |
-| `8` exit | `i64` tag, `u8` owner: `0` when the core animates the view out (an `exiting` animation) and later sends a `remove` write, or `1` when the platform does (a leaving stack screen or a closing modal) and calls `pn_core_exit_finished` |
+| `8` exit | `i64` tag, `u8` owner |
 
-A `str` is a `u32` byte length followed by UTF-8. A `value` is a `u8`
-kind followed by its payload: `0` null, `1` false, `2` true, `3` an `i64`,
-`4` an `f64`, `5` a `str`, `6` an array (`u32` count, then values), or
-`7` an object (`u32` count, then `str` key and value pairs). The
-bytes stay valid until `pn_core_mount_finished` for the same transaction.
+A `str` is a `u32` length in bytes followed by UTF-8. A `value` starts with a `u8` for its kind:
+`0` null, `1` false, `2` true, `3` an `i64`, `4` an `f64`, `5` a `str`, `6` an array (a `u32`
+count, then the values), and `7` an object (a `u32` count, then pairs of `str` and value).
 
-Mount operations address mounted views only, so they differ from the
-commit when the core flattens layout-only views (see
-[Layout engine](layout.md#view-flattening)): children of a flattened view
-are inserted into its nearest mounted ancestor, and frames are relative
-to that ancestor. A commit that replaces the application identity starts
-with a reset. Relayouts that native changes cause (a container resizes,
-an image loads) produce frame-only transactions, and Python receives
-the observed frames as a `layout` message.
+Tags, parents, and indices refer to mounted views only, and frames are relative to the nearest
+mounted ancestor. A layout change that starts on the native side produces a transaction with only
+frames in it.
 
-An `exit` replaces the `delete` of the outermost removed view that has
-an exit animation, and the deletes of its descendants are dropped. The
-platform keeps the view and its subtree where they are but stops
-routing touches to them, and it skips exiting siblings when it resolves
-the index of a later `insert`. Tags come from a counter that never
-reuses one, so a view that's still exiting can't collide with a new one.
+`exit` takes the place of `delete` for a view that animates out. The view stays where it is, stops
+receiving touches, and isn't counted in the indices of later inserts. With owner 0, the core runs
+the animation. With owner 1, the platform does, as when a screen slides away, and it calls
+`pn_core_exit_finished` at the end. The core then sends the actual removal as a motion write.
 
-Motion requests don't occupy ops: the core attaches them to a
-transaction and applies them when the platform reports that transaction
-mounted.
-[`pythonnative.bridge.core.decode_transaction`][pythonnative.bridge.core.decode_transaction]
-is the reference decoder, and the Swift, Kotlin, and JavaScript mounting
-layers each implement the same format.
+[`decode_transaction`][pythonnative.bridge.core.decode_transaction] is the reference decoder.
 
-## Events and controlled input
+## Messages to Python
 
-The platform passes each view event through `pn_core_event(surface, tag,
-name, arguments, edit_revision)`. The core stamps the mounted
-application, surface, revision, and a sequence number, and queues an `event` message whose payload is
-`{"application", "surface", "revision", "sequence", "args",
-"edit_revision"}`. When the view's `_pn_motion` prop binds the event to a
-worklet, the core runs the worklet instead and queues nothing. The
-backend rejects callbacks from earlier
-applications, destroyed tags, future revisions, and replayed sequences.
-Event payloads for `on_layout`, `on_scroll`, `on_selection_change`,
-`on_key_press`, and `on_content_size_change` are reconstructed into the
-frozen dataclasses in `pythonnative.components.events` before the
-callback runs. Gesture callbacks arrive as `gesture:N` events, where `N`
-indexes the view's `gestures` list. A gesture spec whose callbacks are
-worklets carries their handler bindings under `"worklets"`, keyed by
-gesture state, and the core runs them for both its own gesture engine
-and the events iOS's UIKit recognizers report.
+Everything that comes back enters Python through
+[`native_callback`][pythonnative.bridge.native_callback], with a kind, a tag, a name, and a JSON
+payload:
 
-Text changes also carry an edit revision. Python echoes the latest revision it
-has processed with controlled `value` updates. A native input ignores older
-echoes, preserves the selection where possible, and avoids replacing an active
-IME composition. Typing therefore doesn't wait for Python rendering.
-
-## Commands, motion, and layout reads
-
-`pn_core_command(surface, tag, name, arguments, call_id)` validates the
-arguments against the component's contract and queues the command behind
-pending mounts. It returns `{"ok": true, "queued": true}` or an error: a
-stale tag, invalid arguments, or "view #N isn't mounted (it only affects
-layout)" for a flattened view, which no built-in command can address. The
-UI thread runs the command and answers with a `command` message,
-`{"call_id", "ok", "value"}`, which resolves the future the handle method
-awaits. A ref's handle addresses a live tag; commands against a destroyed
-tag raise an error.
-
-`pn_core_motion(surface, request)` validates a motion request and queues
-it the same way. A request's `op` is `program` (install a compiled
-worklet), `shared` (define a shared value), `set`, `animate`, or
-`cancel` (write a shared value), `bind` (a derived value, reaction,
-frame callback, animated style, or event handler), `release` (forget
-shared values or bindings), or `batch` (several requests at once). Python
-sends the requests it has queued as one batch, just before the commit
-that references them or on the application loop's next turn.
-`pn_core_shared_read(id)` returns the latest value the UI thread
-published for a shared value, as JSON, without waiting for it. The core
-sends `motion` messages back: `finished` when an awaited animation
-settles, `call` for each `run_on_python`, and `error` when a worklet
-fails, with its file, line, and the exception it raised.
-
-`pn_core_measure(surface, tag)` reads the shadow tree, flattened views
-included, and returns `{"frame": [x, y, w, h], "window": [x, y, w, h]}`.
-`ViewHandle.measure_in_window` uses it.
-
-## Native containers and lists
-
-A native screen, portal, modal, or recycled row can be physically attached to a
-platform container while remaining a child in the same Python component tree.
-Context, error boundaries, suspense boundaries, and task ownership follow that
-logical tree. In the core, those subtrees are detached roots that lay out
-against the size their container reports through
-`pn_core_report_container` (see [Layout engine](layout.md)).
-
-Lists use stable keys and data revisions to validate row requests.
-UIKit collection views and Android recycler views own physical cells; a bounded
-window of ordinary keyed Python row components supplies their contents. Headless
-tests simulate the same viewport and row requests. Dataset revisions change when
-data or rendering inputs change; per-item revisions avoid reloading unchanged
-cells. Dataset indexing is memoized separately from viewport changes. Stable
-sequence identity, callbacks, and `data_revision` reuse that index even when a
-parent rerenders. Replace an edited sequence or increment `data_revision` after
-in-place edits. Native prefetch requests warm the bounded row window. Native
-containers preserve the first visible key and its offset across dataset changes;
-iOS also preserves it as measured row heights replace estimates. Global and
-section headers don't change public item indices. Row instances can unmount
-outside the window, so persistent item state belongs in app data.
-
-## Modules, contracts, and motion
-
-Module calls carry a call ID and arguments. A module can settle inline or return
-`pending` and settle later. Cancellation removes the Python waiter and notifies
-the native promise. Swift `PNPromise.onCancel` and Kotlin `Promise.onCancel`
-allow implementations to release underlying work. The core validates module
-arguments against the same contracts (`pn_core_validate_module`). A call to a
-module no plugin in the build registered comes back as `unknown_module`. When a
-capability's facade declared that module, Python raises it as
-`NativeModuleError` with the code `plugin_not_enabled`, naming the
-`[plugins].use` entry to add.
-
-Native code can reach Python when there's no screen. On Android, a plugin that
-runs in a process started by a push or a background job calls
-`PNHeadless.ensureStarted()`, which starts Python if it isn't running and imports
-the app's entry module so its registrations run. On iOS, Python starts on every
-launch. Either way, the plugin then delivers through the normal module event path,
-and no surface exists until an activity or scene asks for one.
-
-The SDK derives component and module contracts from Python dataclasses,
-annotations, and protocols. `pn codegen` produces typed Swift and Kotlin
-props, values, and module adapters, Python facades, and reference
-documentation. The built-in contracts are derived once, at code
-generation, into `pythonnative/sdk/_builtin_contracts.json`, which `import
-pythonnative` reads instead of evaluating annotations. Plugin manifests can
-name a generated contract file, which each first-party capability does with its
-`native/schema.json`; builders merge the ones in the app's build with the
-built-ins, so the contract fingerprint differs from app to app.
-Before the first commit, Python passes the merged contract document to
-`pn_core_load_contracts`, which compiles it into indexed tables; the core
-rejects commits until contracts are loaded. Startup checks the protocol
-version and the contract fingerprint compiled into the native library, and
-a mismatch fails with "Native component contracts changed. Rebuild the app
-with 'pn run'."
-
-Worklets reach the core as programs: stack-machine code that Python
-compiles from each worklet's syntax tree, with a constant table and the
-names it captures. The core verifies every program when it's installed
-(operand indices, jump targets, and stack depth) and runs it
-in a small VM with an instruction budget per run. The motion runtime
-holds shared values, the bindings that read them, and the animation
-drivers that write them. The platform's frame clock calls
-`pn_core_animation_frame(timestamp_ms)`, which advances drivers and runs
-derived values, reactions, frame callbacks, and animated styles in that
-order, and returns whether more frames are needed. The platform then
-calls `pn_core_take_writes`, also after each event and each mount, which
-returns what changed:
-
-| Part | Encoding |
+| Kind | Sent when |
 | --- | --- |
-| Header | `u32` write count |
-| `0` prop | `i64` tag, `str` prop, `value`: a paint property; `null` restores the static value |
-| `1` frame | `i64` tag, `f64` x, y, width, height: a layout animation's frame |
-| `2` remove | `u32` count, `i64` tags: exits that finished; destroy each view, children first |
+| `event` | A view reports something, such as a press or a text change |
+| `layout` | Frames changed without a commit |
+| `command` | A command finished |
+| `motion` | An awaited animation ended, a worklet called `run_on_python`, or a worklet failed |
+| `module` | A native module sent an event or settled a call |
+| `host` | A screen was created, resized, resumed, or closed, or a surface failed |
 
-Each record starts with its `u8` kind. Layout properties an animated
-style writes don't appear here: the core posts them to its layout
-worker, which relayouts and sends the new frames through the normal
-mount queue. The core asks for frames through the `request_frames`
-callback, and `pn_core_set_reduce_motion` tells it the platform's
-reduce-motion setting.
+### Events
 
-Two calls serve the platform's screen transitions.
-`pn_core_exit_finished(surface, tag)` reports that a leaving screen or
-modal (an `exit` op with owner `1`) finished its native transition, and
-the core answers with its `remove` write.
-`pn_core_shared_elements(surface, from_screen, to_screen)` returns the
-mounted views the two screens share by `shared_tag`, as
-`{"name", "source", "target", "transition", "source_style",
-"target_style"}` records, and the platform flies each pair in its own
-overlay while the screens move.
+A press on the button in the example sends this payload, along with tag 3 and the name `on_press`:
+
+```json
+{
+  "application": "c97b4328-47bb-4ac9-88fb-98022fcf5046",
+  "surface": 1,
+  "revision": 1,
+  "sequence": 1,
+  "args": [],
+  "edit_revision": 0
+}
+```
+
+The core adds the revision that was on screen and a sequence number. Python uses them to drop an
+event that no longer makes sense: one from an earlier mount, one for a view that's gone, or a
+duplicate.
+
+An event whose handler is a [worklet](../guides/worklets.md) runs in the core instead and isn't sent.
+
+`edit_revision` is for text fields. Each edit gets a new number, and Python sends the latest one it
+has seen back with a controlled `value`. If the user has typed more since then, the field ignores
+the older value. That's how a controlled field stays responsive while Python is busy.
+
+## Commands
+
+`pn_core_command(surface, tag, name, arguments, call_id)` checks the arguments against the
+component's contract and queues the command. It returns `{"ok": true, "queued": true}`, or an error
+if the view is gone or was flattened. When the UI thread has run it, a `command` message brings
+`{"call_id", "ok", "value"}`, and the future that the handle's method returned gets the value.
+
+`pn_core_measure(surface, tag)` answers right away from the shadow tree, with the frame relative to
+the parent and to the window. It works for flattened views too.
+
+## Motion
+
+Worklets, shared values, and animations run in the core on the UI thread. Python installs them with
+`pn_core_motion` requests, which wait in the same queue as commits. A request has an `op`:
+
+| `op` | Effect |
+| --- | --- |
+| `program` | Install a compiled worklet |
+| `shared` | Define a shared value |
+| `set`, `animate`, `cancel` | Change a shared value |
+| `bind` | Attach a derived value, a reaction, a frame callback, an animated style, or an event handler |
+| `release` | Forget shared values or bindings |
+| `batch` | Several requests at once |
+
+On each display frame the platform calls `pn_core_animation_frame`, which moves the animations
+forward. It then calls `pn_core_take_writes` to get what changed. It does the same after each event
+and each mount. The answer is a `u32` count followed by records:
+
+| Record | Encoding |
+| --- | --- |
+| `0` prop | `i64` tag, `str` prop, `value`. A null goes back to the static value |
+| `1` frame | `i64` tag, `f64` x, y, width, height |
+| `2` remove | `u32` count, then `i64` tags to destroy, children first |
+
+When an animated style changes a layout property, such as `width`, the core lays out again on its
+worker, and the frames arrive as a mount transaction.
+
+`pn_core_shared_elements` returns the pairs of views that two screens share by `shared_tag`, so the
+platform can fly one to the other during a screen transition.
+
+## Module calls
+
+A [native module](../guides/native-modules.md) call sends a module name, a method name, and
+`{"call_id": 7, "args": {...}}`. The platform checks the arguments against the module's contract,
+and runs the method on the UI thread. There are three possible answers:
+
+| Answer | Meaning |
+| --- | --- |
+| `{"ok": true, "value": ...}` | Done |
+| `{"ok": false, "error": "...", "code": "..."}` | Failed. Python raises [`NativeModuleError`][pythonnative.sdk.NativeModuleError] |
+| `{"pending": true}` | The result follows in a `module` message with the same `call_id` |
+
+If the Python coroutine that's waiting is canceled, native code is told, and can stop the work.
+Events that a module sends on its own have the form `{"event": "...", "payload": ...}`.
+
+Any views that are queued are mounted before a module call runs, so a module can rely on the views
+that Python has committed.
+
+## Lists
+
+A `FlatList` or `SectionList` sends its rows as a dataset, separately from the row components. The
+dataset holds a key, a revision, and an estimated height for each row. The native list needs only
+that to scroll, and it asks Python for the components of the rows it's about to show.
+
+After the first full copy, a commit carries a patch in the list's `dataset` prop, with the revision
+it applies to:
+
+| Change | Payload |
+| --- | --- |
+| `reset` | A list of `[key, revision, extent, sticky]` rows. It must be the first change |
+| `i` | Index, row |
+| `u` | Row, replacing the one with the same key |
+| `d` | Key |
+| `m` | Key, new index |
+
+Keys are unique, nonempty strings. The core keeps one copy of the dataset to check patches against
+and another for the UI thread to read, so scrolling never waits for a commit.
+
+## Contracts
+
+A contract lists a component's props, events, and commands, or a module's methods, with their
+types. PythonNative derives contracts from Python dataclasses and type annotations.
+[`pn codegen`](../guides/native-contracts.md) turns them into Swift and Kotlin types.
+
+At startup Python checks two things before anything is rendered: that the core has the same
+protocol version, and that the native code was compiled with the same contracts, by comparing a
+fingerprint. The contracts include those of the app's capabilities and plugins, so the fingerprint
+differs from app to app. A mismatch stops the app with this message:
+
+```text
+Native component contracts changed. Rebuild the app with 'pn run'.
+```
 
 ## The browser preview
 
-Under `pn preview` the renderer core runs in the page, compiled to
-WebAssembly (`devserver/static/core/pn_core.wasm`), and
-[`WebTransport`][pythonnative.bridge.web.WebTransport] forwards each call
-Python makes into the core over the dev server's WebSocket.
-`load_contracts`, `commit`, `layout`, `command`, `motion`, `shared_read`,
-and `measure` become requests that the page answers with the core's own JSON reply.
-Envelopes travel as the text Python serialized, so the core parses each one
-once. Everything the core emits, and every command result, comes back as a
-callback, as on device. Python waits for each reply on the calling thread
-(the commit worker for commits, the application loop for the rest); the
-page never waits for Python.
+In `pn preview`, the core runs in the page as WebAssembly, and the calls Python would make through
+`ctypes` go over the dev server's WebSocket instead. The messages are the same. Python waits for
+each answer, and the page never waits for Python.
 
-The page is single-threaded, so the core's callbacks run where the
-platforms use threads:
+A page has one thread, so what's separate on a device takes turns here. Text and controls are
+measured in the middle of a commit, using the page's own fonts. Mounting happens in a microtask
+after it, and animations run in `requestAnimationFrame`. A page that reloads starts with an empty
+core, so Python sends the contracts again and mounts the app from the start.
 
-- `measure` and `baseline` run synchronously inside the commit or layout
-  that asks. The page builds a prototype element from the props and
-  measures it with the fonts and styles it renders with, which backs the
-  `text` and `intrinsic` modes. A `native` leaf (a plugin's view) has no
-  browser widget, so it measures as the labeled placeholder the page
-  draws for it.
-- `schedule_mount` drains the queue in a microtask, `schedule_work` runs
-  `pn_core_work` on a timer, and `request_frames` starts a
-  `requestAnimationFrame` loop that calls `pn_core_animation_frame`.
-- Module calls drain pending mounts first, as on iOS and Android, so
-  `Host.attach_root` always finds the root view Python committed.
+See [Browser preview](../guides/browser-preview.md) for what the preview can and can't show.
 
-Stack screens, presented modal sheets, and the portal layer report their
-sizes with `pn_core_report_container`; a loaded image reports its size
-with `pn_core_report_intrinsic`; and a text input asks to be measured
-again with `pn_core_invalidate` as the user types. DOM pointer events go
-to `pn_core_pointer`, and gesture deadlines poll on timers. A page that
-reconnects starts with a fresh core, so Python compiles the contracts
-into it again before its next commit.
+## Trace the bridge
 
-## Profiling the boundary
+Set `PN_PROFILE` to record rendering, serialization, and the core's work for each commit.
+[Profiling](../guides/dev-workflow.md#profiling) explains how to collect and open the trace. The
+`validate_ns`, `commit_ns`, and `layout_ns` values from the acknowledgements show up in it as native
+samples.
 
-`PN_PROFILE` traces rendering, serialization, and the core's work for each
-commit. The acknowledgement's `validate_ns`, `commit_ns`, and `layout_ns`
-appear as native samples on a separate trace track, placed at host receipt
-without assuming synchronized clocks, beside the commit worker's
-`commit_wait`. Work counters report commits, operations, bytes, layout
-requests, queued commits, and views in the core's shadow tree. These
-counters and host timings aren't device frame-rate claims.
+## Next steps
+
+- [Native views](native-views.md): what happens to a mount transaction when it arrives.
+- [Bridge API](../api/bridge.md): the Python classes that send and decode these messages.
+- [Testing what the platform mounts](../guides/testing.md#testing-what-the-platform-mounts): read
+  transactions, commands, and module calls in a test.

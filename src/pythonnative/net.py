@@ -1,41 +1,45 @@
 """Async HTTP client (``pn.fetch``).
 
 A small, dependency-free coroutine wrapper around
-:mod:`urllib.request`. Operates on bytes internally and exposes a
-:class:`Response` with `text()`, `json()`, and `bytes` accessors.
+``urllib.request``. Operates on bytes internally and exposes a
+``Response`` with `text()`, `json()`, and `bytes` accessors.
 
 It covers what a mobile app reaches for: JSON APIs, multipart uploads
 (``files=``) with progress, and streamed downloads (``stream=True``). For
-HTTP/2 or connection pooling, integrate ``httpx`` or ``aiohttp`` directly.
+HTTP/2 or connection pooling, use ``httpx``.
 WebSockets are in [`pythonnative.websocket`][pythonnative.websocket].
 
 Example:
     ```python
+    from pathlib import Path
+
     import pythonnative as pn
 
 
-    async def load_user(user_id):
+    async def load_user(user_id: int) -> dict[str, str]:
         resp = await pn.fetch(
             f"https://api.example.com/users/{user_id}",
             headers={"Accept": "application/json"},
         )
         resp.raise_for_status()
-        return resp.json()
+        user: dict[str, str] = resp.json()
+        return user
 
 
-    async def upload_photo(path):
+    async def upload_photo(path: Path) -> None:
         resp = await pn.fetch(
             "https://api.example.com/photos",
             method="POST",
             body={"caption": "Trailhead"},
-            files={"photo": Path(path)},
+            files={"photo": path},
             on_upload_progress=lambda sent, total: print(sent, "of", total),
         )
         resp.raise_for_status()
 
 
-    async def download(url, destination):
+    async def download(url: str, destination: Path) -> None:
         resp = await pn.fetch(url, stream=True)
+        resp.raise_for_status()
         with open(destination, "wb") as out:
             async for chunk in resp.chunks():
                 out.write(chunk)
@@ -93,8 +97,9 @@ class Response:
         status: HTTP status code (e.g. ``200``).
         url: Final URL after any redirects.
         headers: Response headers, case-insensitive.
-        content: Raw response body. With ``stream=True``, it stays empty until
-            [`read`][pythonnative.net.Response.read] fills it.
+        content: The raw body. With ``stream=True``, it stays empty until
+            [`read`][pythonnative.net.Response.read] fills it, except for an
+            error status, whose body is read right away.
     """
 
     status: int
@@ -120,7 +125,8 @@ class Response:
 
         Raises:
             RuntimeError: If the response wasn't requested with ``stream=True``,
-                or its body was already read.
+                its body was already read, or its status is an error. Call
+                ``raise_for_status`` first.
         """
         stream = self._stream
         if stream is None:
@@ -169,13 +175,23 @@ class Response:
         return json.loads(self.text())
 
     def raise_for_status(self) -> None:
-        """Raise [`HTTPError`][pythonnative.net.HTTPError] for non-2xx responses."""
+        """Raise an error unless the status is in the 200s.
+
+        Raises:
+            HTTPError: If the status isn't in the 200s.
+        """
         if not self.ok:
             raise HTTPError(self.status, self.url, self.text())
 
 
 class HTTPError(Exception):
-    """Raised by [`Response.raise_for_status`][pythonnative.net.Response.raise_for_status]."""
+    """Raised by [`Response.raise_for_status`][pythonnative.net.Response.raise_for_status].
+
+    Attributes:
+        status: The HTTP status code.
+        url: The URL that was requested.
+        body: The response's text.
+    """
 
     def __init__(self, status: int, url: str, body: str) -> None:
         super().__init__(f"HTTP {status} from {url}: {body[:200]}")
@@ -225,11 +241,12 @@ async def fetch(
         body: Request body. ``bytes`` are sent as-is; ``str`` is
             UTF-8 encoded; ``dict`` is JSON-encoded with a
             ``Content-Type: application/json`` header added (unless
-            already supplied).
+            already supplied). A value JSON can't hold, such as a date, is
+            sent as a string.
         params: Optional mapping of query-string parameters appended
             to ``url`` (urlencoded).
-        timeout: Seconds to wait for the response (excluding the
-            time spent on DNS / connect).
+        timeout: Seconds that connecting, and each wait for more data, may
+            take. It isn't a limit on the whole request.
         files: Files to send as a ``multipart/form-data`` body, by field name.
             Each value is a ``Path``, raw ``bytes``, or a
             ``(filename, Path | bytes, content_type)`` tuple. ``body``, when a
@@ -241,10 +258,15 @@ async def fetch(
             ``(bytes_sent, bytes_total)`` as the body goes out.
 
     Returns:
-        A [`Response`][pythonnative.net.Response].
+        A [`Response`][pythonnative.net.Response]. An error status such as 404
+        returns one too. Call
+        [`raise_for_status`][pythonnative.net.Response.raise_for_status] to
+        turn it into an exception.
 
     Raises:
-        TimeoutError: If the request doesn't complete within
+        ValueError: If ``url`` isn't absolute.
+        TypeError: If ``body`` isn't bytes, a string, or a mapping.
+        TimeoutError: If connecting or waiting for data takes longer than
             ``timeout`` seconds.
         OSError: For network errors (DNS failure, connection refused,
             etc.), re-raised from ``urllib``.

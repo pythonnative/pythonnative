@@ -1,4 +1,4 @@
-"""Layout animations: views entering, exiting, and moving (RFC 0009).
+"""Layout animations: views entering, exiting, and moving.
 
 Every view-like component takes ``entering=``, ``exiting=``, and
 ``layout=``:
@@ -55,14 +55,27 @@ __all__ = [
 ]
 
 Edge = Literal["left", "right", "top", "bottom"]
+"""A side of the window."""
 
 
 @dataclass(frozen=True)
 class LayoutValues:
     """What a custom layout animation worklet receives.
 
-    ``target_*`` is where the view ends (entering and layout), ``current_*``
-    where it is (exiting and layout), and ``window_*`` the window's size.
+    Distances are in points. An entering animation has no current frame, and an
+    exiting one has no target frame.
+
+    Attributes:
+        target_x: Left edge of the frame the view ends at.
+        target_y: Top edge of the frame the view ends at.
+        target_width: Width the view ends at.
+        target_height: Height the view ends at.
+        current_x: Left edge of the frame the view has now.
+        current_y: Top edge of the frame the view has now.
+        current_width: Width the view has now.
+        current_height: Height the view has now.
+        window_width: Width of the window.
+        window_height: Height of the window.
     """
 
     target_x: float = 0
@@ -102,35 +115,86 @@ class _Preset:
 
 @dataclass(frozen=True)
 class FadeIn(_Preset):
-    """Fade from transparent to the view's opacity."""
+    """Fade from transparent to the view's opacity.
+
+    Attributes:
+        duration: Length in milliseconds. Ignored when ``spring`` is set.
+        delay: Milliseconds to wait before starting.
+        easing: An [`Easing`][pythonnative.Easing] curve, or its name. ``None``
+            is ease-in-out. Ignored when ``spring`` is set.
+        spring: A [`Spring`][pythonnative.Spring] to use instead of a duration.
+        reduce_motion: ``"system"`` follows the user's Reduce Motion setting,
+            ``"always"`` skips the animation, and ``"never"`` always runs it.
+    """
 
     kind = "fade_in"
 
 
 @dataclass(frozen=True)
 class FadeOut(_Preset):
-    """Fade to transparent."""
+    """Fade to transparent.
+
+    Attributes:
+        duration: Length in milliseconds. Ignored when ``spring`` is set.
+        delay: Milliseconds to wait before starting.
+        easing: An [`Easing`][pythonnative.Easing] curve, or its name. ``None``
+            is ease-in-out. Ignored when ``spring`` is set.
+        spring: A [`Spring`][pythonnative.Spring] to use instead of a duration.
+        reduce_motion: ``"system"`` follows the user's Reduce Motion setting,
+            ``"always"`` skips the animation, and ``"never"`` always runs it.
+    """
 
     kind = "fade_out"
 
 
 @dataclass(frozen=True)
 class ZoomIn(_Preset):
-    """Grow from nothing to full size."""
+    """Grow from nothing to full size.
+
+    Attributes:
+        duration: Length in milliseconds. Ignored when ``spring`` is set.
+        delay: Milliseconds to wait before starting.
+        easing: An [`Easing`][pythonnative.Easing] curve, or its name. ``None``
+            is ease-in-out. Ignored when ``spring`` is set.
+        spring: A [`Spring`][pythonnative.Spring] to use instead of a duration.
+        reduce_motion: ``"system"`` follows the user's Reduce Motion setting,
+            ``"always"`` skips the animation, and ``"never"`` always runs it.
+    """
 
     kind = "zoom_in"
 
 
 @dataclass(frozen=True)
 class ZoomOut(_Preset):
-    """Shrink to nothing."""
+    """Shrink to nothing.
+
+    Attributes:
+        duration: Length in milliseconds. Ignored when ``spring`` is set.
+        delay: Milliseconds to wait before starting.
+        easing: An [`Easing`][pythonnative.Easing] curve, or its name. ``None``
+            is ease-in-out. Ignored when ``spring`` is set.
+        spring: A [`Spring`][pythonnative.Spring] to use instead of a duration.
+        reduce_motion: ``"system"`` follows the user's Reduce Motion setting,
+            ``"always"`` skips the animation, and ``"never"`` always runs it.
+    """
 
     kind = "zoom_out"
 
 
 @dataclass(frozen=True)
 class SlideIn(_Preset):
-    """Slide in from beyond the window's ``edge``."""
+    """Slide in from beyond the window's ``edge``.
+
+    Attributes:
+        duration: Length in milliseconds. Ignored when ``spring`` is set.
+        delay: Milliseconds to wait before starting.
+        easing: An [`Easing`][pythonnative.Easing] curve, or its name. ``None``
+            is ease-in-out. Ignored when ``spring`` is set.
+        spring: A [`Spring`][pythonnative.Spring] to use instead of a duration.
+        reduce_motion: ``"system"`` follows the user's Reduce Motion setting,
+            ``"always"`` skips the animation, and ``"never"`` always runs it.
+        edge: The window edge it slides from.
+    """
 
     edge: Edge = "right"
     kind = "slide_in"
@@ -141,7 +205,18 @@ class SlideIn(_Preset):
 
 @dataclass(frozen=True)
 class SlideOut(_Preset):
-    """Slide out past the window's ``edge``."""
+    """Slide out past the window's ``edge``.
+
+    Attributes:
+        duration: Length in milliseconds. Ignored when ``spring`` is set.
+        delay: Milliseconds to wait before starting.
+        easing: An [`Easing`][pythonnative.Easing] curve, or its name. ``None``
+            is ease-in-out. Ignored when ``spring`` is set.
+        spring: A [`Spring`][pythonnative.Spring] to use instead of a duration.
+        reduce_motion: ``"system"`` follows the user's Reduce Motion setting,
+            ``"always"`` skips the animation, and ``"never"`` always runs it.
+        edge: The window edge it slides out to.
+    """
 
     edge: Edge = "right"
     kind = "slide_out"
@@ -152,14 +227,34 @@ class SlideOut(_Preset):
 
 @dataclass(frozen=True)
 class LinearTransition(_Preset):
-    """Move and resize from the old frame to the new one."""
+    """Move and resize from the old frame to the new one.
+
+    Attributes:
+        duration: Length in milliseconds. Ignored when ``spring`` is set.
+        delay: Milliseconds to wait before starting.
+        easing: An [`Easing`][pythonnative.Easing] curve, or its name. ``None``
+            is ease-in-out. Ignored when ``spring`` is set.
+        spring: A [`Spring`][pythonnative.Spring] to use instead of a duration.
+        reduce_motion: ``"system"`` follows the user's Reduce Motion setting,
+            ``"always"`` skips the animation, and ``"never"`` always runs it.
+    """
 
     kind = "linear"
 
 
 @dataclass(frozen=True)
 class FadingTransition(_Preset):
-    """Fade out at the old frame, then fade in at the new one."""
+    """Fade out at the old frame, then fade in at the new one.
+
+    Attributes:
+        duration: Length in milliseconds. Ignored when ``spring`` is set.
+        delay: Milliseconds to wait before starting.
+        easing: An [`Easing`][pythonnative.Easing] curve, or its name. ``None``
+            is ease-in-out. Ignored when ``spring`` is set.
+        spring: A [`Spring`][pythonnative.Spring] to use instead of a duration.
+        reduce_motion: ``"system"`` follows the user's Reduce Motion setting,
+            ``"always"`` skips the animation, and ``"never"`` always runs it.
+    """
 
     kind = "fading"
 
@@ -172,6 +267,18 @@ class Keyframes:
     colors blend, and ``transform`` lists blend entry by entry when their
     shapes match.
 
+    Attributes:
+        frames: Style at each point of progress.
+        duration: Total milliseconds.
+        delay: Milliseconds before it starts.
+        easings: The curve leading into a keyframe, by its progress point.
+        reduce_motion: ``"system"`` follows the user's Reduce Motion setting,
+            ``"always"`` skips the animation, and ``"never"`` always runs it.
+
+    Raises:
+        ValueError: If there are fewer than two keyframes, or a point isn't
+            between 0 and 1.
+
     Example:
         ```python
         Keyframes(
@@ -183,12 +290,6 @@ class Keyframes:
             duration=400,
         )
         ```
-
-    Attributes:
-        frames: Style at each point of progress.
-        duration: Total milliseconds.
-        delay: Milliseconds before it starts.
-        easings: The curve leading into a keyframe, by its progress point.
     """
 
     frames: Mapping[float, Style]

@@ -1,171 +1,234 @@
 # Forms
 
-A sign-up form with controlled inputs, basic validation, and a submit
-handler. Demonstrates [`TextInput`][pythonnative.TextInput],
-controlled patterns with [`use_state`][pythonnative.use_state], and
-how to wire submission.
+A form people don't hate has to decide when to complain, what to do while it's sending, and how to say no. This page
+builds a sign-up form that gets those right, in three steps you can lift one at a time.
 
-Paste it into `app/main.py` of a project scaffolded with `pn init`,
-then run `pn preview app.main.SignUp`.
+## Show an error after someone leaves the field
 
-## The code
+If you complain too early, the email field turns red at the first letter. If you wait for the button, people find out at
+the end. The moment in between is when they move on, which `on_blur` tells you:
 
-```python
+```python live="forms-validation" height="330" alt="A form with an email and a password field and a Create account button"
 from collections.abc import Callable
 
 import pythonnative as pn
 
 
-def is_valid_email(s: str) -> bool:
-    return "@" in s and "." in s.split("@", 1)[-1]
+def check_email(value: str) -> str:
+    name, _, domain = value.partition("@")
+    return "" if name and "." in domain else "Enter an email like ada@example.com"
+
+
+def check_password(value: str) -> str:
+    missing = 8 - len(value)
+    return f"Add {missing} more characters" if missing > 0 else ""
 
 
 @pn.component
-def LabeledInput(
+def Field(
     label: str,
     value: str,
     on_change: Callable[[str], None],
-    placeholder: str = "",
-    error: str | None = None,
+    error: str,
     secure: bool = False,
 ) -> pn.Node:
+    colors = pn.use_theme().colors
+    left, set_left = pn.use_state(False)
+    problem = error if left else ""
+    border = pn.style(height=46, border_width=1, border_radius=10)
+    tint = pn.style(border_color=colors.error if problem else colors.border)
     return pn.Column(
-        pn.Text(label, style={"font_size": 14, "bold": True}),
+        pn.Text(label, style=pn.style(font_size=14, font_weight="600", color=colors.text)),
         pn.TextInput(
             value=value,
             on_change=on_change,
-            placeholder=placeholder,
+            on_blur=lambda: set_left(True),
             secure=secure,
+            auto_capitalize="none",
+            accessibility_label=label,
+            style=[border, tint],
         ),
-        pn.Text(
-            error or "",
-            style={"font_size": 12, "color": "#ff3b30"},
-        ),
-        style={"gap": 4},
+        pn.Text(problem, style=pn.style(font_size=13, height=18, color=colors.error)),
+        style=pn.style(gap=6),
     )
 
 
 @pn.component
-def SignUp() -> pn.Node:
-    name, set_name = pn.use_state("")
+def App() -> pn.Node:
     email, set_email = pn.use_state("")
     password, set_password = pn.use_state("")
-    submitting, set_submitting = pn.use_state(False)
-    submitted, set_submitted = pn.use_state(False)
-
-    name_error = "Name is required" if not name.strip() else None
-    email_error = "Enter a valid email" if email and not is_valid_email(email) else None
-    password_error = "At least 8 characters" if password and len(password) < 8 else None
-
-    has_errors = bool(name_error or email_error or password_error)
-    can_submit = bool(name and email and password) and not has_errors and not submitting
-
-    def submit() -> None:
-        if not can_submit:
-            return
-        set_submitting(True)
-        # Simulate work; in a real app, post to an API here.
-        set_submitted(True)
-        set_submitting(False)
-
-    if submitted:
-        return pn.Column(
-            pn.Text("Welcome!", style={"font_size": 28, "bold": True}),
-            pn.Text(f"Account created for {name}.", style={"font_size": 16}),
-            style={"gap": 8, "padding": 16},
-        )
-
-    return pn.ScrollView(
-        pn.Column(
-            pn.Text("Sign up", style={"font_size": 28, "bold": True}),
-            LabeledInput(
-                label="Name",
-                value=name,
-                on_change=set_name,
-                placeholder="Ada Lovelace",
-                error=name_error if name else None,
-            ),
-            LabeledInput(
-                label="Email",
-                value=email,
-                on_change=set_email,
-                placeholder="ada@example.com",
-                error=email_error,
-            ),
-            LabeledInput(
-                label="Password",
-                value=password,
-                on_change=set_password,
-                placeholder="At least 8 characters",
-                error=password_error,
-                secure=True,
-            ),
-            pn.Button(
-                "Submitting..." if submitting else "Create account",
-                on_press=submit,
-                disabled=not can_submit,
-            ),
-            style={"gap": 12, "padding": 16, "align_items": "stretch"},
-        )
+    problems = [check_email(email), check_password(password)]
+    return pn.Column(
+        Field("Email", email, set_email, problems[0]),
+        Field("Password", password, set_password, problems[1], secure=True),
+        pn.Button("Create account", disabled=any(problems)),
+        style=pn.style(flex=1, gap=8, padding=24),
     )
 ```
 
-## What's going on
+Type half an email, and move to the password. Then go back and fix it: the message goes away the moment the address is
+right, because errors aren't stored anywhere. Each render checks the current text, and `left` only decides whether to
+show the answer.
 
-- Each input is **controlled**: its `value` comes from state, and its
-  `on_change` writes back into state. There is no separate "form
-  state" object; the component itself is the source of truth.
-- Validation is computed each render. Showing an error message only
-  *after* the user has typed (the `if name` guard) avoids the "every
-  field is red on first paint" trap.
-- `can_submit` derives from the inputs and the in-flight state. The
-  button is disabled while `submitting` is true, and the label
-  reflects what's happening.
-- The success view is just a different render path; no navigation is
-  needed for a one-screen form.
+Two smaller things keep the form calm. The message has a fixed height even when it's empty, so the fields below don't
+jump. And it says what to do next, not that the input is invalid.
 
-## Async submission
+## Send it, and handle a no
 
-For a real submission flow, hand the work to `asyncio`:
+Sending can fail for reasons no check on the device could know, such as a name that's taken. A screen that sends something
+is always in one of a few states, so store that state, and not a pile of flags that can contradict each other:
 
-```python
+```python live="forms-submit" height="250" alt="A field for a username with a Claim it button"
 import asyncio
 
+import pythonnative as pn
 
-def submit() -> None:
-    if not can_submit:
-        return
-    set_submitting(True)
+TAKEN = {"ada", "grace"}
 
-    async def go() -> None:
+
+async def claim(username: str) -> None:
+    await asyncio.sleep(1)  # Your request goes here.
+    if username in TAKEN:
+        raise ValueError(f"{username} is taken. Try {username}2.")
+
+
+@pn.component
+def App() -> pn.Node:
+    colors = pn.use_theme().colors
+    username, set_username = pn.use_state("ada")
+    phase, set_phase = pn.use_state("editing")
+    problem, set_problem = pn.use_state("")
+
+    async def submit() -> None:
+        set_phase("sending")
+        set_problem("")
         try:
-            await api.create_account(name=name, email=email, password=password)
-            set_submitted(True)
-        except Exception as exc:
-            set_form_error(str(exc))
-        finally:
-            set_submitting(False)
+            await claim(username)
+        except ValueError as error:
+            set_problem(str(error))
+            set_phase("editing")
+        else:
+            set_phase("done")
 
-    pn.run_async(go())
+    if phase == "done":
+        return pn.Column(
+            pn.Icon("circle-check", size=44, color=colors.success),
+            pn.Text(f"Welcome, {username}", style=pn.style(font_size=22, bold=True)),
+            style=pn.style(flex=1, gap=12, align_items="center", justify_content="center"),
+        )
+
+    sending = phase == "sending"
+    return pn.Column(
+        pn.Text("Choose a username", style=pn.style(font_size=22, bold=True)),
+        pn.TextInput(
+            value=username,
+            on_change=set_username,
+            editable=not sending,
+            auto_capitalize="none",
+            style=pn.style(height=46),
+        ),
+        pn.Text(problem, style=pn.style(font_size=14, height=20, color=colors.error)),
+        pn.Button(
+            "Claiming..." if sending else "Claim it",
+            on_press=submit,
+            disabled=sending or not username,
+        ),
+        style=pn.style(flex=1, gap=10, padding=24, justify_content="center"),
+    )
 ```
 
-`pn.run_async` runs the coroutine on the application loop in the
-component's task scope, so it's cancelled if the form unmounts first.
-You can also pass an `async def` handler straight to `on_press`.
+Press the button to see it refused, and then change the name. While it's sending, the button is disabled, so a second tap
+can't claim twice, and the field is locked, so what's on screen is what was sent. When the server says no, everything the
+user typed is still there.
 
-Wrap state updates that touch the same screen in a single setter when
-possible (e.g., a single `dispatch` from a reducer) so the page only
-re-renders once per user-visible change.
+`submit` is an `async` handler, and it belongs to the component. If the user leaves the screen while it's waiting, it's
+canceled, and nothing tries to update a form that's gone.
 
-## Validation libraries
+## Move through it from the keyboard
 
-The validation here is hand-rolled for clarity. For more elaborate
-forms, any pure-Python validation library (`pydantic`, `cerberus`,
-`marshmallow`) drops in: validate from the input dict on each render,
-and surface the resulting errors next to the inputs.
+On a phone, the return key should go to the next field, and the last one should send. Give each field a `ref`, and focus the
+next one from `on_submit`:
+
+```python live="forms-keyboard" height="230" alt="Two address fields, one above the other"
+import pythonnative as pn
+
+
+@pn.component
+def App() -> pn.Node:
+    street, set_street = pn.use_state("")
+    city, set_city = pn.use_state("")
+    saved, set_saved = pn.use_state("")
+    city_field = pn.use_ref()
+    box = pn.style(height=46)
+
+    return pn.KeyboardAvoidingView(
+        pn.Column(
+            pn.TextInput(
+                value=street,
+                on_change=set_street,
+                placeholder="Street",
+                return_key_type="next",
+                blur_on_submit=False,
+                on_submit=lambda _: city_field.current.focus(),
+                style=box,
+            ),
+            pn.TextInput(
+                ref=city_field,
+                value=city,
+                on_change=set_city,
+                placeholder="City",
+                return_key_type="done",
+                on_submit=lambda _: set_saved(f"Shipping to {street}, {city}"),
+                style=box,
+            ),
+            pn.Text(saved),
+            style=pn.style(gap=14, padding=24),
+        ),
+        style=pn.style(flex=1, justify_content="center"),
+    )
+```
+
+`return_key_type` changes the word on the key, and `blur_on_submit=False` keeps the keyboard up between fields.
+[`KeyboardAvoidingView`][pythonnative.KeyboardAvoidingView] makes room for the keyboard, so the field you're typing in stays in
+view. Put a [`ScrollView`][pythonnative.ScrollView] inside it when a form is taller than what's left.
+
+It's also worth asking for the right keyboard. `keyboard_type="email_address"` puts the @ within reach, and
+`text_content_type` lets iOS offer a saved password or the code from a text message.
+
+## Test the rules and the form apart
+
+The checks are ordinary functions, so most of the cases need no screen at all. Save one test for the timing:
+
+```python
+from app.main import App, check_email
+
+from pythonnative.testing import render
+
+
+def test_email_rules() -> None:
+    assert check_email("ada@example.com") == ""
+    assert check_email("ada@example")
+    assert check_email("@example.com")
+
+
+def test_complains_only_after_leaving_the_field() -> None:
+    screen = render(App())
+    email = screen.get_by_label("Email")
+    screen.change_text(email, "ada")
+    assert screen.query_by_text("Enter an email like ada@example.com") is None
+    screen.fire(email, "on_blur")
+    assert screen.get_by_text("Enter an email like ada@example.com")
+```
+
+## Use a validation library
+
+A library such as [Pydantic](https://docs.pydantic.dev/) fits the same way. Validate while rendering, or in `submit`, and turn its
+errors into one message per field. If it isn't pure Python, check that it has
+[wheels for iOS and Android](../guides/pypi-packages.md) first.
 
 ## Next steps
 
-- Render a dynamic list: [Lists](lists.md).
-- Wire forms into navigation: [Navigation](navigation.md).
-- Make the form theme-aware: [Styling guide](../guides/styling.md).
+- [See every `TextInput` option](../api/components/text-input.md), from limits on length to formatting as you type.
+- [Keep a draft](../guides/state.md#keep-it-after-a-restart) if the app closes halfway through.
+- [Send it for real](../guides/async.md) with a request that can time out.
+- [Warn about unsaved changes](../guides/navigation.md#ask-before-discarding-changes) before the screen closes.

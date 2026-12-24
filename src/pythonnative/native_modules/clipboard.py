@@ -23,7 +23,7 @@ from .registry import native_module
 
 
 class Clipboard:
-    """System clipboard interface (synchronous).
+    """Read and write the system clipboard.
 
     Raises:
         NativeModuleError: If the native module reports a failure.

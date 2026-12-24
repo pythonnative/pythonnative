@@ -1,4 +1,9 @@
-# Mutation ops
+# Mutations
+
+!!! note "Internal"
+
+    Apps don't need this module, and it can change in any release. It's documented
+    for contributors and for tools that build on PythonNative.
 
 Four record types describe every change to the native view tree:
 create, update, insert, and destroy. The

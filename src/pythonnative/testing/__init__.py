@@ -2,27 +2,35 @@
 
 ```python
 import pythonnative as pn
-from pythonnative.testing import render, render_hook, wait_for, within
+from pythonnative.testing import render
 
 @pn.component
-def Counter():
+def Counter() -> pn.Node:
     count, set_count = pn.use_state(0)
     return pn.Column(
         pn.Text(f"Count: {count}"),
         pn.Button("+", on_press=lambda: set_count(count + 1)),
     )
 
-def test_counter_increments():
+def test_counter_increments() -> None:
     result = render(Counter())
     result.press(result.get_by_role("button", name="+"))
     assert result.get_by_text("Count: 1")
 
-def test_use_state():
-    hook = render_hook(lambda: pn.use_state("a"))
+```
+
+A bare hook and a component with a timer:
+
+```python
+def use_name() -> tuple[str, Callable[[str], None]]:
+    return pn.use_state("a")
+
+def test_use_name() -> None:
+    hook = render_hook(use_name)
     hook.act(lambda: hook.current[1]("b"))
     assert hook.current[0] == "b"
 
-def test_timer(pn_clock):
+def test_timer(pn_clock: FakeClock) -> None:
     result = render(Toast())            # hides itself after asyncio.sleep(3)
     pn_clock.advance(3.0)               # timers fire, no real sleep
     assert wait_for(lambda: result.query_by_text("Saved") is None)
