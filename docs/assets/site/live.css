@@ -3,7 +3,7 @@
 /* The window sits on a stage above its code, or beside it where there's room for both. */
 .pn-live { container-type: inline-size; margin: 1.2rem 0 1.6rem; }
 .pn-live__box { display: grid; border: 1px solid var(--pn-line); border-radius: var(--pn-radius); overflow: hidden; }
-.pn-live__code { min-width: 0; }
+.pn-live__code { min-width: 0; background: var(--md-code-bg-color); }
 .md-typeset .pn-live__code .highlight { margin: 0; }
 .md-typeset .pn-live__code pre { margin: 0; border: 0; border-radius: 0; }
 .md-typeset .pn-live__code pre > code { border-radius: 0; }

@@ -137,7 +137,7 @@ You need Python 3.13 or newer. The browser preview needs nothing else, so you
 can put off installing Xcode and Android Studio until you want a device.
 
 [Get started](getting-started.md){ .md-button .md-button--primary }
-[See the examples](examples.md){ .md-button }
+[Follow the tutorial](tutorial.md){ .md-button }
 
 </div>
 

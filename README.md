@@ -17,7 +17,9 @@
 
 <p align="center">
   <a href="https://pythonnative.com/">Documentation</a> ·
-  <a href="https://pythonnative.com/getting-started/">Getting Started</a> ·
+  <a href="https://pythonnative.com/getting-started/">Get started</a> ·
+  <a href="https://pythonnative.com/tutorial/">Tutorial</a> ·
+  <a href="https://pythonnative.com/playground/">Playground</a> ·
   <a href="https://pythonnative.com/examples/">Examples</a> ·
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
@@ -93,7 +95,13 @@ pn submit ios       # upload the latest release build
 
 ## Documentation
 
-Visit [pythonnative.com](https://pythonnative.com/) for the full documentation, including getting started guides, platform-specific instructions for Android and iOS, API reference, and working examples.
+The documentation is at [pythonnative.com](https://pythonnative.com/):
+
+- [Get started](https://pythonnative.com/getting-started/): install PythonNative and run an app in your browser, then on a phone.
+- [Tutorial](https://pythonnative.com/tutorial/): build a complete app step by step.
+- [Playground](https://pythonnative.com/playground/): try it without installing anything.
+- [Guides](https://pythonnative.com/guides/) and [API reference](https://pythonnative.com/api/pythonnative/): look up a task or a name.
+- [Examples](https://pythonnative.com/examples/): read whole apps.
 
 ## Contributing
 

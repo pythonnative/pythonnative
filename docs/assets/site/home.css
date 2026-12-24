@@ -43,7 +43,7 @@
 .pn-section:first-of-type { margin-top: 2.4rem; }
 .md-typeset .pn-section__title { font-size: 1.7rem; margin: 0 0 0.6rem; }
 .pn-section > p { max-width: 34rem; }
-.md-typeset .pn-section .grid.cards > ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.md-typeset .pn-section .grid.cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
 @media screen and (min-width: 48em) {
   .pn-split { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: center; }
 }
