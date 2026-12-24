@@ -1,14 +1,21 @@
-# PythonNative
+---
+title: PythonNative
+description: Build native Android and iOS apps in Python. Function components and hooks, real UIKit and Android widgets, and one shared C++ renderer core.
+template: home.html
+hide:
+  - navigation
+  - toc
+  - footer
+---
 
-PythonNative is a cross-platform toolkit for building native **Android**
-and **iOS** apps in plain Python. The component model is React-style
-(function components plus hooks plus a reconciler); rendering and
-device APIs are native Swift and Kotlin, driven over a small bridge
-with one transaction per commit. Application components run in Python.
+<section class="pn-section" markdown>
 
-## A taste
+## A component is a function { .pn-section__title }
 
-```python
+Describe the screen for the current state. When state changes, PythonNative
+works out what's different and updates only those native views.
+
+```python live="home-counter" height="200" alt="A counter reading Count: 0 with an Add one button"
 import pythonnative as pn
 
 
@@ -16,133 +23,139 @@ import pythonnative as pn
 def Counter(initial: int = 0) -> pn.Node:
     count, set_count = pn.use_state(initial)
     return pn.Column(
-        pn.Text(f"Count: {count}", style=pn.style(font_size=24, bold=True)),
-        pn.Button("+", on_press=lambda: set_count(count + 1)),
-        style=pn.style(gap=12, padding=16),
+        pn.Text(f"Count: {count}", style=pn.style(font_size=28, bold=True)),
+        pn.Button("Add one", on_press=lambda: set_count(count + 1)),
+        style=pn.style(gap=12, padding=24, align_items="center"),
     )
 ```
 
-That same `Counter` mounts as a `UILabel` plus a `UIButton` inside a
-`UIView` on iOS, and as a `TextView` plus a `Button` inside a
-`FrameLayout` on Android. A shared C++ renderer core interprets
-`flex`, `padding`, and `position` with Yoga, off the UI thread.
-Platform controls and fonts supply their own intrinsic sizes.
+On iOS that's a `UILabel` and a `UIButton`. On Android it's a `TextView` and a
+`Button`. If you know React, you already know the model; if you don't, start
+with the [mental model](concepts/mental-model.md).
 
-## Why PythonNative?
+</section>
 
-- **Real native widgets.** UIKit and Android controls provide platform
-  behavior. Configure accessibility labels and roles, and test navigation
-  and interaction on each platform.
-- **A familiar component model**. If you know React or React Native,
-  you already know how PythonNative works.
-- **Python application code.** Components run on a dedicated asyncio
-  application thread. Validated commits connect Python state to native widgets.
-- **Ordinary asyncio.** One standard application loop runs Python work
-  independently of the native UI thread. Components can be `async def` and await data right in
-  the body, with [`Suspense`][pythonnative.Suspense] providing the
-  loading state declaratively. See the
-  [Async + data guide](guides/async.md).
-- **Typed from end to end.** A component's signature is its prop
-  list and it returns a [`pn.Node`][pythonnative.element.Node], so a
-  strict type checker verifies element trees, props, and conditional
-  children. [`pn.Style`][pythonnative.style.Style] is a `TypedDict`
-  with `Literal` enums for every fixed-value field, so mypy and your
-  editor catch typos in `align_items` or `font_weight` before the app
-  ever runs.
-- **Screens are components.** A screen's parameters are its route
-  params, so `nav.push(ItemScreen(id=42))` is a checked call.
-  Navigators are module-level values, and deep links come from each
-  screen's `path`. See [Navigation](guides/navigation.md).
-- **Native-backed navigation.** Every stack drives the platform's real
-  navigation controller (fragments on Android, `UINavigationController`
-  on iOS), so transitions, back gestures, and state preservation are
-  exactly what users expect from a first-class native app.
-- **One theme, typed style sheets, and stores.** A
-  [`Theme`][pythonnative.Theme] dataclass styles the app and its
-  navigators and follows dark mode;
-  [`StyleSheet`][pythonnative.StyleSheet] namespaces give styles typed
-  names; and a [`Store`][pythonnative.Store] holds app state with
-  targeted re-renders. See [Styling](guides/styling.md) and
-  [Managing state](guides/state.md).
-- **A Metro-style dev loop with PythonNative Go.** `pn start` runs one
-  dev server for the browser preview and every connected app, and prints
-  a QR code. PythonNative Go, a prebuilt dev client, runs any project
-  without native code on a simulator, emulator, or phone without
-  compiling the project. Save a file and each client Fast Refreshes in place, preserving
-  component state. See the [Development workflow](guides/dev-workflow.md)
-  and [PythonNative Go and DevTools](guides/devtools.md).
-- **DevTools and breakpoints.** A DevTools page shows the component tree
-  with props and hooks, a REPL inside the running app, problems,
-  network requests, and performance. VS Code attaches `debugpy`
-  breakpoints to the Python running on a phone. See
-  [Debugging](guides/debugging.md).
-- **Dev-mode diagnostics.** Uncaught errors show a full-screen error
-  screen with the component stack and your source instead of crashing; typos in style keys and
-  duplicate list keys print "did you mean" warnings; props that don't
-  match a component's annotations warn; conditional hooks raise at the
-  source. Every check is skipped in production, and
-  [`pn lint`](guides/linting.md) catches hook mistakes before you run
-  the app.
-- **Browser preview.** `pn preview` renders your app in a browser tab
-  inside a phone frame, through the same bridge protocol the Swift and
-  Kotlin runtimes speak, so you can iterate on UI, state, and
-  navigation in milliseconds (no simulator boot required). See the
-  [Browser preview guide](guides/browser-preview.md).
-- **Device features you opt into.** Video, audio, camera, maps, location,
-  notifications, push, pickers, sensors, biometrics, background tasks, and
-  in-app purchases are [capabilities](guides/capabilities/index.md): list
-  one in `[plugins].use` and only then does it compile into your app, so
-  an app never references a privacy-sensitive API it doesn't call.
-- **An extension SDK.** [`pythonnative.sdk`](api/sdk.md) lets you
-  wrap any platform widget as a first-class element with
-  type-checked props through
-  [`define_component`][pythonnative.sdk.define_component] and generates
-  the Swift and Kotlin contract from the same declaration.
-  [Native plugins](guides/native-plugins.md) use the same format as the
-  first-party capabilities, and a package in your requirements that ships
-  one is compiled in automatically.
-- **A path to the stores.** `pn build` refuses a release a store would
-  reject, `pn run --release` runs that configuration on a simulator or
-  emulator, and `pn submit` uploads it. CI proves the artifacts and the
-  request flow, but no real store submission has been verified yet. See
-  [Building for release](guides/building-for-release.md).
-- **Production failure handling.**
-  [`pn.set_error_handler`][pythonnative.set_error_handler] reports every
-  uncaught error, and a release build replaces a broken screen with a
-  fallback instead of leaving it stuck. See
-  [Error boundaries](guides/error-boundaries.md).
-- **A small surface.** A handful of element factories, a handful of
-  hooks, and three navigators.
+<section class="pn-section" markdown>
 
-## Quick links
+## Touch that never waits for Python { .pn-section__title }
 
-- New here? Start with [Getting started](getting-started.md).
-- Want to see it run right now? Try the
-  [Browser preview](guides/browser-preview.md).
-- Want the bigger picture? Read [Mental model](concepts/mental-model.md).
-- Want to see a real app? Read about [Field Notes](examples/fieldnotes.md).
-- Need a device feature? See [Capabilities](guides/capabilities/index.md).
-- Looking up an API? [Package overview](api/pythonnative.md).
-- Wrapping a custom widget? Read
-  [Custom native components](guides/custom-native-components.md).
-- Stuck on an error? Try [Troubleshooting](meta/troubleshooting.md).
+Mark a function with `@pn.worklet` and the renderer core runs it on the UI
+thread. The card follows your finger and springs back even while Python is busy.
 
-## Project status
+```python live="home-drag" height="260" alt="A yellow card labeled Drag me"
+import pythonnative as pn
+from pythonnative import gestures
 
-PythonNative is under active development. The public API documented
-on this site is the supported surface; expect breaking changes only at
-minor version bumps until 1.0. See the
-[Changelog](meta/changelog.md) for what shipped in each release.
 
-## Get involved
+@pn.component
+def Card() -> pn.Node:
+    x = pn.use_shared_value(0.0)
 
-- Source code:
-  [github.com/pythonnative/pythonnative](https://github.com/pythonnative/pythonnative).
-- File a bug or feature request:
-  [GitHub issues](https://github.com/pythonnative/pythonnative/issues).
-- Contribute: [Contributing](meta/contributing.md).
+    @pn.worklet
+    def follow(event: gestures.GestureEvent) -> None:
+        x.value = event.translation_x
 
-## Next steps
+    @pn.worklet
+    def release(event: gestures.GestureEvent) -> None:
+        x.value = pn.with_spring(0, velocity=event.velocity_x)
 
-- Install and scaffold your first project: [Getting started](getting-started.md).
-- Learn how the runtime fits together: [Architecture](concepts/architecture.md).
+    moved = pn.use_animated_style(
+        lambda: {"transform": [{"translate_x": x.value}, {"rotate": x.value / 12}]}
+    )
+    card = pn.View(
+        pn.Text("Drag me", style=pn.style(font_size=20, bold=True, color="#12202C")),
+        gestures=[gestures.Pan(on_change=follow, on_end=release)],
+        style=[pn.style(padding=48, border_radius=24, background_color="#F6CE53"), moved],
+    )
+    return pn.Column(card, style=pn.style(flex=1, justify_content="center", align_items="center"))
+```
+
+Read more in [Motion](guides/motion.md) and [Gestures](guides/gestures.md).
+
+</section>
+
+<section class="pn-section" markdown>
+
+## What you get { .pn-section__title }
+
+<div class="grid cards" markdown>
+
+-   **Native widgets**
+
+    Swift and Kotlin managers own real UIKit and Android views. Yoga computes
+    flexbox layout off the UI thread.
+
+    [How rendering works](concepts/architecture.md)
+
+-   **Typed end to end**
+
+    A component's signature is its props, and a screen's parameters are its
+    route params, so a type checker verifies `nav.push(ItemScreen(id=42))`.
+
+    [Navigation](guides/navigation.md)
+
+-   **Ordinary asyncio**
+
+    Await data inside a component, an effect, or an event handler. Leaving the
+    screen cancels the work it owned.
+
+    [Async and data](guides/async.md)
+
+-   **Fast Refresh everywhere**
+
+    Save a file and the browser, a simulator, and your phone update in place,
+    keeping component state.
+
+    [The dev loop](guides/dev-workflow.md)
+
+-   **Device features you opt into**
+
+    Camera, maps, location, notifications, purchases, and more compile in only
+    when `pythonnative.toml` lists them.
+
+    [Capabilities](guides/capabilities/index.md)
+
+-   **Your own native code**
+
+    Declare a contract in Python and generate the matching Swift and Kotlin.
+
+    [Native plugins](guides/native-plugins.md)
+
+</div>
+
+</section>
+
+<section class="pn-section pn-split" markdown>
+
+<div markdown>
+
+## Start in a minute { .pn-section__title }
+
+You need Python 3.13 or newer. The browser preview needs nothing else, so you
+can put off installing Xcode and Android Studio until you want a device.
+
+[Get started](getting-started.md){ .md-button .md-button--primary }
+[See the examples](examples.md){ .md-button }
+
+</div>
+
+```bash
+pip install pythonnative
+pn init my_app
+cd my_app
+pn preview
+```
+
+</section>
+
+<section class="pn-section" markdown>
+
+## Where the project stands { .pn-section__title }
+
+PythonNative is pre-1.0 and moving quickly. The API on this site is the
+supported surface, and breaking changes land in minor releases, each listed in
+the [changelog](meta/changelog.md). CI builds and runs release artifacts, but no
+app has been taken through a real store submission yet, so read
+[Building for release](guides/building-for-release.md) before you plan a launch.
+
+</section>

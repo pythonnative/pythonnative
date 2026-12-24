@@ -1,27 +1,31 @@
 site_name: PythonNative
-site_description: Cross-platform native UI toolkit for Android and iOS
+site_description: Build native Android and iOS apps in Python.
 site_author: Owen Carey
 site_url: https://pythonnative.com/
 repo_url: https://github.com/pythonnative/pythonnative
 repo_name: pythonnative/pythonnative
 edit_uri: edit/main/docs/
 
+# `docs/_site/` holds the machinery behind the site (theme overrides, hooks,
+# and the playground runtime), not pages.
+exclude_docs: |
+  /_site/
+
 theme:
   name: material
-  logo: assets/logo-256.jpg
+  custom_dir: docs/_site/overrides
+  logo: assets/brand/logo.webp
   favicon: assets/favicon.png
   features:
-    - announce.dismiss
     - content.action.edit
-    - content.action.view
     - content.code.annotate
     - content.code.copy
     - content.tabs.link
-    - content.tooltips
-    - navigation.expand
+    - navigation.footer
     - navigation.indexes
     - navigation.instant
     - navigation.instant.progress
+    - navigation.path
     - navigation.sections
     - navigation.tabs
     - navigation.tabs.sticky
@@ -29,28 +33,34 @@ theme:
     - navigation.tracking
     - search.highlight
     - search.suggest
-    - search.share
     - toc.follow
   palette:
+    - media: "(prefers-color-scheme)"
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/theme-light-dark
+        name: Switch to light mode
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: white
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-sunny
         name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: black
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-night
-        name: Switch to light mode
+        name: Follow the system setting
   font:
     text: Inter
     code: JetBrains Mono
   icon:
     repo: fontawesome/brands/github
     edit: material/pencil
-    view: material/eye
 
 extra:
   generator: false
@@ -64,129 +74,151 @@ extra:
 
 nav:
   - Home: index.md
-  - Getting Started: getting-started.md
-  - Concepts:
-    - Mental Model: concepts/mental-model.md
-    - Architecture: concepts/architecture.md
-    - Components: concepts/components.md
-    - Hooks: concepts/hooks.md
-    - Lifecycle: concepts/lifecycle.md
-    - Reconciliation: concepts/reconciliation.md
-    - Layout Engine: concepts/layout.md
-    - Native Views: concepts/native-views.md
-    - The Native Bridge: concepts/bridge.md
+  - Learn:
+    - Get started: getting-started.md
+    - Core ideas:
+      - Mental model: concepts/mental-model.md
+      - Components: concepts/components.md
+      - Hooks: concepts/hooks.md
+      - Managing state: guides/state.md
+      - Lifecycle: concepts/lifecycle.md
+    - Under the hood:
+      - Architecture: concepts/architecture.md
+      - Reconciliation: concepts/reconciliation.md
+      - Layout engine: concepts/layout.md
+      - Native views: concepts/native-views.md
+      - The native bridge: concepts/bridge.md
   - Guides:
-    - Android: guides/android.md
-    - iOS: guides/ios.md
-    - Development Workflow: guides/dev-workflow.md
-    - PythonNative Go & DevTools: guides/devtools.md
-    - Debugging: guides/debugging.md
-    - Browser Preview: guides/browser-preview.md
-    - Navigation: guides/navigation.md
-    - Styling: guides/styling.md
-    - Managing State: guides/state.md
-    - Assets, Fonts, Icons & SVG: guides/assets.md
-    - Motion: guides/motion.md
-    - Gestures: guides/gestures.md
-    - Lists: guides/lists.md
-    - Async + Data: guides/async.md
-    - Platform & Accessibility: guides/platform-accessibility.md
-    - Native Modules: guides/native-modules.md
-    - Generated Native Contracts: guides/native-contracts.md
-    - PyPI Packages: guides/pypi-packages.md
-    - Native Plugins: guides/native-plugins.md
-    - Custom Native Components: guides/custom-native-components.md
-    - Networking: guides/networking.md
-    - Fast Refresh: guides/hot-reload.md
-    - Error Boundaries: guides/error-boundaries.md
-    - Testing: guides/testing.md
-    - Linting: guides/linting.md
+    - Building UI:
+      - Styling: guides/styling.md
+      - Lists: guides/lists.md
+      - Navigation: guides/navigation.md
+      - Images, fonts, and icons: guides/assets.md
+      - Gestures: guides/gestures.md
+      - Motion: guides/motion.md
+      - Platform and accessibility: guides/platform-accessibility.md
+    - Data:
+      - Async and data fetching: guides/async.md
+      - Networking: guides/networking.md
+    - Developing:
+      - Development workflow: guides/dev-workflow.md
+      - Browser preview: guides/browser-preview.md
+      - Fast Refresh: guides/hot-reload.md
+      - Go and DevTools: guides/devtools.md
+      - Debugging: guides/debugging.md
+      - Error boundaries: guides/error-boundaries.md
+      - Testing: guides/testing.md
+      - Linting: guides/linting.md
+    - Native code and packages:
+      - PyPI packages: guides/pypi-packages.md
+      - Native modules: guides/native-modules.md
+      - Native plugins: guides/native-plugins.md
+      - Custom native components: guides/custom-native-components.md
+      - Generated contracts: guides/native-contracts.md
+    - Building and shipping:
+      - Configuration: guides/configuration.md
+      - Permissions: guides/permissions.md
+      - Android: guides/android.md
+      - iOS: guides/ios.md
+      - Building for release: guides/building-for-release.md
   - Capabilities:
-    - Overview: guides/capabilities/index.md
-    - Audio: guides/capabilities/audio.md
-    - Background: guides/capabilities/background.md
-    - Biometrics: guides/capabilities/biometrics.md
-    - Camera: guides/capabilities/camera.md
-    - Location: guides/capabilities/location.md
-    - Maps: guides/capabilities/maps.md
-    - Notifications: guides/capabilities/notifications.md
-    - Pickers: guides/capabilities/pickers.md
-    - Purchases: guides/capabilities/purchases.md
-    - Push: guides/capabilities/push.md
-    - Sensors: guides/capabilities/sensors.md
-    - Video: guides/capabilities/video.md
-  - Building:
-    - Configuration: guides/configuration.md
-    - Permissions: guides/permissions.md
-    - Building for Release: guides/building-for-release.md
+    - guides/capabilities/index.md
+    - Camera and media:
+      - Camera: guides/capabilities/camera.md
+      - Video: guides/capabilities/video.md
+      - Audio: guides/capabilities/audio.md
+      - Pickers: guides/capabilities/pickers.md
+    - Location and motion:
+      - Location: guides/capabilities/location.md
+      - Maps: guides/capabilities/maps.md
+      - Sensors: guides/capabilities/sensors.md
+    - Notifications and background work:
+      - Notifications: guides/capabilities/notifications.md
+      - Push: guides/capabilities/push.md
+      - Background tasks: guides/capabilities/background.md
+    - Identity and payments:
+      - Biometrics: guides/capabilities/biometrics.md
+      - Purchases: guides/capabilities/purchases.md
   - Examples:
-    - Overview: examples.md
-    - Field Notes: examples/fieldnotes.md
-    - Hello World: examples/hello-world.md
+    - examples.md
+    - Hello world: examples/hello-world.md
     - Counter: examples/counter.md
     - Forms: examples/forms.md
     - Lists: examples/lists.md
     - Navigation: examples/navigation.md
-    - Collapsing Header & Bottom Sheet: examples/collapsing-header.md
-  - API Reference:
-    - Package: api/pythonnative.md
-    - Component: api/component.md
-    - Components: api/components.md
-    - Hooks: api/hooks.md
-    - Handles: api/handles.md
-    - Motion: api/motion.md
-    - Gestures: api/gestures.md
-    - Alerts: api/alerts.md
-    - Audio: api/audio.md
-    - Background: api/background.md
-    - Biometrics: api/biometrics.md
-    - Camera: api/camera.md
-    - Location: api/location.md
-    - Maps: api/maps.md
-    - Notifications: api/notifications.md
-    - Pickers: api/pickers.md
-    - Purchases: api/purchases.md
-    - Push: api/push.md
-    - Sensors: api/sensors.md
-    - Video: api/video.md
-    - Async runtime: api/runtime.md
-    - Suspense: api/suspense.md
-    - Appearance: api/appearance.md
-    - Images: api/images.md
-    - Assets: api/assets.md
-    - Graphics: api/graphics.md
-    - Network: api/net.md
-    - Storage: api/storage.md
-    - Platform: api/platform.md
-    - Element: api/element.md
-    - Hosts: api/hosts.md
-    - Reconciler: api/reconciler.md
-    - Style: api/style.md
-    - Theme: api/theme.md
-    - Store: api/store.md
-    - Navigation: api/navigation.md
-    - Testing: api/testing.md
-    - Lint: api/lint.md
-    - Native modules: api/native_modules.md
-    - Native views: api/native_views.md
-    - Bridge: api/bridge.md
-    - Mutation ops: api/mutations.md
-    - Events: api/events.md
-    - Platform metrics: api/platform_metrics.md
-    - SDK: api/sdk.md
-    - Dev server: api/devserver.md
-    - DevTools agent: api/devtools.md
-    - Hot reload: api/hot_reload.md
-    - Diagnostics: api/diagnostics.md
-    - Utilities: api/utils.md
-    - CLI (pn): api/cli.md
-    - Component properties: api/component-properties.md
-  - Meta:
-    - Style Guide: meta/style-guide.md
-    - Contributing: meta/contributing.md
-    - FAQ: meta/faq.md
+    - Collapsing header and bottom sheet: examples/collapsing-header.md
+    - Field Notes, a complete app: examples/fieldnotes.md
+  - Playground: playground.md
+  - API reference:
+    - api/pythonnative.md
+    - Components and elements:
+      - Components: api/components.md
+      - Component properties: api/component-properties.md
+      - Handles: api/handles.md
+      - component and memo: api/component.md
+      - Element: api/element.md
+    - State and data:
+      - Hooks: api/hooks.md
+      - Store: api/store.md
+      - Suspense: api/suspense.md
+      - Async runtime: api/runtime.md
+      - Network: api/net.md
+      - Storage: api/storage.md
+    - Look and feel:
+      - Style: api/style.md
+      - Theme: api/theme.md
+      - Appearance: api/appearance.md
+      - Assets: api/assets.md
+      - Images: api/images.md
+      - Icons, SVG, and gradients: api/graphics.md
+    - Navigation and interaction:
+      - Navigation: api/navigation.md
+      - Alerts: api/alerts.md
+      - Gestures: api/gestures.md
+      - Motion: api/motion.md
+      - Platform: api/platform.md
+      - Platform metrics: api/platform_metrics.md
+    - Capabilities:
+      - Audio: api/audio.md
+      - Background: api/background.md
+      - Biometrics: api/biometrics.md
+      - Camera: api/camera.md
+      - Location: api/location.md
+      - Maps: api/maps.md
+      - Notifications: api/notifications.md
+      - Pickers: api/pickers.md
+      - Purchases: api/purchases.md
+      - Push: api/push.md
+      - Sensors: api/sensors.md
+      - Video: api/video.md
+    - Tooling:
+      - pn command line: api/cli.md
+      - Testing: api/testing.md
+      - Lint: api/lint.md
+      - Diagnostics: api/diagnostics.md
+      - Hot reload: api/hot_reload.md
+      - Dev server: api/devserver.md
+      - DevTools agent: api/devtools.md
+    - Extending PythonNative:
+      - SDK: api/sdk.md
+      - Native modules: api/native_modules.md
+    - Internals:
+      - Bridge: api/bridge.md
+      - Events: api/events.md
+      - Hosts: api/hosts.md
+      - Mutations: api/mutations.md
+      - Native views: api/native_views.md
+      - Reconciler: api/reconciler.md
+      - Utilities: api/utils.md
+  - Help:
     - Troubleshooting: meta/troubleshooting.md
+    - FAQ: meta/faq.md
+    - Contributing: meta/contributing.md
+    - Documentation style guide: meta/style-guide.md
     - Changelog: meta/changelog.md
+
+hooks:
+  - docs/_site/hooks.py
 
 plugins:
   - search:
@@ -214,13 +246,21 @@ plugins:
             signature_crossrefs: true
             summary: true
             filters: ["!^_"]
+  # Cards are drawn on CI. Set CI=true to draw them locally (it needs Cairo).
   - social:
+      enabled: !ENV [CI, false]
       cards_layout_options:
-        background_color: "#ffffff"
-        color: "#000000"
+        background_color: "#d9edf9"
+        color: "#12202c"
 
 extra_css:
-  - styles/brand.css
+  - assets/site/theme.css
+  - assets/site/live.css
+  - assets/site/home.css
+
+extra_javascript:
+  - path: assets/site/live.js
+    type: module
 
 markdown_extensions:
   - abbr
@@ -271,3 +311,4 @@ markdown_extensions:
 
 watch:
   - src/pythonnative
+  - docs/_site
