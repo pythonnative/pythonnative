@@ -327,7 +327,7 @@ return CurrentDocument.Provider(Editor(), value=document)
 To read something that isn't a `Store`, such as another library's event source, use
 [`use_subscription`][pythonnative.use_subscription], which `use_store` is built on.
 
-## Keep it after a restart
+## Save it across restarts { #keep-it-after-a-restart }
 
 [`use_persisted_state`][pythonnative.use_persisted_state] is `use_state` with a storage key. It saves
 each change on the device and loads it the next time:

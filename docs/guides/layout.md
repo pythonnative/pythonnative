@@ -269,7 +269,9 @@ def App() -> pn.Node:
 In a row that mixes text sizes, `align_items="baseline"` lines up the letters instead of the
 boxes around them.
 
-To center something in both directions, set both keys on a container that fills the space:
+### Center something
+
+Set both keys on a container that fills the space:
 
 ```python
 pn.View(

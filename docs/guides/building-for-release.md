@@ -168,7 +168,7 @@ privacy_manifest = "assets/PrivacyInfo.xcprivacy"
 
 The two are merged.
 
-### Upload to App Store Connect
+### Upload to TestFlight and the App Store { #upload-to-app-store-connect }
 
 Create an API key in App Store Connect, under **Users and Access > Integrations**. Then:
 
@@ -179,7 +179,8 @@ export PN_ASC_ISSUER_ID=00000000-0000-0000-0000-000000000000
 pn submit ios
 ```
 
-The build shows up in TestFlight when Apple has processed it.
+The build shows up in TestFlight when Apple has processed it. To publish it, pick that build for a
+version in App Store Connect and submit it for review.
 
 ## Release from CI { #submitting-to-the-stores }
 

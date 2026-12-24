@@ -287,7 +287,7 @@ pass `None` to follow the system again.
     colors you never set, such as the default text color, still follow the system. In an app with
     its own appearance setting, take every color from the theme.
 
-## Choose colors
+## Choose text and background colors { #choose-colors }
 
 Write colors as `"#RRGGBB"`. For transparency, use `"#AARRGGBB"`, with the alpha first:
 `"#80000000"` is black at half strength. That's the reverse of CSS, which puts alpha last.

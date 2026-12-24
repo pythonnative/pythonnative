@@ -85,30 +85,45 @@ the app starts.
 ## Handle failures
 
 On a phone, requests fail often: an elevator, a train, a captive portal. Four things can go wrong, and
-each deserves a different message:
+each deserves a different message. Turn the exception into a sentence in one place:
 
 ```python
 import http.client
 import json
 
 
-async def load_trips() -> str:
-    try:
-        trips = await call("/trips")
-    except pn.HTTPError as error:  # the server answered with an error status
-        return "Sign in again." if error.status == 401 else "The server had a problem."
-    except TimeoutError:  # nothing arrived in time
-        return "That took too long. Try again."
-    except (OSError, http.client.HTTPException):  # no connection, or it dropped
-        return "You seem to be offline."
-    except json.JSONDecodeError:  # an answer, but not from your API
-        return "Got an unexpected answer."
-    return f"{len(trips)} trips"
+def explain(error: BaseException) -> str:
+    match error:
+        case pn.HTTPError(status=401):
+            return "Sign in again."
+        case pn.HTTPError():  # the server answered with an error status
+            return "The server had a problem."
+        case TimeoutError():  # nothing arrived in time
+            return "That took too long."
+        case json.JSONDecodeError():  # an answer, but not from your API
+            return "Got an unexpected answer."
+        case OSError() | http.client.HTTPException():  # no connection, or it dropped
+            return "You seem to be offline."
+    return "Something went wrong."
+```
+
+A query keeps the exception in `error`, so a component can show the sentence beside a way to try again:
+
+```python
+@pn.component
+def Trips() -> pn.Node:
+    trips = pn.use_query(lambda: call("/trips"))
+    if trips.error is not None:
+        return pn.Column(
+            pn.Text(explain(trips.error)),
+            pn.Button("Try again", on_press=trips.refetch),
+        )
+    return pn.Text(f"{len(trips.data or [])} trips")
 ```
 
 - **An error status isn't an exception** until you call `raise_for_status`. The
   [`HTTPError`][pythonnative.HTTPError] it raises has the `status` and the `body`.
-- **Catch `TimeoutError` before `OSError`.** It's a kind of `OSError`, so the other order would never
+- **Check for `TimeoutError` before `OSError`.** It's a kind of `OSError`, so the other order would never
   reach it.
 
 `timeout=` is 30 seconds unless you change it. It limits each wait for the server, so a response that

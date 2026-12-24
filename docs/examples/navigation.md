@@ -7,7 +7,7 @@ The [navigation guide](../guides/navigation.md) covers the parts: stacks, tabs, 
 
 ## Put sign-in in front of the app
 
-Don't push the app on top of a sign-in screen. The back button would lead back to it, and every screen would have to check
+Don't push the app on top of a login screen. The back button would lead back to it, and every screen would have to check
 who's there. Choose between two trees instead, and let state decide:
 
 ```python live="navigation-sign-in" height="420" alt="A sign-in screen with a welcome message and a Sign in button"

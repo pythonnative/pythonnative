@@ -132,6 +132,7 @@ def on_post_build(config: Any) -> None:
     site = Path(config.site_dir)
     build_runtime(site / "playground" / "runtime")
     _publish_sources(site, config)
+    _ignore_filler_words(site)
     for section, first in {"api": "pythonnative", "concepts": "mental-model", "meta": "faq"}.items():
         (site / section / "index.html").write_text(
             f'<!doctype html><title>Redirecting</title><link rel="canonical" href="{first}/">'
@@ -139,6 +140,27 @@ def on_post_build(config: Any) -> None:
             f'<a href="{first}/">Continue</a>\n',
             encoding="utf-8",
         )
+
+
+FILLER = "a an and are as at be can do does for from get how i if in into is it my of on or that the to what when where with"
+
+
+def _ignore_filler_words(site: Path) -> None:
+    """Drop words such as "a" and "to" from searches.
+
+    The index leaves them out, but a search matches the start of a word, so "pass data to a
+    screen" would find every word that starts with an "a". A search for one word stays as typed.
+    """
+    (worker,) = (site / "assets/javascripts/workers").glob("search.*.min.js")
+    script = """\
+const filler = new Set("%s".split(" "));
+addEventListener("message", ({ data }) => {
+  if (data.type !== 2 || data.data.includes('"')) return;
+  const words = data.data.split(/\\s+/).filter((word) => !filler.has(word.toLowerCase()));
+  if (words.some(Boolean)) data.data = words.join(" ");
+});
+"""
+    worker.write_text(script % FILLER + worker.read_text(encoding="utf-8"), encoding="utf-8")
 
 
 def build_runtime(target: Path) -> None:

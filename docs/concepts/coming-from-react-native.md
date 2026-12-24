@@ -135,7 +135,7 @@ as their React counterparts.
 | `fetch` | [`pn.fetch`][pythonnative.fetch], or any Python HTTP library |
 | `Alert.alert` with callbacks | `await pn.Alert.confirm(...)`, which returns the answer |
 
-### Libraries and tools
+### Libraries, tools, and Expo { #libraries-and-tools }
 
 | You'd reach for | PythonNative |
 | --- | --- |
