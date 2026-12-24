@@ -20,17 +20,19 @@ window.fetch = (input, init) => {
 };
 
 let python = null; // the runner module's functions, once Pyodide is up
-let socket = null;
+/** Resolves once the page's core has loaded and it can hear from Python. */
+let opened;
+const open = new Promise((resolve) => (opened = resolve));
 
 class InPageSocket extends EventTarget {
   static OPEN = 1;
   constructor() {
     super();
     this.readyState = 0;
-    socket = this;
     ready.then(() => {
       this.readyState = 1;
       this.dispatchEvent(new Event("open"));
+      opened();
     });
   }
   send(text) {
@@ -119,7 +121,7 @@ window.addEventListener("message", async (event) => {
   const message = event.data;
   if (event.source !== window.parent || message?.target !== "pn-playground") return;
   if (message.type === "run") {
-    await ready;
+    await open;
     python.run(message.code, !!message.fresh);
     await mounted;
     post({ type: "running" });
