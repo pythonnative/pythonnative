@@ -263,7 +263,8 @@ Give sticky headers an opaque background, or the rows show through as they pass 
 ## Show a grid
 
 `num_columns` puts several items side by side. `horizontal=True` turns the list on its side, and
-then `item_height` means the width of an item.
+then `item_height` means the width of an item. A horizontal list has one row, so it ignores
+`num_columns`.
 
 ```python live="lists-grid" height="310" alt="A three-column grid of colored tiles"
 import pythonnative as pn

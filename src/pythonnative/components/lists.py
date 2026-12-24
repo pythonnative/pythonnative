@@ -418,7 +418,14 @@ class ListController:
         self._scroll_to_offset(offset, animated)
 
     def scroll_to_index(self, index: int, animated: bool = True) -> None:
-        """Scroll so the row at ``index`` sits at the top of the viewport."""
+        """Scroll so the item at ``index`` is at the start of the viewport.
+
+        In a [`SectionList`][pythonnative.SectionList], count items across all
+        sections, without the headers.
+
+        Raises:
+            IndexError: If there's no item at ``index``.
+        """
         self._scroll_to_index(index, animated)
 
     def scroll_to_end(self, animated: bool = True) -> None:
@@ -727,7 +734,8 @@ def FlatList(
             ``horizontal``), so new rows appended to ``data`` appear at
             the visible end, as in a chat transcript. Implemented with
             a mirror transform on the list and on each row.
-        num_columns: Render items in a grid of this many columns.
+        num_columns: Lay items out in a grid of this many columns. Ignored
+            when ``horizontal``.
         initial_scroll_index: Item index scrolled to, without
             animation, once the list mounts.
         list_header: Element rendered once before all rows.
@@ -744,8 +752,10 @@ def FlatList(
         on_scroll: Called with a [`ScrollEvent`][pythonnative.ScrollEvent]
             as the list scrolls.
         shows_scroll_indicator: When ``False``, hides the scroll bar.
-        content_container_style: Style applied to the inner content
-            wrapper.
+        content_container_style: Style applied to the wrapper of every row,
+            unlike [`ScrollView`][pythonnative.ScrollView], where it wraps the
+            content once. To pad the whole list, use ``list_header`` and
+            ``list_footer``, or padding in ``style``.
         style: Style for the outer scroll container.
         ref: Optional [`Ref`][pythonnative.Ref]; receives a
             [`ListController`][pythonnative.ListController] on
@@ -754,6 +764,12 @@ def FlatList(
 
     Returns:
         A virtualized list element (a function component instance).
+
+    Raises:
+        ValueError: If two items have the same key, or ``key_extractor`` is
+            passed with a [`ListData`][pythonnative.ListData].
+        TypeError: If ``item_entering``, ``item_exiting``, or ``item_layout``
+            isn't a preset.
 
     Example:
         ```python
@@ -997,6 +1013,12 @@ def SectionList(
 
     Returns:
         A virtualized list element (a function component instance).
+
+    Raises:
+        ValueError: If a section's key is empty, or two sections, or two items
+            in a section, have the same key.
+        TypeError: If ``item_entering``, ``item_exiting``, or ``item_layout``
+            isn't a preset.
     """
     sep = float(separator_height or 0.0)
     header_renderer = render_section_header or _default_section_header

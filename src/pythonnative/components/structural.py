@@ -138,6 +138,7 @@ def ErrorBoundary(
     ``fallback`` may be:
 
     - An [`Element`][pythonnative.Element], shown as-is.
+    - ``fallback() -> Element``.
     - ``fallback(error) -> Element``.
     - ``fallback(error, reset) -> Element``, where ``reset`` is a
       zero-arg callable that clears the error and remounts the

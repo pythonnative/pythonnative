@@ -6,14 +6,14 @@ module here is a thin facade over a *native module*: a Swift class in
 module registered under the same name (``"Clipboard"``, ``"Haptics"``,
 ...). Facades reach them through
 [`native_module`][pythonnative.native_modules.registry.native_module]
-and the bridge described in ``docs/concepts/bridge.md``; there is no
+and the bridge described in [Bridge](../concepts/bridge.md); there is no
 Python-side Objective-C or JNI anywhere in this package.
 
 The camera, location, notifications, biometrics, and the other device
 features that touch privacy-sensitive APIs aren't here. They're opt-in
 capabilities, subpackages such as ``pythonnative.camera``, compiled into an
 app only when ``[plugins].use`` lists them. Their facades use this same
-registry; see ``docs/guides/capabilities/index.md``.
+registry; see [Capabilities](../guides/capabilities/index.md).
 
 Off device the same names resolve to plain Python implementations in
 [`pythonnative.native_modules.fallback`][pythonnative.native_modules.fallback]
@@ -23,7 +23,8 @@ preview (``pn start``) implements the modules a browser can honor
 (``Alert``, ``Clipboard``, ``Device``, ``Linking``, ``Share``, ...) in
 the page and falls back to the Python classes for the rest. Third-party
 packages ship their own native modules the same way; see
-``docs/guides/native-modules.md`` and ``docs/guides/native-plugins.md``.
+[Native modules](../guides/native-modules.md) and
+[Native plugins](../guides/native-plugins.md).
 
 Two rules hold across every facade, so you never have to look one up:
 

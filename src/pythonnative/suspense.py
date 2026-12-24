@@ -250,9 +250,16 @@ def lazy(loader: Callable[[], Any]) -> Callable[..., Any]:
 
     Example:
         ```python
+        from typing import Any
+
         import pythonnative as pn
 
-        Chart = pn.lazy(lambda: __import__("app.chart", fromlist=["Chart"]).Chart)
+        def load_chart() -> Any:
+            from app.chart import Chart
+
+            return Chart
+
+        Chart = pn.lazy(load_chart)
 
         @pn.component
         def Dashboard() -> pn.Node:

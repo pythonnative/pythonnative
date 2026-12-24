@@ -65,6 +65,7 @@ __all__ = [
 
 NavigatorKind = Literal["stack", "tab", "drawer"]
 EventName = Literal["focus", "blur", "before_remove", "state"]
+"""What [`Navigation.add_listener`][pythonnative.navigation.handle.Navigation.add_listener] can subscribe to."""
 Listener = Callable[["NavigationEvent"], None]
 
 CONTAINER_ROUTE_KEY = "__container__"
@@ -109,8 +110,11 @@ class NavigationEvent:
     Attributes:
         type: ``"focus"``, ``"blur"``, ``"before_remove"``, or ``"state"``.
         route: The route the event concerns.
-        data: Extra event data (``before_remove`` carries the
-            ``action`` that caused it).
+        data: For ``before_remove``, ``action`` is the cause: ``"navigate"``,
+            ``"pop"``, ``"go_back"``, ``"back"``, ``"pop_to_top"``,
+            ``"replace"``, ``"pop_to"``, or ``"reset"``. For ``state``,
+            ``state`` is the new
+            [`NavigationState`][pythonnative.NavigationState].
     """
 
     __slots__ = ("type", "route", "data", "default_prevented")
@@ -635,23 +639,47 @@ class Navigation:
 
         Tab and drawer navigators switch to it. A target inside a
         nested navigator opens that navigator on the target.
+
+        Raises:
+            ValueError: If the screen isn't in this navigator tree.
+            TypeError: If ``target`` isn't a component or an element.
         """
         self._core.act("navigate", target)
 
     def push(self, target: Element, /) -> None:
-        """Push a new instance of ``target`` (stacks; tabs and drawers switch to it)."""
+        """Push a new instance of ``target`` (stacks; tabs and drawers switch to it).
+
+        Raises:
+            ValueError: If the screen isn't in this navigator tree.
+            TypeError: If ``target`` isn't a component or an element.
+        """
         self._core.act("push", target)
 
     def replace(self, target: Element, /) -> None:
-        """Replace the current screen with ``target``."""
+        """Replace the current screen with ``target``.
+
+        Raises:
+            ValueError: If the screen isn't in this navigator tree.
+            TypeError: If ``target`` isn't a component or an element.
+        """
         self._core.act("replace", target)
 
     def pop(self, count: int = 1) -> bool:
-        """Pop ``count`` screens off the nearest stack; returns whether anything happened."""
+        """Pop ``count`` screens off the nearest stack.
+
+        Returns:
+            ``False`` when there's nothing to pop, and ``True`` otherwise, even
+            if a ``before_remove`` listener kept the screen.
+        """
         return self._core.pop(count)
 
     def go_back(self) -> bool:
-        """Pop one screen off the nearest stack; returns whether anything happened."""
+        """Pop one screen off the nearest stack.
+
+        Returns:
+            ``False`` when there's nothing to pop, and ``True`` otherwise, even
+            if a ``before_remove`` listener kept the screen.
+        """
         return self._core.pop(1, source="go_back")
 
     def pop_to_top(self) -> None:
@@ -663,15 +691,24 @@ class Navigation:
 
         If ``target`` isn't in the history, the active screen is replaced
         by it. ``before_remove`` fires for every screen popped.
+
+        Raises:
+            ValueError: If the screen isn't in this navigator tree.
+            TypeError: If ``target`` isn't a component or an element.
         """
         self._core.act("pop_to", target)
 
     def reset(self, *targets: Element, index: Optional[int] = None) -> None:
         """Replace the whole history of this navigator with ``targets`` (``index`` active, the last by default).
 
-        ```python
-        nav.reset(HomeScreen(), ItemScreen(id=1))
-        ```
+        Raises:
+            TypeError: If there are no targets.
+            ValueError: If a target isn't one of this navigator's own screens.
+
+        Example:
+            ```python
+            nav.reset(HomeScreen(), ItemScreen(id=1))
+            ```
         """
         if not targets:
             raise TypeError("reset() needs at least one screen")
@@ -705,10 +742,9 @@ class Navigation:
         existing route, ``replace``, ``reset``, and the system back
         gesture) and its ``data["action"]`` names the cause. Listeners
         may call ``event.prevent_default()`` to keep the screen (useful
-        for unsaved-changes prompts); after a vetoed native back the
-        stack restores the native screens to match. Set
-        ``gesture_enabled=False`` (iOS only) to disable the swipe
-        gesture outright instead of animating it out and back.
+        for unsaved-changes prompts). On iOS, the swipe-back gesture is
+        off while a screen has a ``before_remove`` listener, so the
+        listener answers the back button instead.
         """
         return self._core.add_listener(self._route_key, event, listener)
 

@@ -1,4 +1,4 @@
-"""The renderer core's C ABI, bound with ``ctypes`` (see RFC 0007).
+"""The renderer core's C ABI, bound with ``ctypes``.
 
 Every target links the same C++ core: the iOS app binary, Android's
 ``libpncore.so``, the ``pythonnative._core`` extension on the development

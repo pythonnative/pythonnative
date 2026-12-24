@@ -55,7 +55,7 @@ def Photo() -> pn.Node:
     )
 ```
 
-Pass a list of gestures to `gestures=` on any built-in component:
+Pass a list of gestures to `gestures=` on a `View`, `Column`, `Row`, or `Pressable`:
 
 | Gesture | Recognizes | Callback |
 | --- | --- | --- |
@@ -450,7 +450,7 @@ too, so keep your own state in step with `on_close`. To move it from an event
 instead, take a `ref` and call `snap_to(index)`, `expand()`, `collapse()`, or
 `close()` on the [`BottomSheetHandle`][pythonnative.BottomSheetHandle].
 
-Content that scrolls, such as a list, only scrolls at the tallest height.
+To drag a sheet whose content scrolls, use its handle.
 
 ## Test gestures { #testing }
 

@@ -1,8 +1,7 @@
 """Cross-platform key/value persistence (``AsyncStorage``).
 
-Mirrors React Native's ``AsyncStorage`` API but with native ``async``
-coroutines and a JSON convenience layer. Values are persisted by the
-native ``Storage`` module:
+Values are strings, or anything JSON can hold. The native ``Storage``
+module keeps them:
 
 - **iOS**: ``NSUserDefaults`` (standard user defaults).
 - **Android**: ``SharedPreferences`` (file ``"pn_async_storage"``).
@@ -11,9 +10,7 @@ native ``Storage`` module:
   development (see
   [`FallbackStorage`][pythonnative.native_modules.fallback.FallbackStorage]).
 
-Every operation is a coroutine. The platform stores answer in
-microseconds, so calls complete inline on the framework loop without
-a thread hop.
+Every operation is a coroutine.
 
 Example:
     ```python
@@ -71,6 +68,9 @@ class AsyncStorage:
 
         ``value`` must be a ``str``. For non-string values, use
         [`set_json`][pythonnative.storage.AsyncStorage.set_json].
+
+        Raises:
+            TypeError: If ``value`` isn't a string.
         """
         if not isinstance(value, str):
             raise TypeError("AsyncStorage.set requires a str value; use set_json for richer types")
@@ -110,7 +110,11 @@ class AsyncStorage:
 
     @staticmethod
     async def set_json(key: str, value: Any) -> None:
-        """JSON-encode ``value`` and persist it under ``key``."""
+        """Store ``value`` as JSON.
+
+        Tuples come back as lists, and values JSON can't hold, such as dates,
+        come back as strings.
+        """
         await AsyncStorage.set(key, json.dumps(value, default=str))
 
 
@@ -120,15 +124,16 @@ def use_persisted_state(key: str, initial: T) -> Tuple[T, "StateSetter[T]"]:
     Backed by [`AsyncStorage`][pythonnative.storage.AsyncStorage]:
     behaves like ``use_state`` but loads the prior value (if any) on
     mount and persists every later committed change. Until the load
-    completes the value is ``initial``, the same fallback React Native
-    users get with ``AsyncStorage.getItem``.
+    completes the value is ``initial``.
 
     Writes happen in an effect after a change commits, never inside a
     state updater, so transitions that replay updaters don't write
     twice. A value set before the first load finishes wins: the stored
-    value is discarded and the new one is persisted. Values must be
-    JSON-serializable; write failures are absorbed (storage is
-    best-effort by design).
+    value is discarded and the new one is persisted.
+
+    Values are stored as JSON, with the same conversions as
+    [`set_json`][pythonnative.storage.AsyncStorage.set_json]. ``None`` reads
+    back as ``initial``. A failed write is ignored.
 
     Args:
         key: Storage key. Pass a stable, namespaced string

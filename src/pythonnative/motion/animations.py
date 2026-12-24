@@ -273,6 +273,17 @@ class Spring:
     Pass ``duration`` (milliseconds) and ``damping_ratio`` for a spring that
     settles in about that time (``damping_ratio=1`` doesn't overshoot), or
     the physical ``damping``, ``stiffness``, and ``mass``.
+
+    Attributes:
+        damping: How quickly it stops bouncing.
+        stiffness: How hard it pulls toward the target.
+        mass: How heavy the moving value is.
+        overshoot_clamping: Stop at the target instead of passing it.
+        rest_displacement: How close to the target counts as settled.
+        rest_speed: The speed, in units per second, below which it can settle.
+        duration: Milliseconds to settle in, used in place of the physical values.
+        damping_ratio: How bouncy a spring with a ``duration`` is: 1 doesn't
+            overshoot, and lower values bounce more.
     """
 
     damping: float = 10
@@ -484,10 +495,20 @@ def with_decay(
     reduce_motion: ReduceMotion = "system",
     on_finish: Optional[Callable[[bool], None]] = None,
 ) -> Any:
-    """Coast from the current value at ``velocity`` (units per second), slowing by ``deceleration`` per millisecond.
+    """Coast from the current value at ``velocity``, in units per second.
 
-    With ``clamp=(lower, upper)``, the value springs back from a bound it
-    crosses when ``rubber_band_factor`` is above zero, or stops at it.
+    Args:
+        velocity: The starting speed. A gesture's ``velocity_x`` or
+            ``velocity_y`` carries over directly.
+        deceleration: How much of the velocity is left after each millisecond.
+            A value closer to 1 coasts farther.
+        clamp: ``(lower, upper)`` bounds for the value.
+        rubber_band_factor: Above 0, the value springs back from a bound it
+            crosses. At 0, it stops there.
+        reduce_motion: ``"system"`` follows the user's Reduce Motion setting,
+            ``"always"`` skips the animation, and ``"never"`` always runs it.
+        on_finish: A worklet that receives whether the animation finished
+            (``False`` when interrupted).
     """
     return _Decay(velocity, deceleration, clamp, rubber_band_factor, reduce_motion, on_finish)
 
@@ -544,6 +565,10 @@ def interpolate(
     Outside the input range, ``"extend"`` continues the nearest segment,
     ``"clamp"`` holds the end value, and ``"identity"`` returns ``x``.
     Pass ``(left, right)`` to choose each side separately.
+
+    Raises:
+        ValueError: If the ranges differ in length or have fewer than 2 points,
+            or ``extrapolate`` isn't one of the three modes.
     """
     inputs = [float(v) for v in input_range]
     outputs = [float(v) for v in output_range]
@@ -644,7 +669,12 @@ def format_color(rgba: Sequence[float]) -> str:
 
 
 def interpolate_color(x: float, input_range: Sequence[float], colors: Sequence[str]) -> str:
-    """Blend between ``colors`` as ``x`` moves through ``input_range`` (clamped at the ends)."""
+    """Blend between ``colors`` as ``x`` moves through ``input_range`` (clamped at the ends).
+
+    Raises:
+        ValueError: If the ranges differ in length or have fewer than 2 points,
+            or a color can't be read.
+    """
     inputs = [float(v) for v in input_range]
     if len(inputs) < 2 or len(inputs) != len(colors):
         raise ValueError("interpolate_color() needs an input range and as many colors, at least 2")
@@ -670,6 +700,9 @@ def snap_point(value: float, velocity: float, points: Sequence[float]) -> float:
 
     The release is projected a fifth of a second ahead, so a flick carries
     past the nearest point, the way a sheet or carousel settles.
+
+    Raises:
+        ValueError: If ``points`` is empty.
     """
     if not points:
         raise ValueError("snap_point() needs at least one point")

@@ -30,6 +30,7 @@ from ..hooks import use_effect, use_state
 from .registry import on_event
 
 AppStateStatus = str  # "active" | "inactive" | "background"
+"""Where the app is in its lifecycle: ``"active"``, ``"inactive"``, or ``"background"``."""
 
 _VALID = ("active", "inactive", "background")
 _current: AppStateStatus = "active"

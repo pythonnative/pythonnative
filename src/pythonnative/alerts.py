@@ -202,6 +202,9 @@ class Alert:
             The selected label, or ``None`` if the user dismissed or
             tapped the cancel button.
 
+        Raises:
+            ValueError: If ``options`` is empty.
+
         Example:
             ```python
             choice = await pn.Alert.choose(

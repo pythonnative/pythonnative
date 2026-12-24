@@ -46,5 +46,5 @@ Record how long renders, commits, and layout take. See
 
 ## See also
 
-- [Error boundaries](../guides/error-boundaries.md): recover on screen
+- [Handling errors](../guides/error-boundaries.md): recover on screen
 - [Debugging](../guides/debugging.md): find the cause

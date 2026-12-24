@@ -17,6 +17,7 @@ from .. import diagnostics
 from .registry import native_module, on_event
 
 BatteryState = str  # "unknown" | "unplugged" | "charging" | "full"
+"""Whether the battery is charging: ``"unknown"``, ``"unplugged"``, ``"charging"``, or ``"full"``."""
 
 _listeners: List[Callable[[Dict[str, object]], None]] = []
 

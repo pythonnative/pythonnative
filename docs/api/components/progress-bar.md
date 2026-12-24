@@ -16,7 +16,7 @@ def Downloads() -> pn.Node:
     )
 ```
 
-`value` runs from 0 to 1. When you can't measure the work, pass `indeterminate=True`. The browser preview draws that one as a spinner.
+`value` runs from 0 to 1. When you can't measure the work, pass `indeterminate=True`. Android animates the bar; iOS and the browser preview draw a spinner.
 
 ## Reference
 

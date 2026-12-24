@@ -110,11 +110,12 @@ def NavigationContainer(
             disables deep linking.
         initial_state: Explicit initial state for the root navigator
             (a ``NavigationState`` or its ``to_dict()`` form). Takes
-            precedence over the launch URL. State restored by a native
-            host (a pushed native screen re-entering Python) takes
-            precedence over both.
-        on_state_change: Called with the root navigator's state after
-            every change. Persist ``state.to_dict()`` to restore later.
+            precedence over the launch URL. A value that isn't a valid
+            state is ignored. State restored by a native host (a pushed
+            native screen re-entering Python) takes precedence over both.
+        on_state_change: Called with the root navigator's state once it
+            mounts and after every change. Save ``state.to_dict()`` to
+            restore it later.
         on_ready: Called once the root navigator has mounted.
         ref: A [`NavigationRef`][pythonnative.NavigationRef]; bound to the
             root navigator while the container is mounted.

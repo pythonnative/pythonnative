@@ -13,7 +13,10 @@ until the component mounts and after it unmounts.
 | [`FlatList`](components/flat-list.md), [`SectionList`](components/section-list.md) | [`ListController`][pythonnative.ListController] |
 | [`BottomSheet`](components/bottom-sheet.md) | [`BottomSheetHandle`][pythonnative.BottomSheetHandle] |
 | [`Swipeable`](components/swipeable.md) | [`SwipeableHandle`][pythonnative.SwipeableHandle] |
-| Everything else | [`ViewHandle`][pythonnative.ViewHandle] |
+| Every other component that accepts `ref` | [`ViewHandle`][pythonnative.ViewHandle] |
+
+Components without a `ref`, such as `ProgressBar`, need a [`View`](components/view.md)
+around them to be measured.
 
 ```python
 import pythonnative as pn

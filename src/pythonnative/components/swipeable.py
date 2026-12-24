@@ -21,6 +21,7 @@ from .layout import View
 __all__ = ["Side", "Swipeable", "SwipeableHandle"]
 
 Side = Literal["left", "right"]
+"""The side of a row its actions are on."""
 
 _DAMPING = 30.0
 _STIFFNESS = 320.0

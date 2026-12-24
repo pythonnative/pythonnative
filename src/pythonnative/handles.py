@@ -9,7 +9,7 @@ after commit and clears it back to ``None`` on unmount:
 | ``TextInput`` | [`TextInputHandle`][pythonnative.TextInputHandle] |
 | ``ScrollView`` | [`ScrollViewHandle`][pythonnative.ScrollViewHandle] |
 | ``WebView`` | [`WebViewHandle`][pythonnative.WebViewHandle] |
-| everything else | [`ViewHandle`][pythonnative.ViewHandle] |
+| Every other component that accepts ``ref`` | [`ViewHandle`][pythonnative.ViewHandle] |
 
 Every handle exposes the view's ``tag``, its ``type_name``, and
 ``frame`` (the last committed [`LayoutEvent`][pythonnative.LayoutEvent],
@@ -142,7 +142,7 @@ class ScrollViewHandle(ViewHandle):
     __slots__ = ()
 
     def scroll_to(self, x: Optional[float] = None, y: Optional[float] = None, animated: bool = True) -> None:
-        """Scroll to a content offset; an omitted axis keeps its current offset."""
+        """Scroll to a content offset. An omitted axis goes to 0."""
         args: Dict[str, Any] = {"animated": bool(animated)}
         if x is not None:
             args["x"] = float(x)

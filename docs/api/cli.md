@@ -76,8 +76,8 @@ go
 ```
 
 Installs [PythonNative Go](../guides/devtools.md#pythonnative-go), an app that's
-already built, and opens your project in it. You don't need Xcode or the Android
-SDK's build tools for this one.
+already built, and opens your project in it. Your project isn't compiled, but the
+iOS Simulator and iPhones still need Xcode, and Android needs `adb`.
 
 ### pn run
 

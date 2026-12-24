@@ -346,9 +346,9 @@ class LinkTable:
         """Build a URL for the focused leaf of ``state``.
 
         Returns:
-            The URL, or ``None`` when it can't be built: no screen on the
-            way has a path, the route chain isn't in the table, or a path
-            placeholder's value is empty or absent. A placeholder has to
+            The URL. It's ``None`` when no screen on the way has a path,
+            the route chain isn't in the table, or a path placeholder's value
+            is empty or absent. A placeholder has to
             become a non-empty segment, since an empty one either shifts
             the remaining values onto another route or is discarded with a
             boundary slash. Emptiness is judged on the serialized text, so

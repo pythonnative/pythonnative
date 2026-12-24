@@ -29,8 +29,8 @@ indirectly, through
 
 - See the backend that ships these values natively in
   [Native views](native_views.md).
-- See the ops that position a view once it's measured in
-  [Mutation ops](mutations.md).
+- See how the core computes each view's frame in
+  [Layout engine](../concepts/layout.md).
 - See the other Python-side registry the native layer talks to in
   [Events](events.md).
 - Use the hooks that wrap these in [Hooks](hooks.md).

@@ -9,14 +9,17 @@ import pythonnative as pn
 @pn.component
 def Hero() -> pn.Node:
     return pn.ImageBackground(
-        pn.Text("Lisbon", style=pn.style(font_size=32, bold=True, color="#FFFFFF")),
+        pn.Column(
+            pn.Text("Lisbon", style=pn.style(font_size=32, bold=True, color="#FFFFFF")),
+            style=pn.style(flex=1, padding=20, justify_content="flex_end"),
+        ),
         source="https://example.com/lisbon.jpg",
         scale_type="cover",
-        style=pn.style(height=220, padding=20, justify_content="flex_end"),
+        style=pn.style(height=220),
     )
 ```
 
-`style` applies to the container, and the picture fills it.
+`style` applies to the container, and the picture fills it. To place the children, put them in a `Column` with `flex=1`, as here.
 
 ## Reference
 

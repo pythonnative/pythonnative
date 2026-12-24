@@ -52,4 +52,4 @@ def Report() -> pn.Node:
 
 ## See also
 
-- [Error boundaries](../../guides/error-boundaries.md)
+- [Handling errors](../../guides/error-boundaries.md)

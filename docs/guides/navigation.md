@@ -245,8 +245,8 @@ An option stays set until you change it. To take a header button away again, pas
 `header_right=None` instead of leaving the argument out.
 
 Some header options belong to one platform. `header_back_title` labels the back button on iOS, and
-Android shows a plain arrow. `gesture_enabled=False` turns off the swipe back on iOS, and Android's
-system back always works. To hide the header altogether, set `header_shown=False`, and give the
+Android shows a plain arrow. `gesture_enabled=False` turns off the swipe back on iOS, and
+dragging down to close a sheet. Android's system back always works. To hide the header altogether, set `header_shown=False`, and give the
 screen a [safe area](layout.md#stay-clear-of-notches-and-system-bars) of its own.
 
 ## Add tabs
@@ -423,8 +423,9 @@ than a screen: you show it from state, and it isn't part of the history.
 
 ### Ask before discarding changes
 
-Listen for `"before_remove"` to stop a screen from closing. It fires for every way out: the header's
-back button, the iOS swipe, Android's back gesture, and your own calls to `go_back` or `reset`.
+Listen for `"before_remove"` to stop a screen from closing. It fires for the header's
+back button, Android's back gesture, dragging down an iOS sheet, and your own calls to `go_back` or
+`reset`. The iOS swipe back is off while the listener is there.
 
 ```python live="navigation-guard" height="280" alt="A note screen with an Edit note button"
 from collections.abc import Callable

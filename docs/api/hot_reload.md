@@ -22,4 +22,4 @@ automatically.
 ## Next steps
 
 - See the workflow in the [Fast Refresh guide](../guides/hot-reload.md).
-- The other half: [Dev server and dev client](devserver.md).
+- The other half: [Dev server](devserver.md).

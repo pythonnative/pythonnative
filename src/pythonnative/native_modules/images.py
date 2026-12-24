@@ -18,8 +18,8 @@ Example:
     ```
 
 Off device (tests, ``pn preview``) sizes are read from the file headers
-of PNG, JPEG, GIF, WebP, and BMP files, and ``prefetch`` is a no-op that
-reports whether the source is reachable.
+of PNG, JPEG, GIF, WebP, and BMP files, and ``prefetch`` only reports
+whether the source can be read.
 """
 
 from __future__ import annotations
@@ -78,7 +78,17 @@ class Images:
 
     @staticmethod
     async def prefetch(source: Union[str, Asset]) -> bool:
-        """Download and cache ``source`` ahead of time; ``True`` on success."""
+        """Download and cache ``source`` ahead of time.
+
+        Returns:
+            ``True`` once it's cached. On iOS, ``False`` when a local source
+            doesn't exist. Off device, ``False`` when any source can't be read.
+
+        Raises:
+            NativeModuleError: If the download fails, or on Android if a local
+                source can't be opened.
+            ValueError: If ``source`` is empty.
+        """
         return bool(await native_module("Images").call_async("prefetch", uri=_uri(source)))
 
     @staticmethod

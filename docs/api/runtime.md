@@ -1,8 +1,9 @@
 # Async runtime
 
-Your Python code runs on one standard `asyncio` event loop, on its own thread.
+Your Python code runs on one standard `asyncio` event loop, on its own thread, the application
+thread.
 Any asyncio library works there. What PythonNative adds is ownership: a task
-started from a component belongs to it, and is cancelled when it unmounts.
+started from a component belongs to it, and is canceled when it unmounts.
 
 | To | Use |
 | --- | --- |

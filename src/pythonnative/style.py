@@ -124,7 +124,7 @@ class DynamicColor(TypedDict):
 
 
 Color = Union[str, DynamicColor]
-"""A color: a name, a hex string, an ``0xAARRGGBB`` integer, or a [`DynamicColor`][pythonnative.DynamicColor].
+"""A color: a name, a hex string, or a [`DynamicColor`][pythonnative.DynamicColor].
 
 ``"#RRGGBB"``, ``"#AARRGGBB"``, any string a platform handler recognizes
 (e.g., ``"red"``), or a [`DynamicColor`][pythonnative.DynamicColor]
@@ -133,8 +133,7 @@ by the handler at apply-time, so palettes from third-party libraries pass
 through unchanged."""
 
 Dimension = Union[int, float, str]
-"""A length value. Numbers are points/dp; strings ending in ``"%"`` are
-parent-relative percentages."""
+"""A length: a number of points, or a string such as ``"50%"`` of the parent."""
 
 
 class EdgeInsets(TypedDict, total=False):
@@ -154,8 +153,7 @@ class EdgeInsets(TypedDict, total=False):
 
 
 EdgeValue = Union[Dimension, EdgeInsets]
-"""Padding/margin value: a uniform number, a ``"%"`` string, or an
-[`EdgeInsets`][pythonnative.EdgeInsets] dict."""
+"""Padding or margin: one length, or an [`EdgeInsets`][pythonnative.EdgeInsets] dict."""
 
 
 class AccessibilityState(TypedDict, total=False):
@@ -223,9 +221,11 @@ class AccessibilityAction(TypedDict):
 
 
 ImportantForAccessibility = Literal["auto", "yes", "no", "no_hide_descendants"]
-"""``important_for_accessibility`` value: whether assistive technology
-sees the view (``"yes"``), skips it (``"no"``), skips it and its subtree
-(``"no_hide_descendants"``), or decides itself (``"auto"``)."""
+"""Whether assistive technology sees a view and its children.
+
+It sees the view (``"yes"``), skips it (``"no"``), skips it and its subtree
+(``"no_hide_descendants"``), or decides itself (``"auto"``).
+"""
 
 
 class ShadowOffset(TypedDict):
@@ -236,8 +236,7 @@ class ShadowOffset(TypedDict):
 
 
 ShadowOffsetValue = Union[ShadowOffset, Tuple[float, float], List[float]]
-"""``shadow_offset`` / ``text_shadow_offset`` value: an
-[`ShadowOffset`][pythonnative.ShadowOffset] dict or an ``(x, y)`` pair."""
+"""A shadow's offset: a [`ShadowOffset`][pythonnative.ShadowOffset] dict or an ``(x, y)`` pair."""
 
 
 # ----------------------------------------------------------------------
@@ -326,8 +325,10 @@ TransformEntry = Union[
     TransformPerspective,
     Dict[str, Any],
 ]
-"""A single transform operation. Every renderer supports the whole set;
-iOS composes them into a ``CATransform3D``."""
+"""One transform operation.
+
+iOS, Android, and the browser preview support the whole set.
+"""
 
 TransformSpec = Union[TransformEntry, List[TransformEntry]]
 """``transform`` style value: a single operation or an ordered list."""
@@ -338,7 +339,9 @@ TransformSpec = Union[TransformEntry, List[TransformEntry]]
 # ----------------------------------------------------------------------
 
 FlexDirection = Literal["row", "column", "row_reverse", "column_reverse"]
+"""Which way children flow."""
 FlexWrap = Literal["nowrap", "wrap", "wrap_reverse"]
+"""Whether children wrap onto more lines."""
 AlignContent = Literal[
     "flex_start",
     "center",
@@ -348,7 +351,9 @@ AlignContent = Literal[
     "space_around",
     "space_evenly",
 ]
+"""How wrapped lines are placed across the main axis."""
 LayoutDirection = Literal["ltr", "rtl"]
+"""Which way text and rows run."""
 JustifyContent = Literal[
     "flex_start",
     "center",
@@ -363,6 +368,7 @@ JustifyContent = Literal[
     "trailing",
     "bottom",
 ]
+"""How children are placed along the main axis."""
 AlignItems = Literal[
     "stretch",
     "flex_start",
@@ -378,17 +384,24 @@ AlignItems = Literal[
     "bottom",
     "fill",
 ]
+"""How children are placed across the main axis."""
 Position = Literal["relative", "absolute"]
+"""Whether a view is in the flow."""
 Display = Literal["flex", "none"]
-"""``display`` style value. ``"none"`` removes the node and its subtree
-from layout entirely (no size, gap, or margin contribution; every frame
-in the subtree is ``(0, 0, 0, 0)``)."""
+"""Whether a view takes part in layout.
+
+``"none"`` removes the node and its subtree from layout entirely (no size,
+gap, or margin contribution; every frame in the subtree is
+``(0, 0, 0, 0)``).
+"""
 Overflow = Literal["visible", "hidden", "scroll"]
+"""What happens to children outside the view."""
 TextAlign = Literal["left", "center", "right", "justify", "start", "end"]
+"""Which side lines of text line up on."""
 TextDecoration = Literal["none", "underline", "line_through"]
+"""A line under or through the text."""
 TextTransform = Literal["none", "uppercase", "lowercase", "capitalize"]
-"""``text_transform`` style value. Applied in Python before the string
-reaches the native label, so measurement and rendering agree."""
+"""A change of case applied to the text."""
 MarginValue = Union[Dimension, Literal["auto"]]
 """A margin length: points, a ``"%"`` string, or ``"auto"`` to absorb free space."""
 FontWeight = Literal[
@@ -404,7 +417,9 @@ FontWeight = Literal[
     "800",
     "900",
 ]
+"""How heavy the text is."""
 ScaleType = Literal["cover", "contain", "stretch", "center"]
+"""How a picture fits its view."""
 BorderStyle = Literal["solid", "dashed", "dotted"]
 """``border_style`` style value, drawn the same way on every renderer."""
 KeyboardType = Literal[
@@ -419,12 +434,16 @@ KeyboardType = Literal[
     "web_search",
     "visible_password",
 ]
-"""``keyboard_type`` value. ``"ascii"``, ``"numbers_and_punctuation"``,
-and ``"web_search"`` are iOS keyboards (Android and the browser fall back
-to the closest input type); ``"visible_password"`` is Android's
-unmasked password keyboard."""
+"""Which keyboard a ``TextInput`` opens.
+
+``"ascii"``, ``"numbers_and_punctuation"``, and ``"web_search"`` are iOS
+keyboards (Android and the browser fall back to the closest input type);
+``"visible_password"`` is Android's unmasked password keyboard.
+"""
 AutoCapitalize = Literal["none", "sentences", "words", "characters"]
+"""What a ``TextInput`` capitalizes."""
 ReturnKeyType = Literal["default", "done", "go", "next", "send", "search"]
+"""The label on the keyboard's return key."""
 PointerEvents = Literal["auto", "none", "box_none", "box_only"]
 """Touch-handling mode for a view and its subtree:
 

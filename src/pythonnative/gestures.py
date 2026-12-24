@@ -36,18 +36,8 @@ Callbacks marked ``@pn.worklet`` run on the UI thread, inside the
 renderer core, so the card follows the finger even while Python is busy.
 Other callbacks run on the Python thread.
 
-Each gesture descriptor is a frozen dataclass holding numeric
-configuration plus user callbacks. The reconciler serializes the
-configuration into plain dicts for the native handler (so prop diffing
-never compares closures) and routes the callbacks through the
-tag-based event channel. Recognition itself is native:
-
-- **iOS** attaches real ``UIGestureRecognizer`` instances
-  (``PythonNativeKit``), so gestures cooperate with scroll views and
-  system gestures.
-- **Android, the browser preview, and headless tests** feed raw pointer
-  streams to the renderer core's gesture engine, which
-  recognizes and arbitrates them on the UI thread with the same rules.
+Recognition runs natively, so gestures cooperate with scroll views and
+system gestures.
 
 Gestures in a plain ``gestures=[...]`` list all recognize
 *simultaneously* (a press ripple plus a pan plus a pinch can all run at
@@ -289,7 +279,12 @@ class Tap(_BaseGesture):
         n_taps: Number of consecutive taps required (``2`` for
             double-tap).
         max_distance: Maximum pointer travel (points) for a touch to
-            still count as a tap.
+            still count as a tap. iOS uses the system's own limit instead.
+        on_begin: Never called: use ``on_tap``.
+        on_change: Never called: use ``on_tap``.
+        on_end: Called in place of ``on_tap`` when that isn't set.
+        enabled: When ``False``, the gesture stays in the list but never
+            recognizes, and ``Exclusive`` and ``Race`` skip it.
     """
 
     on_tap: Optional[GestureCallback] = None
@@ -313,14 +308,21 @@ class Tap(_BaseGesture):
 class LongPress(_BaseGesture):
     """Recognize a sustained press.
 
-    ``on_long_press`` fires as soon as the press has been held for
-    ``min_duration_ms`` (matching ``UILongPressGestureRecognizer``);
-    ``on_end`` fires when the finger lifts.
-
     Attributes:
-        on_long_press: Called at activation time.
+        on_long_press: Called once the press has been held for
+            ``min_duration_ms``, while the finger is still down.
         min_duration_ms: Hold duration required to activate.
         max_distance: Maximum pointer travel before the press fails.
+        on_begin: Called in place of ``on_long_press`` when that isn't set.
+        on_change: Called on iOS when the finger moves after the press
+            activates. Android and the browser preview never call it.
+        on_end: Called when the finger lifts after the press activates, or
+            when something interrupts it. ``event.state`` tells the two
+            apart. Moving farther than ``max_distance`` after activation
+            interrupts it on Android and in the browser preview, but not
+            on iOS.
+        enabled: When ``False``, the gesture stays in the list but never
+            recognizes, and ``Exclusive`` and ``Race`` skip it.
     """
 
     on_long_press: Optional[GestureCallback] = None
@@ -410,7 +412,7 @@ class Pan(_BaseGesture):
 
     Pointer counts: the pan tracks only while at least ``min_pointers``
     are down. When more than ``max_pointers`` touch down, a pan that
-    hasn't activated fails and an active pan is cancelled.
+    hasn't activated fails and an active pan is canceled.
 
     Attributes:
         min_distance: Travel (points) that activates the pan. ``None``
@@ -424,6 +426,18 @@ class Pan(_BaseGesture):
         fail_offset_y: Vertical travel that fails the pan.
         min_velocity: Pointer speed in points/second that activates the
             pan regardless of distance.
+        on_begin: Called when the drag starts.
+        on_change: Called on every update.
+        on_end: Called when the fingers lift, or when something interrupts
+            the drag. ``event.state`` tells the two apart.
+        enabled: When ``False``, the gesture stays in the list but never
+            recognizes, and ``Exclusive`` and ``Race`` skip it.
+
+    Raises:
+        ValueError: If a distance or velocity is negative, ``min_pointers``
+            is less than 1, ``max_pointers`` is less than ``min_pointers``,
+            or an offset pair doesn't include 0.
+        TypeError: If an offset isn't a number or a pair.
 
     Example:
         ```python
@@ -501,7 +515,16 @@ class Swipe(_BaseGesture):
         on_swipe: Called once on release with the resolved
             ``direction`` and release velocity.
         direction: Required direction, or ``None`` for any direction.
-        min_velocity: Minimum release speed in points/second.
+        min_velocity: Minimum release speed in points/second. iOS uses the
+            system's own limit instead.
+        on_begin: Never called: use ``on_swipe``.
+        on_change: Never called: use ``on_swipe``.
+        on_end: Called in place of ``on_swipe`` when that isn't set.
+        enabled: When ``False``, the gesture stays in the list but never
+            recognizes, and ``Exclusive`` and ``Race`` skip it.
+
+    Raises:
+        ValueError: If ``direction`` isn't one of the four directions.
     """
 
     on_swipe: Optional[GestureCallback] = None
@@ -543,7 +566,16 @@ class Fling(_BaseGesture):
             ``direction`` and release velocity.
         direction: Required direction, or ``None`` for any direction.
         n_pointers: Number of pointers that must participate.
-        min_velocity: Minimum release speed in points/second.
+        min_velocity: Minimum release speed in points/second. iOS uses the
+            system's own limit instead.
+        on_begin: Never called: use ``on_fling``.
+        on_change: Never called: use ``on_fling``.
+        on_end: Called in place of ``on_fling`` when that isn't set.
+        enabled: When ``False``, the gesture stays in the list but never
+            recognizes, and ``Exclusive`` and ``Race`` skip it.
+
+    Raises:
+        ValueError: If ``direction`` isn't one of the four directions.
     """
 
     on_fling: Optional[GestureCallback] = None
@@ -573,20 +605,47 @@ class Fling(_BaseGesture):
 
 @dataclass(frozen=True, kw_only=True)
 class Pinch(_BaseGesture):
-    """Track a two-finger pinch; ``event.scale`` is relative to activation."""
+    """Track a two-finger pinch.
+
+    ``event.scale`` is relative to where the pinch started: 2.0 means the
+    fingers are twice as far apart.
+
+    Attributes:
+        on_begin: Called when the pinch starts.
+        on_change: Called on every update.
+        on_end: Called when the fingers lift, or when something interrupts
+            the pinch. ``event.state`` tells the two apart.
+        enabled: When ``False``, the gesture stays in the list but never
+            recognizes, and ``Exclusive`` and ``Race`` skip it.
+    """
 
     kind: ClassVar[str] = "pinch"
 
 
 @dataclass(frozen=True, kw_only=True)
 class Rotation(_BaseGesture):
-    """Track a two-finger rotation; ``event.rotation`` is in radians."""
+    """Track a two-finger rotation.
+
+    ``event.rotation`` is the angle turned since the rotation started, in
+    radians.
+
+    Attributes:
+        on_begin: Called when the rotation starts.
+        on_change: Called on every update.
+        on_end: Called when the fingers lift, or when something interrupts
+            the rotation. ``event.state`` tells the two apart.
+        enabled: When ``False``, the gesture stays in the list but never
+            recognizes, and ``Exclusive`` and ``Race`` skip it.
+    """
 
     kind: ClassVar[str] = "rotation"
 
 
 GestureSpec = _BaseGesture
-"""Any gesture descriptor accepted by the ``gestures=`` prop."""
+"""Any single gesture.
+
+``gestures=`` also accepts the groups ``Simultaneous``, ``Race``, and ``Exclusive``.
+"""
 
 
 # ======================================================================

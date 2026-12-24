@@ -81,9 +81,9 @@ class ScreenOptions(TypedDict, total=False):
             every modal style as a full-screen screen with a
             slide-from-bottom transition, which is what React
             Navigation's native stack does there.
-        gesture_enabled: iOS only: whether the interactive swipe-back
-            gesture can pop this screen (default ``True``). Android's
-            system back is always available.
+        gesture_enabled: iOS only: whether swiping back pops this screen,
+            and whether dragging down closes it when it's a sheet (default
+            ``True``). Android's system back always works.
         animation: Transition used when the screen is pushed:
             ``"default"``, ``"none"``, ``"fade"``, ``"slide_from_right"``,
             or ``"slide_from_bottom"``. Honored on iOS and Android.

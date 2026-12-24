@@ -34,7 +34,7 @@ provider. Only the *rendering* differs:
   button itself.
 - **Tabs**: keeps visited tabs alive and hidden (``lazy`` mounts them
   on first focus; ``unmount_on_blur`` opts out; ``freeze_on_blur``
-  stops re-rendering them while hidden), and renders the native
+  holds back new params until the tab is focused again), and renders the native
   ``TabBar`` styled by ``tab_bar_style`` and the theme.
 - **Drawer**: like tabs, with a Python-drawn, themed slide-in menu
   instead of a tab bar.
@@ -243,9 +243,9 @@ class TabNavigator(_KeepAliveNavigator):
     Tabs stay mounted once visited (hidden while inactive) so switching
     back restores scroll position and state. Use ``lazy=False`` on a
     screen to mount it eagerly, ``unmount_on_blur=True`` to tear it
-    down when it loses focus, and ``freeze_on_blur=True`` to stop
-    re-rendering it while hidden. ``tab_bar_visible=False`` hides the
-    bar while that tab is focused.
+    down when it loses focus, and ``freeze_on_blur=True`` to hold back
+    new params until it's focused again. ``tab_bar_visible=False`` hides
+    the bar while that tab is focused.
 
     Args:
         *screens: The tabs (see [`StackNavigator`][pythonnative.StackNavigator]).

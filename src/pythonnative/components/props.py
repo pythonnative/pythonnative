@@ -26,7 +26,7 @@ __all__ = ["AccessibilityProps", "CommonProps", "MotionProps", "ViewProps"]
 
 
 class AccessibilityProps(TypedDict, total=False):
-    """Assistive-technology and UI-test keywords accepted by every built-in view.
+    """Assistive-technology and UI-test keywords that most components accept.
 
     Attributes:
         accessibility_label: Spoken description for screen readers.
@@ -73,7 +73,7 @@ class AccessibilityProps(TypedDict, total=False):
 
 
 class MotionProps(TypedDict, total=False):
-    """Layout animation and shared-element keywords accepted by every built-in view.
+    """Layout animation and shared-element keywords that most components accept.
 
     Attributes:
         entering: Animation that runs when the view mounts: a preset from
@@ -100,10 +100,12 @@ class MotionProps(TypedDict, total=False):
 
 
 class CommonProps(AccessibilityProps, MotionProps, total=False):
-    """Keywords every built-in view accepts.
+    """Keywords that most components accept.
 
     That's every [`AccessibilityProps`][pythonnative.AccessibilityProps] and
-    [`MotionProps`][pythonnative.MotionProps] key.
+    [`MotionProps`][pythonnative.MotionProps] key. A component that takes them
+    has ``**props`` in its signature. Wrap one that doesn't in a
+    [`View`][pythonnative.View].
     """
 
 

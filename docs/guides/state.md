@@ -344,7 +344,7 @@ def UnitsPicker() -> pn.Node:
 ```
 
 The first render gets the initial value, and the saved one arrives just after. The value has to be
-something JSON can hold.
+something JSON can hold, and tuples come back as lists.
 
 Each component that calls the hook has a copy of its own, even with the same key, so a change in one
 doesn't reach another that's already on the screen. If several screens use a setting, call the hook once

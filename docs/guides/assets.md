@@ -90,8 +90,8 @@ def App() -> pn.Node:
 `"cover"` fills the frame and crops the overflow, which suits photos. `"contain"`, the default, shows the
 whole image. `"stretch"` distorts it to fit, and `"center"` keeps its own size.
 
-To put content on top of an image, use [`ImageBackground`][pythonnative.ImageBackground], which lays
-out its children like a `View`. `tint_color` recolors a single-color image, and `blur_radius` blurs
+To put content on top of an image, use [`ImageBackground`][pythonnative.ImageBackground], which puts
+its children on top of the picture. To align them, wrap them in a `Column` with `flex=1`. `tint_color` recolors a single-color image, and `blur_radius` blurs
 it.
 
 !!! note "Round images on Android"

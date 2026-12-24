@@ -45,7 +45,7 @@ def Modal(
             button, an iOS sheet pull-down, or a tap on an overlay's
             backdrop. Set ``visible=False`` in response; when unset the
             modal stays open.
-        title: Optional title-bar text.
+        title: Not displayed. Put a heading in the modal's children.
         animation_type: ``"slide"`` (default), ``"fade"``, or ``"none"``.
         transparent: When ``True``, the underlying view is dimmed
             instead of fully covered.

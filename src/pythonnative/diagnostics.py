@@ -19,6 +19,8 @@ Dev mode turns on:
 
 In production none of this runs: validation is skipped, hook-order
 checks are skipped, and errors propagate exactly as raised.
+[`set_error_handler`][pythonnative.diagnostics.set_error_handler] still
+receives them.
 
 The **startup timeline** runs in every build: each launch logs one
 ``[PN] startup:`` line, and
@@ -226,7 +228,7 @@ def startup_timeline() -> Dict[str, float]:
     test, the browser preview) records only the phases it ran.
 
     Returns:
-        A new ``{phase: milliseconds}`` dict.
+        A new dict that maps each phase to its milliseconds.
     """
     return dict(_startup)
 

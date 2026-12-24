@@ -6,7 +6,7 @@ app binary, Android's ``libpncore.so``, the ``pythonnative._core`` host
 extension, and the browser preview's WebAssembly build. Native module
 calls go to the platform. Everything native sends back arrives at
 [`native_callback`][pythonnative.bridge.native_callback]. The protocol is
-documented in ``docs/concepts/bridge.md``.
+documented in [Bridge](../concepts/bridge.md).
 
 Under ``pn preview`` the core and the widgets run in a browser page, reached
 through [`WebTransport`][pythonnative.bridge.web.WebTransport]; the preview

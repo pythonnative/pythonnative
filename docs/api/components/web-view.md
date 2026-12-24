@@ -6,7 +6,10 @@ Shows a web page, or HTML you provide, inside your app.
 import pythonnative as pn
 
 PAGE = """
-<button onclick="window.pythonnative.postMessage('paid')">Pay</button>
+<button onclick="host.postMessage('paid')">Pay</button>
+<script>
+  const host = window.pythonnative || window.webkit.messageHandlers.pythonnative;
+</script>
 """
 
 
@@ -20,7 +23,7 @@ def Checkout() -> pn.Node:
     )
 ```
 
-- Page JavaScript talks to Python through `window.pythonnative.postMessage(text)`, which calls `on_message`.
+- Page JavaScript calls `postMessage(text)` to reach `on_message`. The object that has it is `window.pythonnative` on Android and `window.webkit.messageHandlers.pythonnative` on iOS. The browser preview has the iOS one, for a page you give as `html`.
 - In the other direction, use a `ref` and [`WebViewHandle.eval_js`][pythonnative.WebViewHandle].
 - A `WebView` has no size of its own. Give it `flex=1` or a height.
 

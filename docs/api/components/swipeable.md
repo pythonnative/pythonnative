@@ -13,6 +13,7 @@ def MessageRow() -> pn.Node:
     archive = pn.Pressable(
         pn.Icon("archive", color="#FFFFFF"),
         on_press=lambda: set_archived(True),
+        accessible=True,
         accessibility_label="Archive",
         style=pn.style(
             width=80,

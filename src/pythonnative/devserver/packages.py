@@ -190,8 +190,8 @@ def resolve(requirements: Sequence[str], *, skip: Iterable[str] = ()) -> Tuple[L
             ``pythonnative`` itself.
 
     Returns:
-        ``(distributions, missing)``: the installed closure (excluding
-        ``skip``), and requirement names that aren't installed at all.
+        A pair. The first item is the installed closure (excluding ``skip``),
+        and the second is the requirement names that aren't installed at all.
     """
     skipped: Set[str] = {normalize(name) for name in skip} | {"pythonnative"}
     found: Dict[str, HostDistribution] = {}

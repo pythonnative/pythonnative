@@ -68,5 +68,14 @@ class Biometrics:
 
     @staticmethod
     async def authenticate(reason: str = "Authenticate") -> bool:
-        """Present the biometric prompt; resolve ``True`` on success, ``False`` on failure or cancel."""
+        """Ask the user to confirm it's them.
+
+        Args:
+            reason: Why you're asking, shown in the prompt.
+
+        Returns:
+            ``True`` on success, and ``False`` if it fails or the user cancels.
+            Without biometrics, iOS asks for the device passcode instead, and
+            Android returns ``False`` right away.
+        """
         return bool(await native_module("Biometrics").call_async("authenticate", reason=reason))

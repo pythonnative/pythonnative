@@ -2,8 +2,9 @@
 
 [`Share.share`][pythonnative.Share] is a coroutine that opens
 ``UIActivityViewController`` (iOS) or an ``ACTION_SEND`` chooser
-(Android) through the native ``Share`` module and resolves to ``True``
-once the user completes a share or ``False`` if they dismiss it.
+(Android) through the native ``Share`` module. It resolves to ``True`` once
+the user shares, or ``False`` if they dismiss the sheet (iOS only; see
+[`Share.share`][pythonnative.native_modules.share.Share.share]).
 
 Example:
     ```python
@@ -42,8 +43,9 @@ class Share:
             title: Chooser title (Android) / subject (iOS mail).
 
         Returns:
-            ``True`` if the user completed a share, ``False`` if they
-            dismissed the sheet or the platform has no share UI (tests).
+            ``True`` if the user shared, and ``False`` if they dismissed the
+            sheet or there was nothing to share. Android doesn't report what
+            the user did, so there it's ``True`` whenever the sheet closes.
 
         Raises:
             NativeModuleError: If the sheet could not be presented.

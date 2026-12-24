@@ -97,8 +97,8 @@ class Console:
         ``None``. Top-level ``await`` is allowed.
 
         Returns:
-            ``{"ok": True, "repr": str | None, "type": str}`` or
-            ``{"ok": False, "error": traceback text}``.
+            A dict with ``ok``. On success it also has ``repr`` and ``type``;
+            on failure it has ``error``, the traceback's text.
         """
         self._refresh_app()
         flags = ast.PyCF_ALLOW_TOP_LEVEL_AWAIT

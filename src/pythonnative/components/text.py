@@ -273,8 +273,10 @@ def TextInput(
             ``"next"``, ``"send"``, ``"search"``.
         max_length: Maximum number of characters allowed.
         placeholder_color: Color used for the placeholder string.
-        editable: When ``False``, the field is read-only (still
-            selectable).
+        editable: When ``False``, the user can't change the text. On a phone
+            they can't select it either, except in a multiline field on iOS.
+            For text to copy, use [`Text`][pythonnative.Text] with
+            ``selectable=True``.
         clear_button: When ``True``, shows a clear ("x") button while
             editing (iOS ``clearButtonMode``; an inline button on
             Android).

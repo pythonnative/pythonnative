@@ -39,7 +39,8 @@ def worklet(fn: F) -> F:
     Event props and gesture callbacks run a worklet in the renderer core,
     on the UI thread, instead of in Python. It's compiled the first time
     it's installed, and a construct the UI thread can't run raises
-    [`WorkletError`][pythonnative.motion.WorkletError] with its location.
+    [`WorkletError`][pythonnative.motion.WorkletError] with its location. See
+    [What you can write](../guides/worklets.md#what-you-can-write).
 
     Example:
         ```python

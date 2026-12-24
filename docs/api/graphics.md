@@ -22,13 +22,20 @@ The [images, fonts, and icons guide](../guides/assets.md) covers when to use whi
 
 ## Icons
 
+[](){ #pythonnative.icons.IconName }
+[](){ #pythonnative.IconName }
+
+`IconName` is the type of every bundled icon's name. Call
+[`icon_names`][pythonnative.icons.icon_names] for the list, or browse
+[lucide.dev/icons](https://lucide.dev/icons).
+
 [](){ #pythonnative.icons }
 
 ::: pythonnative.icons
     options:
       show_root_heading: false
       show_root_toc_entry: false
-      filters: ["!^_", "!^Icon$"]
+      filters: ["!^_", "!^Icon$", "!^IconName$"]
 
 ## SVG shapes and parsing
 

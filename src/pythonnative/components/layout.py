@@ -280,7 +280,8 @@ def ScrollView(
         shows_scroll_indicator: When ``False``, hides the scroll bar.
         paging_enabled: When ``True``, the scroll view snaps to
             multiples of its own size (carousel behavior).
-        bounces: When ``False``, disables the iOS rubber-band overscroll.
+        bounces: When ``False``, turns off the bounce past the end on iOS,
+            and the overscroll effect on Android.
         keyboard_dismiss_mode: ``"none"`` (default), ``"on_drag"``, or
             ``"interactive"``. Controls whether scrolling dismisses
             the keyboard.
@@ -288,7 +289,7 @@ def ScrollView(
             view dismisses the keyboard: ``"never"`` (the default; a
             tap dismisses it), ``"always"`` (never dismiss), or
             ``"handled"`` (dismiss only when nothing inside handled the
-            tap).
+            tap). Android treats ``"handled"`` like ``"always"``.
         snap_to_interval: Snap the resting offset to multiples of this
             many points (a carousel of fixed-size cards).
         snap_to_alignment: Which edge of the viewport the snapped
@@ -487,12 +488,7 @@ def KeyboardAvoidingView(
 ) -> Element:
     """A container that makes room for the on-screen keyboard.
 
-    Subscribes to the platform-reported keyboard height (via
-    [`use_keyboard_height`][pythonnative.use_keyboard_height]
-    internally) and shifts its content so the focused text input stays
-    visible. On iOS the height comes from
-    ``UIKeyboardWillShowNotification``; on Android from the window's
-    IME insets.
+    Moves its content so the focused field stays above the keyboard.
 
     Args:
         *children: Children rendered inside the avoiding container.

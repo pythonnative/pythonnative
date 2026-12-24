@@ -71,12 +71,12 @@ If you'd rather explain first, check where you stand:
 
 ```python
 status = await pn.Permissions.check("camera")
-if status == "undetermined":
+if status in ("undetermined", "denied"):
     show_explanation()
 ```
 
-`status` is `"granted"`, `"denied"`, `"blocked"`, or `"undetermined"`. Once it's `"blocked"`, only the
-system's settings can change it. [Permissions](../permissions.md) covers the rest.
+`status` is `"granted"`, `"denied"`, `"blocked"`, or `"undetermined"`. Android says `"denied"` until you've
+asked. Once it's `"blocked"`, only the system's settings can change it. [Permissions](../permissions.md) covers the rest.
 
 If you forget a line that a capability needs, the build stops and tells you which one to add.
 

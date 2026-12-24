@@ -10,7 +10,7 @@ Each one is a small object that pairs callbacks with the conditions that start i
       heading_level: 2
       show_root_heading: false
       show_root_toc_entry: false
-      show_if_no_docstring: true
+      filters: ["!^_", "!^event_from_payload$", "!^serialize_gestures$"]
 
 ## See also
 

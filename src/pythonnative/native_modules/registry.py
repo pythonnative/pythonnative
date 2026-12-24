@@ -17,7 +17,7 @@ result = await _camera.call_async("take_photo")
 On device the module is a
 [`BridgeModule`][pythonnative.native_modules.registry.BridgeModule]
 that speaks the ``call(module, method, args_json)`` protocol described
-in ``docs/concepts/bridge.md``. Off device (tests, ``pn preview``) the
+in [Bridge](../concepts/bridge.md). Off device (tests, ``pn preview``) the
 same name resolves to a
 [`PythonModule`][pythonnative.native_modules.registry.PythonModule]
 wrapping a plain Python object with the same method names; the
@@ -248,7 +248,12 @@ class BridgeModule(NativeModule):
         return result
 
     def call(self, method: str, **args: Any) -> Any:
-        """Call a native module method with a ``{"call_id", "args"}`` envelope."""
+        """Call ``method`` and return its value.
+
+        Raises:
+            NativeModuleError: If the call fails.
+            RuntimeError: If the method is asynchronous. Use ``call_async``.
+        """
         result = self._invoke(method, args, 0)
         if result.get("pending"):
             raise RuntimeError(f"{self.name}.{method} completes asynchronously; use call_async()")
@@ -353,7 +358,12 @@ class PythonModule(NativeModule):
         return fn
 
     def call(self, method: str, **args: Any) -> Any:
-        """Call a native module method with a ``{"call_id", "args"}`` envelope."""
+        """Call ``method`` and return its value.
+
+        Raises:
+            NativeModuleError: If the call fails.
+            RuntimeError: If the method is asynchronous. Use ``call_async``.
+        """
         fn = self._method(method)
         from ..sdk.schema import MODULES
 

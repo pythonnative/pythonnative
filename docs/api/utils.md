@@ -17,4 +17,5 @@ on. In an app, use [`Platform`][pythonnative.Platform].
 
 ## Next steps
 
+- Check the platform from an app with [Platform](platform.md).
 - Read about the broader runtime in [Architecture](../concepts/architecture.md).

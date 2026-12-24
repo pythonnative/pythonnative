@@ -8,7 +8,7 @@ performance sampling, the debugger) and publishes what the app does
 owns the on-device dev menu, element inspector, and performance monitor.
 
 Release bundles omit this package, like the dev client and Fast Refresh.
-See RFC 0006 and the DevTools guide.
+See [DevTools](../guides/devtools.md).
 """
 
 from .agent import Agent, MenuItem, current, install, uninstall

@@ -11,7 +11,9 @@ native ``Permissions`` module:
   resolves to the resulting status.
 
 Statuses are ``"granted"``, ``"denied"``, ``"blocked"`` (denied with
-"don't ask again" / Settings required), or ``"undetermined"``.
+"don't ask again" / Settings required), or ``"undetermined"`` (the user
+hasn't been asked). Android reports ``"denied"`` until you ask, because it
+can't tell the two apart.
 
 Permission names are the same words you declare in the
 ``[permissions]`` table of ``pythonnative.toml``, so the string that

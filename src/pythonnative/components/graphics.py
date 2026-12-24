@@ -134,9 +134,12 @@ def BlurView(
     Example:
         ```python
         pn.ImageBackground(
-            pn.BlurView(pn.Text("Caption"), blur_type="dark", style=pn.style(padding=12)),
+            pn.Column(
+                pn.BlurView(pn.Text("Caption"), blur_type="dark", style=pn.style(padding=12)),
+                style=pn.style(flex=1, justify_content="flex_end"),
+            ),
             source=pn.asset("images/hero.jpg"),
-            style=pn.style(height=200, justify_content="flex_end"),
+            style=pn.style(height=200),
         )
         ```
     """

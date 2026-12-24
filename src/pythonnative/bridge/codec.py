@@ -1,6 +1,6 @@
 """JSON encoding for the native bridge.
 
-The bridge speaks JSON in both directions (see ``docs/concepts/bridge.md``).
+The bridge speaks JSON in both directions (see [Bridge](../concepts/bridge.md)).
 Prop values coming out of the reconciler are almost, but not quite,
 JSON: they may contain ``frozenset`` event-name sets, tuples, floats
 that are infinite, and Python callables that native must never see.

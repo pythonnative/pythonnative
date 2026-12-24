@@ -14,6 +14,7 @@ config = pn.asset("data/config.json").read_text()
     options:
       show_root_heading: false
       show_root_toc_entry: false
+      filters: ["!^_", "!^FontFace$", "!^FontParseError$", "!^read_font_face$", "!^weight_from_name$"]
 
 ## Fonts
 

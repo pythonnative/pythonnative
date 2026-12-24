@@ -65,6 +65,10 @@ class WebSocketClosed(WebSocketError):
 class WebSocket:
     """A WebSocket connection.
 
+    ``async for`` ends when the connection closes normally (codes 1000 and
+    1001), and raises
+    [`WebSocketClosed`][pythonnative.websocket.WebSocketClosed] when it's lost.
+
     Args:
         url: A ``ws://`` or ``wss://`` URL.
         headers: Extra handshake headers, for example ``Authorization``.
@@ -99,7 +103,7 @@ class WebSocket:
         self.protocol: Optional[str] = None
         """The subprotocol the peer selected."""
         self.close_code: Optional[int] = None
-        """Why the connection closed; ``None`` while it's open."""
+        """The close code, or ``None`` while the connection is open."""
         self._parts = parts
         self._headers = dict(headers or {})
         self._protocols = tuple(protocols)
@@ -268,7 +272,14 @@ class WebSocket:
                 self._pong_waiters.remove(waiter)
 
     async def close(self, code: int = _NORMAL_CLOSURE, reason: str = "") -> None:
-        """Close the connection. Safe to call more than once."""
+        """Close the connection, waiting up to 5 seconds for the other side.
+
+        Safe to call more than once.
+
+        Args:
+            code: The close code to send.
+            reason: Text for the peer, at most 123 bytes.
+        """
         if self._writer is None:
             return
         if self.close_code is None:

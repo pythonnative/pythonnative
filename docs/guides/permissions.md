@@ -61,7 +61,7 @@ decided yet. `Permissions.check` returns the current status without a prompt. Bo
 
 | Status | Meaning |
 | --- | --- |
-| `"undetermined"` | The user hasn't been asked |
+| `"undetermined"` | The user hasn't been asked (iOS). Android reports `"denied"` until you ask, because it can't tell the two apart |
 | `"granted"` | The app has access |
 | `"denied"` | The user said no |
 | `"blocked"` | The system won't show the prompt again. Only the user can change it, in Settings; [`Linking.open_settings`][pythonnative.Linking] takes them there. |

@@ -181,7 +181,20 @@ def invoke(callback: Callable[..., Any], *args: Any, scope: TaskScope | None = N
 
 
 def run_blocking(awaitable: Awaitlike[T], timeout: float | None = None) -> T:
-    """Wait for work from synchronous code; never block the application loop."""
+    """Wait for async work from ordinary code, off the application thread.
+
+    Args:
+        awaitable: The work to wait for.
+        timeout: Seconds to wait, or ``None`` for no limit.
+
+    Returns:
+        What ``awaitable`` resolved to.
+
+    Raises:
+        TimeoutError: If it takes longer than ``timeout``.
+        RuntimeError: If called on the application thread. ``await`` the work
+            there instead.
+    """
     loop = get_loop()
     if loop.is_running() and _on_loop_thread(loop):
         if inspect.iscoroutine(awaitable):

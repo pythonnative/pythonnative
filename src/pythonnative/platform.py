@@ -78,9 +78,8 @@ class _LazyVersion:
 class Platform:
     """Which platform the app runs on, and values that depend on it.
 
-    All attributes are read at import time. ``OS`` is one of
-    ``"ios"``, ``"android"``, ``"web"`` (the browser preview), or
-    ``"test"`` (when running off-device, e.g., in unit tests).
+    ``OS`` is one of ``"ios"``, ``"android"``, ``"web"`` (the browser
+    preview), or ``"test"`` (when running off-device, e.g., in unit tests).
     """
 
     OS: str = _detect_os()

@@ -105,6 +105,8 @@ async def pick_images(limit: int = 1, quality: float = 0.9) -> List[PickedFile]:
 
     Raises:
         NativeModuleError: With the code ``busy`` when a picker is already open.
+        ValueError: If ``limit`` is negative, or ``quality`` isn't between 0
+            and 1.
     """
     if not 0.0 <= quality <= 1.0:
         raise ValueError(f"quality must be between 0 and 1, got {quality!r}")
@@ -127,6 +129,7 @@ async def pick_videos(limit: int = 1) -> List[PickedFile]:
 
     Raises:
         NativeModuleError: With the code ``busy`` when a picker is already open.
+        ValueError: If ``limit`` is negative.
     """
     result: List[PickedFile] = await native_module("Pickers").call_async("pick_videos", limit=_limit(limit))
     return result
@@ -145,6 +148,7 @@ async def pick_documents(types: Optional[Sequence[str]] = None, multiple: bool =
 
     Raises:
         NativeModuleError: With the code ``busy`` when a picker is already open.
+        TypeError: If ``types`` is a single string.
     """
     if isinstance(types, str):
         raise TypeError("types must be a list of MIME types, not a single string")

@@ -95,7 +95,7 @@ def set_color_scheme(scheme: Optional[str]) -> None:
     Args:
         scheme: ``"light"`` or ``"dark"`` to force that appearance
             regardless of the system setting, or ``None`` to follow
-            the system again.
+            the system again. Any other value is ignored.
     """
     global _override_scheme
     coerced = _coerce(scheme) if scheme is not None else None

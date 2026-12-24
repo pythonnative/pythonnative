@@ -127,17 +127,17 @@ def ProgressBar(
 ) -> Element:
     """A bar that fills from 0 to 1 as work completes.
 
-    For a spinner instead of a bar, use
-    [`ActivityIndicator`][pythonnative.ActivityIndicator]; for an
-    indeterminate *bar* pass ``indeterminate=True``.
+    For a spinner, use [`ActivityIndicator`][pythonnative.ActivityIndicator].
 
     Args:
         value: Fraction complete (clamped to ``[0.0, 1.0]`` by the
             platform handler).
         color: Color of the filled portion of the bar.
         track_color: Color of the unfilled track behind the fill.
-        indeterminate: When ``True``, the bar animates continuously and
-            ``value`` is ignored.
+        indeterminate: Show ongoing work without a value. Android animates
+            the bar. iOS and the browser preview show a spinner instead. On
+            iOS, set it when the view is created: changing it later has no
+            effect.
         style: Style dict (or list of dicts).
         key: Stable identity for keyed reconciliation.
 

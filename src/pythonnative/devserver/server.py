@@ -35,7 +35,7 @@ host and port must equal the ``Host`` header. Native dev clients send no
 ``Origin``.
 
 Dev session protocol, version 2 (JSON objects, one per text frame; see
-RFC 0006 and ``pythonnative.devclient``):
+``pythonnative.devclient``):
 
 - client -> server ``hello``: ``{"type": "hello", "session": 2, "client":
   "go" | "app", "platform", "device", "app", "runtime": {...}, "files":

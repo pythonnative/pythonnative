@@ -185,10 +185,6 @@ use_window_dimensions use_safe_area_insets use_keyboard_height use_color_scheme 
     options:
       heading_level: 3
 
-::: pythonnative.hooks.ColorScheme
-    options:
-      heading_level: 3
-
 ## Hooks documented elsewhere
 
 - Navigation: [`use_navigation`][pythonnative.use_navigation],

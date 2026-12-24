@@ -15,9 +15,9 @@ convenience and are documented on their canonical pages:
 | Symbol | Defined in |
 |---|---|
 | [`Element`][pythonnative.element.Element] | [Element](element.md) |
-| [`UNSET`][pythonnative.mutations.UNSET], [`UnsetType`][pythonnative.mutations.UnsetType] | [Mutation ops](mutations.md) |
-| [`Style`][pythonnative.style.Style], [`StyleProp`][pythonnative.style.StyleProp], [`Color`][pythonnative.style.Color], [`Dimension`][pythonnative.style.Dimension], [`EdgeInsets`][pythonnative.style.EdgeInsets], [`EdgeValue`][pythonnative.style.EdgeValue], `FlexDirection`, `JustifyContent`, `Overflow`, `Position`, [`TransformSpec`][pythonnative.style.TransformSpec], [`style`][pythonnative.style.style] | [Style](style.md) |
-| [`NativeModule`][pythonnative.native_modules.registry.NativeModule], [`NativeModuleError`][pythonnative.native_modules.registry.NativeModuleError], [`PythonModule`][pythonnative.native_modules.registry.PythonModule], [`native_module`][pythonnative.native_modules.registry.native_module], [`register_python_module`][pythonnative.native_modules.registry.register_python_module], [`emit`][pythonnative.native_modules.registry.emit] | [Native modules](native_modules.md) |
+| [`UNSET`][pythonnative.mutations.UNSET], [`UnsetType`][pythonnative.mutations.UnsetType] | [Mutations](mutations.md) |
+| [`Style`][pythonnative.style.Style], [`StyleProp`][pythonnative.style.StyleProp], [`Color`][pythonnative.style.Color], [`Dimension`][pythonnative.style.Dimension], [`EdgeInsets`][pythonnative.style.EdgeInsets], [`EdgeValue`][pythonnative.style.EdgeValue], [`FlexDirection`][pythonnative.style.FlexDirection], [`JustifyContent`][pythonnative.style.JustifyContent], [`Overflow`][pythonnative.style.Overflow], [`Position`][pythonnative.style.Position], [`TransformSpec`][pythonnative.style.TransformSpec], [`style`][pythonnative.style.style] | [Style](style.md) |
+| [`NativeModule`][pythonnative.native_modules.registry.NativeModule], [`NativeModuleError`][pythonnative.native_modules.registry.NativeModuleError], [`PythonModule`][pythonnative.native_modules.registry.PythonModule], [`native_module`][pythonnative.native_modules.registry.native_module], [`register_python_module`][pythonnative.native_modules.registry.register_python_module], [`emit`][pythonnative.native_modules.registry.emit], [`event_stream`][pythonnative.native_modules.registry.event_stream] | [Native modules](native_modules.md) |
 | [`parse_color_int`][pythonnative.native_views.parse_color_int] | [Native views](native_views.md) |
 
 ## Custom-component primitives
@@ -47,7 +47,7 @@ from a `Protocol`. Field-level options such as layout invalidation and
 platform support are declared with
 [`NativeField`][pythonnative.sdk.schema.NativeField]. `pn codegen`
 compiles the registered schemas into Swift and Kotlin; see
-[Generated native contracts](../guides/native-contracts.md).
+[Native contracts](../guides/native-contracts.md).
 
 ::: pythonnative.sdk.schema
     options:

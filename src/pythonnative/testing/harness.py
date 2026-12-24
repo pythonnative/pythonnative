@@ -68,7 +68,7 @@ def settle(reconciler: Any = None, timeout: float = 1.0) -> None:
 
 
 class FakeHost:
-    """Application lifecycle and restoration host for navigation tests.
+    """A stand-in for the app around your screens, for testing focus and restored navigation.
 
     Pass as ``render(..., host=FakeHost())`` to provide restoration state.
     Screens remain in the logical tree. ``set_focused`` simulates the

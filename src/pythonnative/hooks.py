@@ -88,7 +88,12 @@ StateSetter = Callable[[Union[T, Callable[[T], T]]], None]
 """Setter returned by [`use_state`][pythonnative.use_state]: accepts a value or ``current -> new``."""
 
 Deps = Optional[Sequence[object]]
-"""A hook dependency list: any sequence (list or tuple) of values, or ``None`` for "every render"."""
+"""Values that decide when a hook runs again.
+
+``None`` means every render for ``use_effect``, ``use_layout_effect``,
+``use_memo``, and ``use_callback``, and only the first for ``use_query`` and
+``use_resource``.
+"""
 
 _SENTINEL = object()
 
@@ -914,6 +919,22 @@ def use_reducer(reducer: Callable[[S, A], S], initial: Union[S, Callable[[], S]]
 
     Raises:
         RuntimeError: If called outside a ``@component`` function.
+
+    Example:
+        ```python
+        import pythonnative as pn
+
+        def reduce(count: int, action: str) -> int:
+            return 0 if action == "reset" else count + 1
+
+        @pn.component
+        def Counter() -> pn.Node:
+            count, dispatch = pn.use_reducer(reduce, 0)
+            return pn.Column(
+                pn.Button(f"{count}", on_press=lambda: dispatch("add")),
+                pn.Button("Reset", on_press=lambda: dispatch("reset")),
+            )
+        ```
     """
     ctx = _require_hook_state("use_reducer")
     if ctx._hook_log is not None:
@@ -1019,7 +1040,7 @@ def use_effect(effect: Callable[[], Any], deps: Deps = None) -> None:
 
 
 def use_layout_effect(effect: Callable[[], Any], deps: Deps = None) -> None:
-    """Run a side effect as part of the update, before the user sees it.
+    """Run a side effect as soon as an update is laid out, before other effects.
 
     Like [`use_effect`][pythonnative.use_effect], but the callback
     fires *before* passive effects, as soon as native has mounted the
@@ -1444,13 +1465,17 @@ def use_query(
 ) -> QueryResult[T]:
     """Load data and track its loading, error, and refresh state.
 
-    The fetcher is called on mount and any time ``deps`` change, with
-    cancellation propagated when the component unmounts mid-fetch.
+    The fetcher runs when the component mounts and when the query's identity
+    changes: its ``key`` if you pass one, and its ``deps`` otherwise. A keyed
+    result is shared, and a component that mounts within 30 seconds of the
+    last fetch reuses it. A fetch is canceled when the last component using it
+    unmounts.
 
     Args:
         fetcher: Zero-arg ``async`` callable that resolves to the
             current data.
-        deps: Dependency list. Refetches whenever any entry changes.
+        deps: Values that identify the query. A change fetches again. When
+            omitted, the query is fetched once. Ignored when ``key`` is given.
         initial: Optional starting value for ``data`` before the
             first fetch completes.
         key: Explicit hashable key for sharing results across subscribers.
@@ -1530,10 +1555,10 @@ class MutationCall(Generic[T]):
 
     Example:
         ```python
-        # Fire-and-forget:
-        save_button.on_press = lambda: mutate(post)
+        # Discard it:
+        pn.Button("Save", on_press=lambda: mutate(post))
 
-        # Or await for the result:
+        # Or await the result:
         async def submit() -> None:
             try:
                 created = await mutate(post)
@@ -1639,27 +1664,39 @@ def use_mutation(
 def use_subscription(subscribe: Callable[[Callable[[], None]], Callable[[], None]], get_snapshot: Callable[[], T]) -> T:
     """Read an outside source, and re-render when it changes.
 
-    The Pythonic counterpart of React's ``useSyncExternalStore``: the
-    platform-metric hooks below are built on it, and it's the right
-    primitive for app-level stores that live outside the component
-    tree.
+    Use it for a value that lives outside the component tree, such as a media
+    player's current track. For state of your own,
+    [`Store`][pythonnative.Store] is simpler.
+
+    A change re-renders the component urgently, even inside a transition: the
+    source already holds the new value, so deferring the re-render would show
+    components out of step.
 
     Args:
-        subscribe: ``subscribe(on_change) -> unsubscribe``. Called once
-            on mount; ``on_change`` must be invoked whenever the store
-            changes.
+        subscribe: ``subscribe(on_change) -> unsubscribe``. Called on mount,
+            and again whenever a different function is passed, so define it at
+            module level or wrap it in
+            [`use_callback`][pythonnative.use_callback]. Call ``on_change``
+            whenever the value changes.
         get_snapshot: Zero-arg callable returning the current value.
             Re-read on every render.
-
-    A store change re-renders its subscribers urgently, even when it's
-    written inside a transition: the store already holds the new value,
-    so deferring the re-render would show subscribers out of step.
 
     Returns:
         The current snapshot.
 
     Raises:
         RuntimeError: If called outside a ``@component`` function.
+
+    Example:
+        ```python
+        def subscribe(on_change: Callable[[], None]) -> Callable[[], None]:
+            return player.add_listener(on_change)
+
+        @pn.component
+        def NowPlaying() -> pn.Node:
+            title = pn.use_subscription(subscribe, lambda: player.title)
+            return pn.Text(title)
+        ```
     """
     _require_hook_state("use_subscription")
     _, set_tick = use_state(0)

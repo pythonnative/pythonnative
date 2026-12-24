@@ -133,6 +133,7 @@ def define_component(
 
     Raises:
         TypeError: If ``props`` is not a dataclass type.
+        ValueError: If ``measurement`` isn't one of the three values.
     """
     if not (isinstance(props, type) and is_dataclass(props)):
         raise TypeError(f"define_component({name!r}): props must be a @dataclass type, got {props!r}")

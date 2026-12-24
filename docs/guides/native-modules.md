@@ -70,7 +70,8 @@ All of them follow the same two rules:
   returns a number. `Share.share()` waits for the user, so you `await` it.
 - **A failure raises, and a "no" is a return value.** If the native side fails, you get a
   [`NativeModuleError`][pythonnative.sdk.NativeModuleError] with a `code`. If the user closes the
-  share sheet, `Share.share()` returns `False`.
+  share sheet on iOS, `Share.share()` returns `False`. (Android doesn't report it, so there you get
+  `True`.)
 
 ### Save files
 
@@ -117,11 +118,10 @@ import pythonnative as pn
 
 
 async def can_use_camera() -> bool:
-    status = await pn.Permissions.check("camera")
-    if status == "undetermined":
-        status = await pn.Permissions.request("camera")
-    return status == "granted"
+    return await pn.Permissions.request("camera") == "granted"
 ```
+
+When the user has already settled it, `request` answers without showing a prompt.
 
 You also have to declare the permission in `pythonnative.toml`.
 [Permissions](permissions.md) explains how, and what to do when someone says no.

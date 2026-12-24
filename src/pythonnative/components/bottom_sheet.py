@@ -40,7 +40,11 @@ class BottomSheetHandle:
         self._count = count
 
     def snap_to(self, index: int) -> None:
-        """Animate to detent ``index`` (``-1`` closes the sheet)."""
+        """Animate to detent ``index`` (``-1`` closes the sheet).
+
+        Raises:
+            IndexError: If there's no detent at ``index``.
+        """
         if not -1 <= index < self._count:
             raise IndexError(f"BottomSheet has detents 0 to {self._count - 1} (or -1 to close)")
         self._snap_to(index)
@@ -92,19 +96,8 @@ def BottomSheet(
     The sheet presents in a [`Portal`][pythonnative.Portal] above the screen.
     Dragging it follows the finger; on release it settles on the detent the
     release projects to (``snap_point``), rubber-banding past the highest one
-    and closing below the lowest when ``close_on_drag_down``. Content that
-    scrolls scrolls only at the highest detent; drag the sheet by its handle.
-
-    Example:
-        ```python
-        sheet = pn.use_ref()
-        pn.BottomSheet(
-            FilterPanel(),
-            snap_points=(240, "50%", "90%"),
-            on_change=set_detent,
-            ref=sheet,  # sheet.current.snap_to(2), .close()
-        )
-        ```
+    and closing below the lowest when ``close_on_drag_down``. To drag a sheet
+    whose content scrolls, use its handle.
 
     Args:
         *children: The sheet's content.
@@ -122,6 +115,21 @@ def BottomSheet(
         handle: Show a grab handle at the top.
         style: Style for the sheet's surface.
         ref: Receives a [`BottomSheetHandle`][pythonnative.BottomSheetHandle].
+
+    Raises:
+        ValueError: If ``snap_points`` is empty, or a point isn't a number or a
+            percentage.
+
+    Example:
+        ```python
+        sheet = pn.use_ref()
+        pn.BottomSheet(
+            FilterPanel(),
+            snap_points=(240, "50%", "90%"),
+            on_change=set_detent,
+            ref=sheet,  # sheet.current.snap_to(2), .close()
+        )
+        ```
     """
     theme = use_theme()
     window = use_window_dimensions()
