@@ -1,0 +1,32 @@
+{% extends "main.html" %}
+
+{# The hero holds the page's heading, so the content doesn't get one of its own. #}
+{% block content %}{{ page.content }}{% endblock %}
+
+{% block hero %}
+  <section class="pn-hero">
+    <div class="pn-hero__inner md-grid">
+      <div class="pn-hero__copy md-typeset">
+        <h1>Build native mobile apps in Python</h1>
+        <p class="pn-hero__lede">
+          Write function components and hooks. PythonNative renders them with real UIKit and Android
+          widgets, from one codebase.
+        </p>
+        <p class="pn-hero__actions">
+          <a class="md-button md-button--primary" href="{{ 'getting-started/' | url }}">Get started</a>
+          <a class="md-button" href="{{ 'playground/' | url }}">Open the playground</a>
+        </p>
+      </div>
+      <div class="pn-hero__stage">
+        <img class="pn-hero__mascot" src="{{ 'assets/brand/mascot.webp' | url }}" alt="" width="640" height="618">
+        <div class="pn-showcase">
+          {% for scheme in ["light", "dark"] %}
+            <img class="pn-showcase__poster" src="{{ ('assets/screens/habits-phone-' ~ scheme ~ '.webp') | url }}#only-{{ scheme }}" width="455" height="914"
+                 alt="A habit tracker written in PythonNative: a streak card, then a list of habits with check marks">
+          {% endfor %}
+          <script type="text/x-python">{{ config.extra.showcase }}</script>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "main.html" %}
+
+{% block content %}
+  <div class="pn-404">
+    <img src="{{ 'assets/brand/mascot.webp' | url }}" alt="" width="220" height="212">
+    <h1>This page slithered off</h1>
+    <p>There's nothing at this address. Press <kbd>/</kbd> to search, or start from one of these:</p>
+    <p class="pn-404__links">
+      <a class="md-button md-button--primary" href="{{ 'getting-started/' | url }}">Get started</a>
+      <a class="md-button" href="{{ 'guides/' | url }}">Guides</a>
+      <a class="md-button" href="{{ 'api/pythonnative/' | url }}">API reference</a>
+    </p>
+  </div>
+{% endblock %}
