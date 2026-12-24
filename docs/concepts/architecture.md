@@ -1,233 +1,198 @@
 # Architecture
 
-PythonNative renders ordinary Python function components into native UIKit and
-Android widgets. A single logical tree connects the application root, providers,
-screens, overlays, and visible list rows.
+A running PythonNative app has three parts: your Python code, a C++ library called the
+renderer core, and the platform's own views. This page shows what each part does, then follows
+one tap through all of them. You don't need any of it to build an app. It's here for when you're
+chasing a bug, writing native code, or working on the framework itself.
+
+## The three parts
 
 ```mermaid
-flowchart LR
-    A[Python components and state] --> B[Incremental reconciler]
-    B -->|revisioned commit| C[Renderer core]
-    C --> D[Validation, shadow tree, Yoga layout, flattening]
-    D -->|binary mount transaction| E[UIKit, Android, or DOM widgets]
-    E -->|events, pointers, container sizes| C
-    C -->|stamped events, frames, command results| A
-    F[Frame clock] --> C
-    C -->|motion writes| E
+flowchart TB
+    A["Your components and the reconciler<br/>(Python, application thread)"]
+    C["Renderer core<br/>(C++, worker thread)"]
+    D["UIKit or Android views<br/>(Swift or Kotlin, UI thread)"]
+    A -->|commit| C
+    C -->|mount transaction| D
+    D -->|events| A
 ```
 
-## The authoring model
+- **Python decides what the screen should be.** It runs your components, keeps their state, and
+  compares each new element tree with the last one. The differences go to the core as one
+  message, a commit.
+- **The renderer core works out how to get there.** It checks the commit, computes every
+  frame with the Yoga layout engine, drops containers that only affect layout, and queues the
+  resulting list of view changes. It also runs [animations and worklets](../guides/motion.md).
+- **The platform owns the views.** Swift and Kotlin create the widgets, set their properties
+  and frames, draw text, scroll, and report what the user does.
 
-Application code is ordinary, typed Python. Components are functions
-whose signatures are their prop lists, and they return a
-[`pn.Node`][pythonnative.element.Node], so a strict type checker
-verifies element trees, props, and conditional children. Screens are
-components whose parameters are their route params, and navigators are
-module-level values (see [Navigation](../guides/navigation.md)). One
-[`Theme`][pythonnative.Theme] styles both the app and its navigators,
-[`StyleSheet`][pythonnative.StyleSheet] namespaces give styles typed
-names, and a [`Store`][pythonnative.Store] holds app state outside the
-tree. `pn lint` checks the rules of hooks statically.
+Python never holds a `UIView` or an Android `View`. Every view has an integer **tag**, and
+messages in both directions refer to views by tag.
 
-Run-time validation is a development aid. Built-in prop and style
-validation, and checks of user component props against their
-annotations, run only in development builds and under the pytest
-plugin. Release builds skip them and omit development-only modules
-(the CLI, dev server, Fast Refresh, browser preview, SDK code
-generators, and testing library) from the bundle.
+## Follow one tap
 
-## Execution and ownership
+Here's a counter. When you tap the button, the text changes from "Count: 0" to "Count: 1".
 
-`runtime.py` owns a standard asyncio application loop on a dedicated thread.
-Components, effects, and callbacks execute there. Component task scopes cancel
-work on unmount. Application services can own longer-lived task scopes.
-Blocking Python work delays application callbacks, so applications should use
-ordinary asyncio APIs and explicitly move blocking I/O off the application loop.
+```python
+import pythonnative as pn
 
-The reconciler maintains stable keyed instances, parent relationships, native
-tag indexes, dirty component work, and pending effects. Updating a child preserves
-its ancestors and siblings unless their own inputs or context change. A child
-element that's the identical object from the previous render is skipped with
-its subtree, and a changed context value marks only the consumers recorded in
-its provider's registry (see [Reconciliation](reconciliation.md#skipping-unchanged-subtrees)). Child
-lists follow React's identity rule: `None` and `False` keep their slot and a
-list is a group, so a conditional child never remounts its siblings (see
-[Child identity](reconciliation.md#child-identity)). The committed tree is
-updated in place and each changed node is recorded in an undo journal, so a
-failed or preempted render rolls back. Native child order is recomputed only
-for containers whose children were created, destroyed, moved, or replaced.
-Effects run after the renderer core accepts and lays out a commit, with child
-effects preceding parents.
-Renders are batched automatically: setter calls made in one callback, effect,
-or task step coalesce into one flush on the application loop. An effect that
-raises is routed to the nearest error boundary like a render error, and a
-component that re-dirties itself for more than fifty passes raises
-`RuntimeError("Too many re-renders")` through the same path.
 
-Equality accepts identity and scalar Boolean comparisons. Array-like comparisons
-that produce another array aren't coerced to a Boolean. Bound methods compare
-equal when they wrap the same function on the same object, so passing
-`service.subscribe` as a dependency or prop doesn't count as a change. Mutable
-objects must be replaced to signal a state or dependency change. Frozen
-dataclasses are a good choice for shared snapshots and
-[`Store`][pythonnative.Store] values.
+@pn.component
+def Counter() -> pn.Node:
+    count, set_count = pn.use_state(0)
+    return pn.Column(
+        pn.Text(f"Count: {count}"),
+        pn.Button("Add one", on_press=lambda: set_count(lambda n: n + 1)),
+        style=pn.style(padding=16, gap=8),
+    )
+```
+
+The column is tag 1, the text is tag 2, and the button is tag 3. The tap makes this trip:
+
+```mermaid
+sequenceDiagram
+    participant UI as UI thread
+    participant App as Application thread
+    participant Core as Worker (core)
+    UI->>App: event: on_press, tag 3
+    Note over App: run the handler,<br/>render, compare
+    App->>Core: commit: update tag 2
+    Note over Core: check, lay out,<br/>queue the mount
+    Core-->>App: accepted
+    Note over App: run effects
+    Core->>UI: mount: update tag 2
+    Note over UI: set the label's text
+```
+
+1. **The button reports the press.** UIKit or Android calls the button's listener on the UI
+   thread. The listener passes the tag, the event name `on_press`, and any arguments to the core,
+   which stamps them with the revision that's on screen and queues the event for Python. The UI
+   thread carries on without waiting.
+
+2. **Python runs the handler.** The application thread looks up the `on_press` handler for tag 3
+   and calls it. `set_count` doesn't render anything yet. It records the update and schedules a
+   render, so several setters called in one handler produce one render.
+
+3. **The component renders.** `Counter` runs again and returns a new tree. The
+   [reconciler](reconciliation.md) compares it with the old one. The column and the button have
+   the same props as before, apart from a new lambda, which stays in Python. Only the text
+   differs, so the commit has one operation:
+
+    ```json
+    ["u", 2, {"text": "Count: 1"}, []]
+    ```
+
+    That's an update (`u`) to tag 2, with the changed props and an empty list of removed ones.
+
+4. **The core accepts the commit.** On a worker thread, the core checks the operation against
+   the `Text` contract, measures the new string, and [lays out](layout.md) the views it affects.
+   It queues the view changes for the UI thread and tells Python that the commit is accepted.
+
+5. **Effects run.** Python publishes refs and frames, then runs layout effects and passive
+   effects. The label may not have changed on screen yet, but anything an effect sends to a view
+   queues behind this commit, so it arrives in order.
+
+6. **The UI thread mounts it.** On its next turn, the UI thread takes the queued transaction and
+   the text [component manager](native-views.md) sets the label's text. That's the only view
+   that's touched.
+
+You can watch the same messages from a test: [Testing what the platform
+mounts](../guides/testing.md#testing-what-the-platform-mounts) shows how.
+
+## Why Python can be slow without freezing the app
+
+The UI thread never waits for Python or for the core. While a render or a slow callback runs,
+the app can still scroll, animate, track a gesture in a worklet, and accept typing. What has to
+wait is everything that needs Python: handlers, state changes, and new screens.
+
+That's also the reason blocking calls hurt. All of your components, handlers, effects, and
+coroutines share one asyncio loop on the application thread, so a `time.sleep(2)` in a handler
+delays every other callback by two seconds. Use `async` functions for I/O, and move CPU-heavy
+work off the thread. [Async and data fetching](../guides/async.md) shows both.
+
+The threads and what each may wait for are listed in
+[The native bridge](bridge.md#threads-and-the-deadlock-rule).
 
 ## The renderer core
 
-Below the reconciler, one C++ library does the platform-neutral work on every
-target: the renderer core in `native/core/`. iOS links it into the app binary,
-Android loads it as `libpncore.so`, tests and tooling load the
-`pythonnative._core` extension, and the browser preview runs it as
-WebAssembly. Python reaches it through a C ABI with `ctypes`.
+The core is one C++ library, and every target runs the same source:
 
-| Owner | Responsibilities |
-| --- | --- |
-| Python (application thread) | Components, hooks, reconciliation, commit operations, event handlers, effects, device module and capability facades |
-| Renderer core (C++) | Contract tables and validation, surfaces and revisions, the shadow tree, Yoga style mapping and layout, view flattening, mount diffing, list datasets, the motion runtime (the worklet VM, shared values, animation drivers, animated styles, layout animations, and exits), gesture recognition (Android, browser, and tests), event identity stamping |
-| Platform (UI thread) | Widget creation and prop application, text drawing, text input, scroll physics, navigation containers, modal windows, accessibility, image decoding, the frame clock, iOS gesture recognizers, device modules, plugins, app lifecycle |
+| Target | How the core gets there | What it mounts |
+| --- | --- | --- |
+| iOS app | Compiled by Xcode as the `PNCore` Swift package | UIKit views |
+| Android app | Compiled by Gradle as `libpncore.so` | Android views |
+| Browser preview | Shipped as WebAssembly | DOM elements |
+| Your tests | The `pythonnative._core` extension in the wheel | Fake views you can inspect |
 
-A commit worker hands each commit to the core while the application loop
-remains available for input and asyncio tasks. The core validates the commit,
-lays it out off the UI thread, flattens layout-only views, and queues a binary
-mount transaction that the UI thread applies without waiting on any other
-thread. Queued commits prepare against the latest acknowledged revision. Refs,
-effects, and queued native events publish after acknowledgement. State writes
-during mounting coalesce into the following render. See
-[The native bridge](bridge.md) for the threads and the wire contract.
+So a layout that passes a test is computed by the code that runs on a phone, and a prop the core
+rejects on a phone is rejected in the test too. What differs is what the platform supplies: fonts,
+control sizes, and system behavior. The browser and the test renderer don't have UIKit's text
+metrics, so check those on a simulator, an emulator, or a device.
 
-## Native presentation
+PythonNative's wheels for macOS, Linux, and Windows include a compiled extension. If you install
+from a source distribution, you need a C++20 compiler.
 
-Swift and Kotlin component managers create widgets, apply props and frames,
-measure `intrinsic` controls on request, handle commands, and release
-resources. The platform UI thread owns every widget mutation and input
-callback. Because the core flattens views that only affect layout, a plain
-`Row` or `Column` wrapper usually doesn't become a `UIView` or `FrameLayout`.
-In the browser preview, the DOM managers in `devserver/static/renderer.js`
-play the same role: `devserver/static/core/mount.js` runs the WebAssembly
-core in the page and hands them each decoded transaction.
+## Starting up
 
-Navigation presents logical screen roots through a nested UIKit navigation
-controller or Android fragments. Pushing a screen doesn't create another Python
-application root. Providers and repositories above the navigator remain shared;
-covered screens retain their component state. Native lifecycle restoration uses
-the latest cached Python navigation state.
+1. The native app starts, and a background thread starts the embedded Python interpreter.
+2. Python checks that the native library speaks the same protocol version and was compiled with
+   the same component contracts. If not, startup stops and tells you to rebuild. This is what you
+   see when you add a native plugin without running a new build.
+3. Python imports your entry module.
+4. The platform asks for the screen, and Python mounts your root component and commits it.
 
-Virtualized lists keep row state in ordinary keyed components and mount a bounded
-window. Native collection and recycler views request rows asynchronously by
-key, index, and data revision. Measured heights replace estimates. Headers,
-footers, empty states, grouped grids, and sections use the same ownership model.
+Debug builds also connect to `pn start` here, which is how [Fast Refresh](../guides/hot-reload.md)
+gets new source into the app.
 
-## Capabilities and plugins
+## What a build puts in the app
 
-The core runtime contains no reference to a privacy-sensitive framework. Video,
-audio, the camera, maps, location, notifications, push, pickers, sensors,
-biometrics, background tasks, and purchases are
-[capabilities](../guides/capabilities/index.md): subpackages of `pythonnative`,
-each holding a Python facade and a `native/` plugin directory. `pn build` stages
-only the ones in `[plugins].use`, so an app that doesn't list `camera` doesn't
-compile a line that references `AVCaptureDevice`. Capabilities use nothing private:
-they're built with the same [plugin format](../guides/native-plugins.md) a
-third-party package uses.
+`pn build` compiles the framework's Swift or Kotlin and the core together with the native code of
+each [capability](../guides/capabilities/index.md) you list under `[plugins].use` and each
+[plugin](../guides/native-plugins.md) your packages contain. A capability you don't list isn't
+compiled in, so an app without `camera` contains no reference to the camera APIs.
 
-A plugin's manifest is declarative. It can merge keys into `Info.plist`,
-entitlements, the privacy manifest, and the Android manifest, add Gradle plugins
-and native dependencies, and compile C, C++, or an xcframework, and it runs no code
-at build time. That's what keeps target wheels safe to inspect as data. At runtime,
-lifecycle hooks (`PNAppLifecycleHook`, `PNLifecycleHook`) let a plugin observe
-app events, and each permission's provider registers with the plugin that needs it.
-Off device, each capability registers a Python fallback, so tests and the
-browser preview run the same code. On a device whose build leaves a capability out,
-calling it raises `plugin_not_enabled`.
-
-## Contracts and tooling
-
-The bridge protocol (version 8) validates commits in the core before mutation
-and acknowledges exact revisions. Events carry application and revision
-identities, which the core stamps. Controlled inputs additionally acknowledge
-native edit revisions to avoid overwriting newer typing. Worklets, animation
-drivers, and layout animations run in the core on the UI thread, so frame
-updates and gesture responses never wait for Python callbacks (see
-[Motion](../guides/motion.md)).
-
-The SDK compiles dataclass props and protocol methods into portable contracts.
-The core compiles the merged contract document into indexed tables at startup
-and validates every commit, command, and module call against them; typed Swift
-and Kotlin prop wrappers cache decoded fields for the managers. The core
-applies touched styles to Yoga directly and returns geometry only for observed
-refs and layout callbacks. `ListData` feeds revisioned keyed patches; ordinary
-sequences use a scanning adapter to that same protocol.
-Generated artifacts are checked in and tested for drift. The contract document
-an app compiles merges the built-ins, its capabilities, and its plugins, so the
-fingerprint differs per app. Target-wheel plugin
-metadata is read as data, without importing a mobile binary on the development
-machine. Resources and registration code are staged into the native libraries.
-
-`pn deps --lock` records target-specific wheel versions, URLs, and SHA-256 hashes.
-Release builds reject stale locks and missing targets; development builds warn
-and resolve the current requirements without the lock. Wheel tag compatibility and native
-SDK compatibility remain separate checks; a lock doesn't prove an extension can
-run on a device. Test every supported deployment target.
-
-Fast Refresh preserves compatible component state. Changes to hook order or
-custom-hook signatures remount affected instances. Removing a class or changing
-its definition remounts the application to avoid retaining instances of the old
-definition; functions, `TypedDict`s, `Protocol`s, and unchanged classes don't.
-Native contract changes require rebuilding the dev client. Development errors
-use a host-owned overlay with a traceback and reload/dismiss controls. It can
-report a poisoned renderer and reload a fresh surface without rendering an
-additional Python error tree.
-
-Python phase timings, the core's commit and layout timings, and bridge work
-counters can be captured in Chrome trace format. See [Profiling](../guides/dev-workflow.md#profiling) for collection and
-export instructions.
+Your Python source, your packages, and CPython go in next to it. Because the native part is
+compiled, changing it always takes a new build, while a change to Python code doesn't.
 
 ## Runtime limits
 
-The application host uses one surface. A failed bridge commit requires a
-complete surface reset and remount; see [Commits](bridge.md#commits). In a
-release build the host does that once on its own, and a second failure inside a
-minute shows a fallback screen, so a broken tree can't loop forever.
-[`pn.set_error_handler`][pythonnative.set_error_handler] receives every uncaught
-error with its phase, in development and release builds alike.
-Reconciliation reduces work at dirty component roots but doesn't time-slice
-arbitrary Python render functions. A transition render yields to discrete
-input before each component body (see
-[Transitions and preemption](reconciliation.md#transitions-and-preemption)),
-but a single long component body, and any urgent render, runs to completion.
-Long computations delay Python callbacks and commits even while native
-scrolling and the core's worklets and animation drivers continue.
-Use cooperative async work, move blocking I/O off the application thread,
-and keep expensive computation out of render functions.
-
-Shared layout rules don't imply identical fonts or control sizes. Test
-intrinsic measurement, accessibility, and performance on your deployment
-targets. Simulator and emulator tests exercise app behavior; they don't
-validate device signing, store submission, or performance on physical devices.
+- **A render can't be paused partway through a component.** Transitions give way to user input
+  [between components](reconciliation.md#transitions-and-preemption), but one long component
+  body runs to the end. Move expensive work out of rendering.
+- **Shared layout doesn't mean identical pixels.** iOS and Android use different fonts and
+  control sizes, so text can wrap differently.
+- **One app is one tree.** Navigation, modals, and portals all belong to a single
+  component tree, which is why context and stores work across them. The host doesn't mount several
+  independent PythonNative trees in one app.
+- **A mount that fails isn't repaired in place.** The app remounts instead. See
+  [When a commit fails](bridge.md#when-a-commit-fails).
 
 ## Source map
 
-| Area | Location under `src/pythonnative` |
-| --- | --- |
-| Components and lifetimes | `component.py`, `element.py`, `hooks.py`, `runtime.py` |
-| Styles, themes, and stores | `style.py`, `theme.py`, `store.py` |
-| Props and dev-mode checks | `components/props.py`, `prop_checks.py`, `diagnostics.py` |
-| Rules-of-hooks linter | `lint.py` |
-| Reconciliation | `reconciler/`, `mutations.py`, `events.py` |
-| Bridge protocol | `bridge/`, `native_views/bridge_backend.py` |
-| Imperative handles and undo journal | `handles.py`, `journal.py` |
-| Renderer core (C++) and its Python binding | `native/core/` (Yoga in `native/core/yoga/`), `bridge/core.py` |
-| Platform mounting layers | `native/ios/`, `native/android/` |
-| Navigation and lists | `navigation/`, `components/lists.py` |
-| Motion (worklets, shared values, animations, layout animations) | `motion/`, `components/bottom_sheet.py`, `components/swipeable.py`; the core's `motion_vm`, `motion_runtime`, and `motion_anim` in `native/core/src/` |
-| Contracts and plugins | `sdk/`, `project/plugins.py`, `project/plugin_config.py` |
-| Device modules | `native_modules/` |
-| Capabilities | `audio/`, `background/`, `biometrics/`, `camera/`, `location/`, `maps/`, `notifications/`, `pickers/`, `purchases/`, `push/`, `sensors/`, `video/` |
-| Testing library and pytest plugin | `testing/` |
-| Build, store release, and dependency locks | `project/`, `cli/` |
-| Browser preview | `preview.py`, `bridge/web.py`, `devserver/static/` (the WebAssembly core in `devserver/static/core/`) |
+All paths are under `src/pythonnative` in the
+[repository](https://github.com/pythonnative/pythonnative).
 
-The [Field Notes example](../examples/fieldnotes.md) puts capabilities,
-networking, deep links, and the release path together in one app. The
-[Inbox example](../examples.md#complete-apps) combines shared providers,
-variable-height rows, cancellable search, forms, persistence, native navigation,
-and a generated native extension.
+| Area | Location |
+| --- | --- |
+| Components, hooks, and the application loop | `component.py`, `element.py`, `hooks.py`, `runtime.py` |
+| Styles, themes, and stores | `style.py`, `theme.py`, `store.py` |
+| Reconciler | `reconciler/`, `mutations.py`, `events.py` |
+| Bridge | `bridge/`, `native_views/bridge_backend.py` |
+| Renderer core | `native/core/` (its C API is `native/core/include/pn_core.h`) |
+| Swift and Kotlin runtimes | `native/ios/`, `native/android/` |
+| Browser preview | `preview.py`, `bridge/web.py`, `devserver/static/` |
+| Navigation and lists | `navigation/`, `components/lists.py` |
+| Motion | `motion/`, and `motion_*.cpp` in the core |
+| Device modules | `native_modules/` |
+| Component contracts, code generation, and plugins | `sdk/`, `project/plugins.py` |
+| Builds and the command line | `project/`, `cli/` |
+| Testing library | `testing/` |
+
+## Next steps
+
+- [Reconciliation](reconciliation.md) explains step 3: how Python finds what changed, and why
+  keys matter.
+- [Layout engine](layout.md) explains step 4: where frames come from, and which views are never
+  created.
+- [Native views](native-views.md) explains step 6: what a component manager does with a mount.
+- [The native bridge](bridge.md) is the reference for threads and message formats.
