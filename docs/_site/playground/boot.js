@@ -175,6 +175,8 @@ if (bare) {
     top: 0, bottomInset: 0, leftInset: 0, rightInset: 0,
   });
   shell.device = { ...shell.device, id: "window", name: "Window", chrome: "none", bezel: [0, 0, 0, 0], radius: [0, 0], width: metrics().width, height: metrics().height, top: 0, bottom: 0 };
+  // Pointer positions are divided by this; the window is never scaled down.
+  shell.scale = 1;
   shell.fitFrame = () => {};
   shell.frameMetrics = metrics;
   shell.applyDevice();

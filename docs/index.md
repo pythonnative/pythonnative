@@ -64,10 +64,12 @@ def Card() -> pn.Node:
     )
     card = pn.View(
         pn.Text("Drag me", style=pn.style(font_size=20, bold=True, color="#12202C")),
-        gestures=[gestures.Pan(on_change=follow, on_end=release)],
         style=[pn.style(padding=48, border_radius=24, background_color="#F6CE53"), moved],
     )
-    return pn.Column(card, style=pn.style(flex=1, justify_content="center", align_items="center"))
+    return pn.Column(
+        pn.View(card, gestures=[gestures.Pan(on_change=follow, on_end=release)]),
+        style=pn.style(flex=1, justify_content="center", align_items="center"),
+    )
 ```
 
 Read more in [Motion](guides/motion.md) and [Gestures](guides/gestures.md).

@@ -216,7 +216,7 @@ html .md-footer-meta.md-typeset a:hover { color: var(--md-default-fg-color); }
 .md-typeset code { border-radius: 5px; font-size: 0.86em; }
 .md-typeset :not(pre) > code { padding: 0.12em 0.34em; border: 1px solid var(--pn-line); }
 .md-typeset a > code { border-color: color-mix(in srgb, var(--pn-link) 25%, var(--pn-line)); }
-.md-typeset pre > code { border-radius: var(--pn-radius); font-size: 0.68rem; line-height: 1.65; padding: 0.8rem 1rem; }
+.md-typeset pre > code { border-radius: var(--pn-radius); font-size: 0.66rem; line-height: 1.65; padding: 0.8rem 1rem; }
 .md-typeset .highlight > pre, .md-typeset .highlighttable { border: 1px solid var(--pn-line); border-radius: var(--pn-radius); }
 .md-typeset .highlight > .filename {
   border: 1px solid var(--pn-line);

@@ -151,7 +151,7 @@ nav:
     - Forms: examples/forms.md
     - Lists: examples/lists.md
     - Navigation: examples/navigation.md
-    - Collapsing header and bottom sheet: examples/collapsing-header.md
+    - Collapsing header: examples/collapsing-header.md
     - Field Notes, a complete app: examples/fieldnotes.md
   - Playground: playground.md
   - API reference:

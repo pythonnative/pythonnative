@@ -13,10 +13,10 @@
   .pn-live__box { grid-template-columns: minmax(0, 1fr) 372px; }
   .pn-live__device { order: 0; border: 0; border-inline-start: 1px solid var(--pn-line); }
 }
-.md-typeset .pn-live__device > p { margin-block: 0; }
+.md-typeset .pn-live__device > p:not(.pn-live__status) { margin-block: 0; }
 
 /* The app's window. The outline is the mascot's ink line. */
-.pn-screen, .pn-live__device > p {
+.pn-screen, .pn-live__device > p:not(.pn-live__status) {
   position: relative;
   height: var(--pn-screen-height, auto);
   overflow: hidden;
@@ -24,7 +24,7 @@
   background: #fff;
   box-shadow: 0 0 0 2px var(--pn-ink);
 }
-[data-md-color-scheme="slate"] :is(.pn-screen, .pn-live__device > p) { background: #000; box-shadow: 0 0 0 2px var(--pn-line-strong); }
+[data-md-color-scheme="slate"] :is(.pn-screen, .pn-live__device > p:not(.pn-live__status)) { background: #000; box-shadow: 0 0 0 2px var(--pn-line-strong); }
 .md-typeset .pn-screen p { margin: 0; }
 .md-typeset .pn-live__device img { width: 100%; height: auto; max-width: none; vertical-align: top; }
 .pn-frame-host { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; color-scheme: auto; }

@@ -41,24 +41,25 @@ def App() -> pn.Node:
         }
     )
 
+    card = pn.View(
+        pn.Icon("hand", size=36, color="#12202C"),
+        pn.Text("Drag me", style=pn.style(font_size=20, bold=True, color="#12202C")),
+        style=[
+            pn.style(
+                width=180,
+                height=180,
+                border_radius=32,
+                background_color="#F6CE53",
+                align_items="center",
+                justify_content="center",
+                gap=12,
+            ),
+            moved,
+        ],
+    )
     return pn.Column(
-        pn.View(
-            pn.Icon("hand", size=36, color="#12202C"),
-            pn.Text("Drag me", style=pn.style(font_size=20, bold=True, color="#12202C")),
-            gestures=[gestures.Pan(on_begin=lift, on_change=follow, on_end=release)],
-            style=[
-                pn.style(
-                    width=180,
-                    height=180,
-                    border_radius=32,
-                    background_color="#F6CE53",
-                    align_items="center",
-                    justify_content="center",
-                    gap=12,
-                ),
-                moved,
-            ],
-        ),
+        # The gesture is on a view that stays put, so the card tracks the finger exactly.
+        pn.View(card, gestures=[gestures.Pan(on_begin=lift, on_change=follow, on_end=release)]),
         pn.Text(f"Dropped {drops} times", style=pn.style(font_size=16, color="#7C8C99")),
         style=pn.style(flex=1, justify_content="center", align_items="center", gap=48),
     )
