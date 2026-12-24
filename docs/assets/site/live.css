@@ -109,6 +109,11 @@
 /* -- playground ----------------------------------------------------------------- */
 
 .pn-playground { display: grid; gap: 1.2rem; margin-top: 1rem; }
+/* Hold the space until the script builds the page, so the text below doesn't jump. */
+.pn-playground:not([data-mounted]) { min-height: calc(max(100vh - 15rem, 30rem) + 5rem); }
+@media screen and (max-width: 59.9375em) {
+  .pn-playground:not([data-mounted]) { min-height: 175vh; }
+}
 @media screen and (min-width: 60em) {
   .pn-playground { grid-template-columns: minmax(0, 1fr) 22rem; }
   .pn-playground__editor pre { height: calc(100vh - 15rem); min-height: 26rem; }
