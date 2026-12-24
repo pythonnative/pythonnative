@@ -31,18 +31,18 @@ job or idea to teach, and add it to `nav` in `mkdocs.yml`.
 2. One or two sentences that say what the reader will be able to do.
 3. The simplest complete example.
 4. Sections with headings that say what to do, such as "Keep the keyboard out of the
-   way", in the order a reader needs them.
-5. "Next steps", with two to four links that each say why to follow them.
+   way," in the order a reader needs them.
+5. "Next steps," with two to four links that each say why to follow them.
 
 Keep page addresses and heading anchors stable. When you rename a heading that other
 pages link to, keep its anchor with `## New name { #old-name }`.
 
 ## Write plainly
 
-- Address the reader as "you", and use the present tense and active voice.
+- Address the reader as "you," and use the present tense and active voice.
 - Prefer short sentences and common words. Define a term the first time you use it.
 - Use contractions where you'd say them.
-- Say what to do, then why. Leave out "simply", "just", and "easily".
+- Say what to do, then why. Leave out "simply," "just," and "easily."
 - State limits and platform differences where they affect a decision.
 - Leave out implementation history, test counts, and RFC numbers. They belong in the
   pull request.
@@ -54,7 +54,7 @@ Follow the *Chicago Manual of Style*, with these choices:
 - No em dashes. Use a comma, parentheses, a colon, a semicolon, or two sentences.
 - Straight quotes and apostrophes (`"` and `'`), so text can be pasted into code.
 - A serial comma in lists of three or more.
-- A comma after "e.g." and "i.e.", though "for example" and "that is" usually read
+- A comma after "e.g." and "i.e.," though "for example" and "that is" usually read
   better.
 - Sentence case for headings and titles.
 - A hyphen in a compound before a noun (a cross-platform toolkit), and none after it
@@ -191,7 +191,7 @@ def use_state(initial=None):
 ```
 
 - Start with one plain sentence that ends in a period and says what the name is for.
-  A component or a value can be a noun phrase: "A container that scrolls".
+  A component or a value can be a noun phrase: "A container that scrolls."
 - Leave types out. The reference takes them from the annotations.
 - Order the sections `Args`, `Returns`, `Yields`, `Raises`, `Note`, `Warning`, and
   `Example`, and skip the ones you don't need.

@@ -154,6 +154,9 @@ def Search() -> pn.Node:
 effects, never while rendering. Text inputs, scroll views, lists, and web views each have their own
 methods, and every handle has the view's measured `frame`. [Handles](../api/handles.md) lists them.
 
+The examples here call the handle directly, because the view is on the screen whenever its button is.
+If the view can be missing, check `if field.current is not None:` first.
+
 To give a component of your own a handle, accept a `ref` parameter and fill it in with
 [`use_imperative_handle`][pythonnative.use_imperative_handle].
 
@@ -299,5 +302,5 @@ the position. Release builds skip that check, and the component reads the wrong 
 
 - [Managing state](../guides/state.md): decide where each piece of state belongs.
 - [Lifecycle](lifecycle.md): see when effects run, and what happens when a screen is covered.
-- [Async and data fetching](../guides/async.md): load data without writing the effect yourself.
+- [Async and data](../guides/async.md): load data without writing the effect yourself.
 - [Hooks API](../api/hooks.md): every hook's parameters and return value.

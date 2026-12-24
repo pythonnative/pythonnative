@@ -190,14 +190,14 @@ from pythonnative.testing import render
 
 
 def test_the_second_column_is_twice_as_wide() -> None:
-    result = render(
+    screen = render(
         pn.Row(
             pn.View(test_id="a", style=pn.style(flex=1, height=20)),
             pn.View(test_id="b", style=pn.style(flex=2, height=20)),
             style=pn.style(width=310, gap=10),
         )
     )
-    a, b = result.get_by_test_id("a"), result.get_by_test_id("b")
+    a, b = screen.get_by_test_id("a"), screen.get_by_test_id("b")
     assert a.frame[2] == pytest.approx(100)
     assert b.frame[0] == pytest.approx(110)
 ```

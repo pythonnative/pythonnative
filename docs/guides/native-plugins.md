@@ -388,6 +388,6 @@ plugin, such as `ScannerResult`, for dataclasses, Swift types, components, and m
   before each release.
 - [Inbox extension](https://github.com/pythonnative/pythonnative/tree/main/examples/inbox-extension):
   read a complete package with resources and dependencies.
-- [Built-in capabilities](https://github.com/pythonnative/pythonnative/tree/main/src/pythonnative):
+- [First-party capabilities](https://github.com/pythonnative/pythonnative/tree/main/src/pythonnative):
   see how `location`, `biometrics`, and the others use the same manifest.
 - [Configuration](configuration.md): look up everything `pythonnative.toml` accepts.

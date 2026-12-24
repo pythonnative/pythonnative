@@ -226,7 +226,7 @@ The core adds the revision that was on screen and a sequence number. Python uses
 event that no longer makes sense: one from an earlier mount, one for a view that's gone, or a
 duplicate.
 
-An event whose handler is a [worklet](../guides/motion.md) runs in the core instead and isn't sent.
+An event whose handler is a [worklet](../guides/worklets.md) runs in the core instead and isn't sent.
 
 `edit_revision` is for text fields. Each edit gets a new number, and Python sends the latest one it
 has seen back with a controlled `value`. If the user has typed more since then, the field ignores

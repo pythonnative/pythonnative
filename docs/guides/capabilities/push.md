@@ -42,6 +42,9 @@ def App() -> pn.Node:
     return pn.Text("Waiting for news", style=pn.style(margin=24))
 ```
 
+This example asks as soon as it appears, to stay short. In your app, ask when the user
+[does something that needs it](../permissions.md).
+
 Tokens change, so send yours on every launch and whenever
 [`on_token`][pythonnative.push.Push.on_token] runs.
 

@@ -76,8 +76,9 @@ connection = open_connection()  # opens another one each time
 drafts: list[str] = []  # empty again after each save
 ```
 
-Keep values that have to outlive a save in state, a [store](state.md), or storage. Put connections
-and subscriptions in an effect, which cleans up after itself:
+Keep values that have to outlive a save in component state or storage. A [store](state.md) created
+at the top of a module starts over, too. Put connections and subscriptions in an effect, which cleans
+up after itself:
 
 ```python
 def subscribe() -> pn.EffectCleanup:

@@ -17,10 +17,11 @@ def App() -> pn.Node:
         picked = await pick_images(limit=5)
         set_photos([*photos, *(file.path for file in picked)])
 
+    photo = pn.style(height=200, border_radius=12)
     return pn.ScrollView(
         pn.Button("Add photos", on_press=add),
-        *[
-            pn.Image(path, scale_type="cover", style=pn.style(height=200, border_radius=12))
+        [
+            pn.Image(path, key=path, scale_type="cover", style=photo)
             for path in photos
         ],
         content_container_style=pn.style(padding=20, gap=12),
@@ -77,23 +78,9 @@ async def attach() -> None:
 
 ## Keep the file
 
-You get a copy, in a cache directory that the system can clear when it runs short of space. Upload it or
-move it before you rely on it:
-
-```python
-import asyncio
-import shutil
-
-import pythonnative as pn
-from pythonnative.pickers import PickedFile
-
-
-async def keep(file: PickedFile) -> str:
-    target = pn.FileSystem.path("attachments") / file.name
-    target.parent.mkdir(parents=True, exist_ok=True)
-    await asyncio.to_thread(shutil.move, file.path, target)
-    return str(target)
-```
+You get a copy, in a cache directory that the system can clear when it runs short of space. Upload it, or
+move it before you rely on it. The [`keep` function on the camera page](camera.md#keep-the-file) does that:
+`await keep(file.path)`.
 
 Two photos can share a name, so real code gives each file a name of its own, as
 [Field Notes](../../examples/fieldnotes.md#move-files-in-before-you-rely-on-them) does.
@@ -125,6 +112,9 @@ Canceling never raises. These raise
 In tests every picker returns an empty list, as if the user canceled. Register a fake to choose something:
 
 ```python
+from collections.abc import Iterator
+
+import pytest
 from app.main import App
 
 from pythonnative.native_modules.registry import (
@@ -140,12 +130,18 @@ class FakePickers:
         return [PickedFile("/tmp/fern.jpg", "fern.jpg", "image/jpeg", 1024)]
 
 
-def test_shows_the_chosen_photo() -> None:
+@pytest.fixture
+def one_photo() -> Iterator[None]:
     register_python_module("Pickers", FakePickers())
-    result = render(App())
-    result.press(result.get_by_text("Add photos"))
-    assert wait_for(lambda: result.get_by_type("Image"))
+    yield
     unregister_python_module("Pickers")
+
+
+@pytest.mark.usefixtures("one_photo")
+def test_shows_the_chosen_photo() -> None:
+    screen = render(App())
+    screen.press(screen.get_by_text("Add photos"))
+    assert wait_for(lambda: screen.get_by_type("Image"))
 ```
 
 ## Next steps

@@ -126,7 +126,7 @@ if problem is not None:
     errors inside the coroutine, or make the handler an `async def` and await the work there.
 
 A mutation's error is in its state *and* raised where you await it. Catch it there too, or it also
-counts as an uncaught error in your handler. [Async](async.md#change-data-with-use_mutation) has an
+counts as an uncaught error in your handler. [Async and data](async.md#change-data-with-use_mutation) has an
 example.
 
 ## Find out about errors
@@ -209,5 +209,5 @@ compute the value [while rendering](state.md#start-in-the-component).
 ## Next steps
 
 - [Debugging](debugging.md): read a traceback, set a breakpoint, and inspect the running app.
-- [Async and data fetching](async.md): tasks, cancellation, and errors in loading code.
+- [Async and data](async.md): tasks, cancellation, and errors in loading code.
 - [Testing](testing.md): check that a screen shows the right thing when a request fails.

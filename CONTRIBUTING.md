@@ -191,7 +191,7 @@ aren't.
 
 This project uses Conventional Commits. Use the form:
 
-```
+```text
 <type>(<scope>): <subject>
 
 [optional body]

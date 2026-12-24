@@ -55,7 +55,7 @@ usually turns into a solid blob. Give `android_icon` a white picture on a transp
 ## Schedule, replace, and cancel
 
 A notification has an `identifier`, and there's at most one per identifier. Scheduling again with the
-same one replaces it, which is what you want for "remind me about this plant". Use a different one for
+same one replaces it, which is what you want for "remind me about this plant." Use a different one for
 each thing you might cancel on its own:
 
 ```python
@@ -163,6 +163,9 @@ In tests, permission is refused, which covers the unhappy path. For the rest, re
 remembers what was scheduled:
 
 ```python
+from collections.abc import Iterator
+
+import pytest
 from app.main import App
 
 from pythonnative.native_modules.registry import (
@@ -184,21 +187,26 @@ class FakeNotifications:
         return True
 
 
-def test_schedules_a_reminder() -> None:
+@pytest.fixture
+def fake() -> Iterator[FakeNotifications]:
     fake = FakeNotifications()
     register_python_module("Notifications", fake)
-    result = render(App())
-    result.press(result.get_by_text("Remind me"))
-    assert wait_for(lambda: result.get_by_text("I'll remind you in an hour."))
-    assert fake.scheduled == ["Water the ferns"]
+    yield fake
     unregister_python_module("Notifications")
 
 
+def test_schedules_a_reminder(fake: FakeNotifications) -> None:
+    screen = render(App())
+    screen.press(screen.get_by_text("Remind me"))
+    assert wait_for(lambda: screen.get_by_text("I'll remind you in an hour."))
+    assert fake.scheduled == ["Water the ferns"]
+
+
 def test_explains_a_refusal() -> None:
-    result = render(App())
-    result.press(result.get_by_text("Remind me"))
+    screen = render(App())
+    screen.press(screen.get_by_text("Remind me"))
     refusal = "Turn on notifications in Settings to get reminders."
-    assert wait_for(lambda: result.get_by_text(refusal))
+    assert wait_for(lambda: screen.get_by_text(refusal))
 ```
 
 To tap one, emit the event that the platform would:

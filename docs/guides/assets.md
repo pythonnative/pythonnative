@@ -95,8 +95,9 @@ out its children like a `View`. `tint_color` recolors a single-color image, and 
 it.
 
 !!! note "Round images on Android"
-    A `border_radius` rounds an image on iOS, but Android leaves its corners square. Until that
-    changes, export avatars with transparent corners if they have to be round on both.
+    A `border_radius` rounds an image on iOS but
+    [not on Android](styling.md). Export avatars with transparent corners if they have to be round
+    on both.
 
 ### Serve sharp images on every screen
 
@@ -188,6 +189,7 @@ def App() -> pn.Node:
         pn.Pressable(
             pn.Icon("bookmark", size=28, color=blue, fill=blue if saved else None),
             on_press=lambda: set_saved(not saved),
+            accessible=True,
             accessibility_label="Remove bookmark" if saved else "Add bookmark",
             style=pn.style(padding=18, border_radius=32, background_color="#D9EDF9"),
         ),

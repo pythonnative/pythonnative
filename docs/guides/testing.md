@@ -31,8 +31,9 @@ pip install pytest
 pytest
 ```
 
-PythonNative includes a `pytest` plugin that turns on development checks and clears state between
-tests, so you don't need a `conftest.py`.
+PythonNative includes a `pytest` plugin that turns on development checks and clears pending tasks,
+cached queries, and events between tests, so you don't need a `conftest.py`. Your own stores,
+`AsyncStorage`, and registered fakes keep their values, so reset those in a fixture.
 
 ## Find what's on the screen
 
@@ -324,8 +325,8 @@ The screen is 390 by 844 points unless you pass `viewport=(width, height)`.
 a layout that depends on the hook, call `pythonnative.platform_metrics.set_window_dimensions(768, 1024)`
 before you render, and `reset_window_dimensions()` afterward.
 
- Text isn't measured:
-every `Text` is 60 by 16, however long it is. Set explicit sizes in a test that depends on them, and
+Text isn't measured: every `Text` asks for 60 by 16 points, however long it is, and its parent can
+still stretch it. Set explicit sizes in a test that depends on them, and
 check how text wraps in the preview or on a device.
 
 ## See why a test fails

@@ -257,10 +257,11 @@ def Cards() -> pn.Node:
     title = pn.style(font_size=28, bold=True, color="#FFFFFF")
     return pn.Column(
         pn.Row(
-            *[
+            [
                 pn.View(
                     pn.Icon(icon, size=96, color="#FFFFFF"),
                     pn.Text(city, style=title),
+                    key=city,
                     style=[card, {"background_color": color}],
                 )
                 for city, icon, color in TRIPS
@@ -387,7 +388,7 @@ def Inbox() -> pn.Node:
 
     background = pn.use_theme().colors.background
     return pn.Column(
-        *[Message(sender, delete).with_key(sender) for sender in senders],
+        [Message(sender, delete).with_key(sender) for sender in senders],
         style=pn.style(flex=1, background_color=background),
     )
 ```
@@ -480,9 +481,9 @@ def Slider() -> pn.Node:
 
 
 def test_the_knob_follows_a_drag() -> None:
-    result = render(Slider())
-    result.drag(result.get_by_test_id("track"), dx=60)
-    knob = result.presented_style(result.get_by_test_id("knob"))
+    screen = render(Slider())
+    screen.drag(screen.get_by_test_id("track"), dx=60)
+    knob = screen.presented_style(screen.get_by_test_id("knob"))
     assert knob["transform"][0]["translate_x"] > 40
 ```
 
@@ -508,12 +509,12 @@ def test_a_tap_is_counted() -> None:
         style=pn.style(width=100, height=100),
         test_id="card",
     )
-    result = render(card)
-    result.backend.native.pointer(
-        result.get_by_test_id("card").tag,
+    screen = render(card)
+    screen.backend.native.pointer(
+        screen.get_by_test_id("card").tag,
         [(POINTER_DOWN, 0, 50, 50, 50, 50, 0.0), (POINTER_UP, 0, 50, 50, 50, 50, 0.05)],
     )
-    result.settle()
+    screen.settle()
     assert len(taps) == 1
 ```
 

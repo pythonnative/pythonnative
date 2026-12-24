@@ -47,7 +47,7 @@ use = ["sensors"]
 motion = "Measure air pressure to track your climb."
 ```
 
-The build needs the `motion` line whichever sensor you use, because the plugin includes the barometer and iOS
+The build needs the `motion` line whichever sensor you use, because the capability includes the barometer and iOS
 ends an app that reads it without an explanation. Only
 [`Barometer`][pythonnative.sensors.Barometer] on iOS ever shows the prompt.
 
@@ -150,13 +150,13 @@ class FakeSensors:
 
 def test_the_line_follows_the_phone(pn_clock: FakeClock) -> None:
     register_python_module("Sensors", FakeSensors())
-    result = render(App())
+    screen = render(App())
     value = {"x": 5.0, "y": 5.0, "z": 0.0, "timestamp": 0.0}
     emit("Sensors", "reading", {"id": 1, "value": value})
     settle()
-    line = result.presented_style(result.get_by_test_id("line"))
+    line = screen.presented_style(screen.get_by_test_id("line"))
     assert line["transform"][0]["rotate"] == pytest.approx(45)
-    result.unmount()
+    screen.unmount()
     unregister_python_module("Sensors")
 ```
 

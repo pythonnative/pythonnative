@@ -71,6 +71,10 @@ Go runs any project whose own code is all Python. These need
 - packages with compiled extensions, such as `numpy`
 - native plugins, from a package or from your project
 
+Go also opens projects that use `background`, `purchases`, or, on Android, `maps`, but those
+features need your own build to work. See
+[Pick a capability](capabilities/index.md#pick-a-capability).
+
 Pure-Python packages are sent to Go from the environment that `pn start` runs in, so install them
 there. Go declares the permissions that its capabilities use. The app name, icon, URL schemes, and
 other settings in your `pythonnative.toml` apply only to your own build.
@@ -211,4 +215,4 @@ export PN_EDITOR="pycharm --line {line} {file}"
 - [Debugging](debugging.md): stop at a breakpoint on a device and step through your code.
 - [Fast Refresh](hot-reload.md): which edits keep the state you see in DevTools.
 - [Development workflow](dev-workflow.md): the other keys and commands that `pn start` understands.
-- [Error boundaries](error-boundaries.md): handle errors in the app you ship.
+- [Handling errors](error-boundaries.md): handle errors in the app you ship.

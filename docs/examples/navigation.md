@@ -96,7 +96,7 @@ def Step(answers: tuple[str, ...] = ()) -> pn.Node:
         more = len(chosen) < len(QUESTIONS)
         nav.push(Step(answers=chosen) if more else Done(answers=chosen))
 
-    def option(choice: str) -> pn.Node:
+    def option(choice: str) -> pn.Element:
         return pn.Pressable(
             pn.Text(choice, style=pn.style(font_size=17, color=colors.text)),
             on_press=lambda: choose(choice),
@@ -105,7 +105,7 @@ def Step(answers: tuple[str, ...] = ()) -> pn.Node:
 
     return pn.Column(
         pn.Text(question, style=pn.style(font_size=22, bold=True, color=colors.text)),
-        *[option(choice) for choice in choices],
+        [option(choice).with_key(choice) for choice in choices],
         style=pn.style(flex=1, gap=12, padding=20, background_color=colors.background),
     )
 
@@ -185,7 +185,7 @@ def Trip(trip_id: str) -> pn.Node:
 
 Root = pn.StackNavigator(
     pn.Screen(Trips, title="Trips"),
-    pn.Screen(Trip, path="trips/:trip_id"),
+    pn.Screen(Trip, path="trips/{trip_id}"),
 )
 
 
@@ -211,11 +211,11 @@ from pythonnative.testing import render
 
 
 def test_signing_in_and_out() -> None:
-    result = render(App())
-    result.press(result.get_by_text("Sign in as Ada"))
-    assert result.get_by_text("Hello, Ada")
-    result.press(result.get_by_text("Sign out"))
-    assert result.get_by_text("Your plants miss you")
+    screen = render(App())
+    screen.press(screen.get_by_text("Sign in as Ada"))
+    assert screen.get_by_text("Hello, Ada")
+    screen.press(screen.get_by_text("Sign out"))
+    assert screen.get_by_text("Your plants miss you")
 ```
 
 ## Next steps

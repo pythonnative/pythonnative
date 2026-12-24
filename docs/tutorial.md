@@ -8,7 +8,7 @@ You'll meet components, props, styles, state, lists, navigation, a store, saved 
 tests, each at the point where the app needs it. You should know Python, including dataclasses
 and lambdas. You don't need to have built a phone app before.
 
-Every example on this page runs right here: press **Run** and change it. To build along on your
+Most examples on this page run right here: press **Run it live**, then change the code. To build along on your
 own machine, [install PythonNative](getting-started.md#install) and create a project:
 
 ```bash
@@ -17,7 +17,10 @@ cd habits
 pn preview
 ```
 
-Keep the browser tab beside your editor. The app updates each time you save.
+Keep the browser tab beside your editor. The app updates each time you save. The empty bar at the top
+is the title bar, which you'll fill in step 6.
+
+If `pn preview` is still running from another project, stop it with ++ctrl+c++ first.
 
 ## 1. Start with a blank screen
 
@@ -491,8 +494,8 @@ Navigation also takes care of the status bar, so the `SafeAreaView` is gone.
 
 !!! note "The list starts over when you save the file"
     Saving `app/main.py` runs the file again, and that creates a new store with the first five
-    habits. Step 8 fixes that by saving them. In a bigger app you'd also move the
-    store to a module of its own, which only runs again when you edit that module.
+    habits. Step 8 fixes that by saving them. Moving the store to a module of its own
+    doesn't help, because a save runs all of the app's modules again.
 
 ## 7. Show progress, and make it move
 
@@ -559,6 +562,8 @@ Add `Progress` to your app, and put it where the line of text was in `TodayScree
 Progress(done=sum(habit.done for habit in current), total=len(current)),
 ```
 
+Then delete the `done = ...` line above it, which nothing uses anymore.
+
 ## 8. Remember the habits
 
 Close the app, and everything you checked off is gone. `pn.AsyncStorage` keeps text and JSON on
@@ -582,8 +587,8 @@ def save() -> None:
 
 @pn.component
 def App() -> pn.Node:
-    pn.use_effect(load, [habits])
-    pn.use_effect(lambda: habits.subscribe(save), [habits])
+    pn.use_effect(load, [])
+    pn.use_effect(lambda: habits.subscribe(save), [])
     return pn.NavigationContainer(Root)
 ```
 
@@ -592,10 +597,11 @@ when the app starts. The second calls `save` after every change; `subscribe` ret
 that unsubscribes, and an effect that returns a function has it called when the component goes
 away.
 
-Check something off and reload the browser tab. It's still checked.
+Check something off, stop `pn preview` with ++ctrl+c++, and start it again. It's still checked. (Reloading
+the browser tab doesn't test this: your code runs in the `pn preview` process, which keeps its state.)
 
-`pn.use_persisted_state` does all of this in one line when the value belongs to a single
-component, such as a setting. [Managing state](guides/state.md) compares the options.
+`pn.use_persisted_state` does all of this in one line when a single component uses the value, such
+as a draft or a sort order. [Managing state](guides/state.md) compares the options.
 
 ## 9. Test it
 
@@ -649,15 +655,16 @@ def test_adding_a_habit() -> None:
     assert screen.get_by_text("2 of 6 done")
 ```
 
-Install `pytest` once, and run it:
+Open a second terminal in the project's folder, with the same environment active. Install `pytest`
+once, and run it:
 
 ```bash
 pip install pytest
 pytest
 ```
 
-The first test finds the row by the role and the label you just gave it. The fixture puts the list back before each test, because a store outlives the
-screen that shows it. [Testing](guides/testing.md) has the rest: waiting for data, controlling
+The first test finds the row by the role and the label you just gave it. The fixture puts the list
+back before each test, because a store outlives the screen that shows it. [Testing](guides/testing.md) has the rest: waiting for data, controlling
 time, and checking animations.
 
 ## The finished app
@@ -840,8 +847,8 @@ Root = pn.StackNavigator(
 
 @pn.component
 def App() -> pn.Node:
-    pn.use_effect(load, [habits])
-    pn.use_effect(lambda: habits.subscribe(save), [habits])
+    pn.use_effect(load, [])
+    pn.use_effect(lambda: habits.subscribe(save), [])
     return pn.NavigationContainer(Root)
 ```
 

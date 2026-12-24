@@ -207,11 +207,11 @@ from pythonnative.testing import FakeClock, render, wait_for
 
 
 def test_play_and_pause(pn_clock: FakeClock) -> None:
-    result = render(App())
-    play = wait_for(lambda: result.get_by_text("Play"))
-    result.press(play)
-    result.press(result.get_by_text("Pause"))
-    assert result.get_by_text("Play")
+    screen = render(App())
+    play = wait_for(lambda: screen.get_by_text("Play"))
+    screen.press(play)
+    screen.press(screen.get_by_text("Pause"))
+    assert screen.get_by_text("Play")
 ```
 
 The [`pn_clock`](../testing.md) fixture matters here. This screen's effect never finishes, and

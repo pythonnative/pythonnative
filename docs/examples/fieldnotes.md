@@ -9,7 +9,7 @@ break it, and copy from it. This page walks through the parts most worth copying
 
 ## Run it
 
-```sh
+```bash
 git clone https://github.com/pythonnative/pythonnative
 cd pythonnative/examples/fieldnotes
 pn preview      # In the browser. Use `pn run ios` or `pn run android` for a device.
@@ -81,8 +81,10 @@ def Entries() -> pn.Node:
     colors = pn.use_theme().colors
     entries = pn.use_store(store, lambda state: state.entries)
     card = pn.style(padding=16, border_radius=12, background_color=colors.surface)
-    rows = [pn.View(pn.Text(title), style=card).with_key(title) for title in entries]
-    return pn.Column(*rows, style=pn.style(gap=8))
+    return pn.Column(
+        [pn.View(pn.Text(title), key=title, style=card) for title in entries],
+        style=pn.style(gap=8),
+    )
 
 
 @pn.component

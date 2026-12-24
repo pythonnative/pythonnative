@@ -147,15 +147,15 @@ def oslo() -> Iterator[None]:
 
 
 def test_shows_the_position(oslo: None) -> None:
-    result = render(App())
-    result.press(result.get_by_text("Locate me"))
-    assert wait_for(lambda: result.get_by_text("59.914, 10.752"))
+    screen = render(App())
+    screen.press(screen.get_by_text("Locate me"))
+    assert wait_for(lambda: screen.get_by_text("59.914, 10.752"))
 
 
 def test_explains_a_missing_fix() -> None:
-    result = render(App())
-    result.press(result.get_by_text("Locate me"))
-    assert wait_for(lambda: result.get_by_text("Couldn't find you"))
+    screen = render(App())
+    screen.press(screen.get_by_text("Locate me"))
+    assert wait_for(lambda: screen.get_by_text("Couldn't find you"))
 ```
 
 For `watch`, give the fake a `start_watching` that returns an ID and a `stop_watching`, then send
@@ -195,10 +195,10 @@ def Latitude() -> pn.Node:
 
 def test_follows_the_device(pn_clock: FakeClock) -> None:
     register_python_module("Location", Walk())
-    result = render(Latitude())
+    screen = render(Latitude())
     emit("Location", "position", {"id": 7, "value": {"latitude": 59.9, "longitude": 10.8}})
-    assert wait_for(lambda: result.get_by_text("59.9"))
-    result.unmount()
+    assert wait_for(lambda: screen.get_by_text("59.9"))
+    screen.unmount()
     unregister_python_module("Location")
 ```
 

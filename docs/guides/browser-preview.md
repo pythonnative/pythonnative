@@ -83,9 +83,9 @@ Some [capabilities](capabilities/index.md) work in the preview through the brows
 | `video` | Plays with the browser |
 
 The browser asks for access to the webcam, microphone, and location itself, and allows it only on
-`localhost`, not at the LAN address. `notifications`,
-`biometrics`, `purchases`, `background`, and `push` do nothing in the preview; their calls answer as
-if the feature were missing.
+`localhost`, not at the LAN address. `notifications`, `biometrics`, and `push` do nothing in the
+preview; their calls answer as if the feature were missing. `purchases` uses a
+[fake store](capabilities/purchases.md), and `background` tasks run only when you call `run_now`.
 
 Your own native plugin can include a browser version too. Declare a `web` entry in its manifest:
 
@@ -100,7 +100,7 @@ The entry is a JavaScript module that exports `components`, which maps element t
 of `ViewManager` from `/static/renderer.js`, and `modules(host)`, which returns implementations of
 the plugin's native modules. If it implements a module, pass `browser=True` to `plugin_module` in
 Python; otherwise, calls go to the Python fallback. The
-[first-party plugins](https://github.com/pythonnative/pythonnative/tree/main/src/pythonnative)
+[first-party capabilities](https://github.com/pythonnative/pythonnative/tree/main/src/pythonnative)
 are examples. See [Native plugins](native-plugins.md) for the rest of the manifest.
 
 ## Run different code in the preview
@@ -144,6 +144,6 @@ the save. Save once more, or choose **Reload** in the dev menu.
 
 - [Fast Refresh](hot-reload.md): which edits keep state and which reset it.
 - [DevTools](devtools.md#devtools): inspect the components on the page.
-- [Platform and accessibility](platform-accessibility.md): adapt to iOS and Android.
+- [Accessibility and platform code](platform-accessibility.md): adapt to iOS and Android.
 - [Troubleshooting](../meta/troubleshooting.md#browser-preview): fixes for a preview that's blank
   or waiting.

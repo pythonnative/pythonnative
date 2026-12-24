@@ -209,15 +209,15 @@ def camera() -> Iterator[None]:
 
 
 def test_a_photo_replaces_the_prompt(camera: None) -> None:
-    result = render(App())
-    result.press(result.get_by_text("Take a photo"))
-    assert wait_for(lambda: result.get_by_text("Retake"))
+    screen = render(App())
+    screen.press(screen.get_by_text("Take a photo"))
+    assert wait_for(lambda: screen.get_by_text("Retake"))
 
 
 def test_canceling_changes_nothing() -> None:
-    result = render(App())
-    result.press(result.get_by_text("Take a photo"))
-    assert result.get_by_text("Take a photo")
+    screen = render(App())
+    screen.press(screen.get_by_text("Take a photo"))
+    assert screen.get_by_text("Take a photo")
 ```
 
 A `CameraView` renders in tests like any other view. Call its props to play the hardware's part,

@@ -1,4 +1,4 @@
-# Async and data fetching
+# Async and data
 
 PythonNative runs your app on a standard `asyncio` event loop, so you can `await` anywhere: in an
 event handler, in an effect, or in a component itself. Work that a component starts is canceled when
@@ -70,7 +70,7 @@ def Forecast(city: str) -> pn.Node:
     if forecast.data is None:
         return pn.ActivityIndicator()
     return pn.Column(
-        *[pn.Text(line, style=pn.style(font_size=17)) for line in forecast.data],
+        [pn.Text(line, key=line, style=pn.style(font_size=17)) for line in forecast.data],
         pn.Button("Refresh", on_press=forecast.refetch, disabled=forecast.loading),
         style=pn.style(gap=10),
     )
@@ -313,7 +313,7 @@ def Matches(query: str) -> pn.Node:
     found = [str(number) for number in range(1000, 10000) if query in str(number)]
     return pn.Column(
         pn.Text(f"{len(found)} matches", style=pn.style(font_size=18, bold=True)),
-        *[pn.Text(number) for number in found[:200]],
+        [pn.Text(number, key=number) for number in found[:200]],
         style=pn.style(gap=6),
     )
 
@@ -368,23 +368,21 @@ it.
 
 ## Test async code { #testing-async-code }
 
-[`render`][pythonnative.testing.render] waits for quick work to finish. With
-[`fake_clock`][pythonnative.testing.fake_clock], you decide when time passes, so a test of a
-one-second delay doesn't take a second:
+[`render`][pythonnative.testing.render] waits for quick work to finish. With the
+[`pn_clock`](testing.md) fixture, you decide when time passes, so a test of a one-second delay
+doesn't take a second:
 
 ```python
-from pythonnative.testing import fake_clock, render
+from pythonnative.testing import FakeClock, render
 
 
-def test_feedback_is_sent() -> None:
-    with fake_clock() as clock:
-        result = render(Feedback())
-        result.press(result.get_by_text("Send"))
-        assert result.get_by_text("Sending...")
+def test_feedback_is_sent(pn_clock: FakeClock) -> None:
+    screen = render(Feedback())
+    screen.press(screen.get_by_text("Send"))
+    assert screen.get_by_text("Sending...")
 
-        clock.advance(1)
-        result.settle()
-        assert result.get_by_text("Sent. Thanks!")
+    pn_clock.advance(1)
+    assert screen.get_by_text("Sent. Thanks!")
 ```
 
 [Testing](testing.md) covers the rest of the toolkit.

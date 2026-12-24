@@ -80,7 +80,7 @@ def release(event: gestures.GestureEvent) -> None:
 
 Arguments can be numbers, strings, booleans, `None`, and lists, tuples, and
 dicts of them. The function's return value is dropped. Call it when something
-crosses a line, not on every frame. Each call is work for the Python thread, and
+crosses a line, not on every frame. Each call is work for the application thread, and
 a stream of them can put it behind the finger.
 
 ## What you can write
@@ -219,7 +219,7 @@ def Marbles() -> pn.Node:
             style=pn.style(gap=12, padding=12),
         ),
         pn.Row(
-            *[
+            [
                 pn.View(
                     key=str(index),
                     entering=drop,

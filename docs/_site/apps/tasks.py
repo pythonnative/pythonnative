@@ -40,6 +40,7 @@ def TaskRow(task: Task, on_toggle: Callable[[], None], on_remove: Callable[[], N
             pn.Icon("x", size=18, color=theme.colors.text_secondary),
             on_press=on_remove,
             hit_slop=12,
+            accessible=True,
             accessibility_label=f"Remove {task.title}",
         ),
         entering=FadeIn(),

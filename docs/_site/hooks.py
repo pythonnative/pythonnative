@@ -93,6 +93,12 @@ def on_page_markdown(markdown: str, page: Any, config: Any, files: Any) -> str:
     def expand(match: re.Match[str]) -> str:
         return _live_block(match, page, files)
 
+    # Search ranks what app developers look for first, and the package's internals last.
+    section = page.file.src_uri.split("/")[0]
+    rank = {"getting-started.md": 3, "guides": 2, "concepts": 2, "examples": 1.5, "meta": 0.8}.get(section, 1)
+    if '!!! note "Internal"' in markdown:
+        rank = 0.2
+    page.meta.setdefault("search", {}).setdefault("boost", rank)
     markdown = LIVE.sub(expand, markdown)
     markdown = GALLERY.sub(lambda match: _gallery(match["names"].split(), page, files), markdown)
     if page.file.src_uri == "api/pythonnative.md":

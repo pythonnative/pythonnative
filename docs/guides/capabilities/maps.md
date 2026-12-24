@@ -46,7 +46,7 @@ iOS needs nothing more. On Android, Google Maps needs an API key. Create one in 
 [Google Cloud console](https://console.cloud.google.com/google/maps-apis/credentials) with the Maps
 SDK for Android enabled, and set it when you build:
 
-```sh
+```bash
 GOOGLE_MAPS_API_KEY=your-key pn run android
 ```
 
@@ -138,6 +138,9 @@ def Nearby() -> pn.Node:
     return MapView(shows_user_location=allowed, style=pn.style(flex=1))
 ```
 
+This example asks as soon as it appears, to stay short. In your app, ask when the user
+[does something that needs it](../permissions.md).
+
 ## Where it works
 
 | | |
@@ -173,10 +176,10 @@ from pythonnative.testing import render
 
 
 def test_choosing_a_city() -> None:
-    result = render(App())
-    city_map = result.get_by_type("MapView")
-    result.fire(city_map, "on_marker_press", "Bergen")
-    assert result.get_by_text("Bergen")
+    screen = render(App())
+    city_map = screen.get_by_type("MapView")
+    screen.fire(city_map, "on_marker_press", "Bergen")
+    assert screen.get_by_text("Bergen")
 ```
 
 ## Next steps

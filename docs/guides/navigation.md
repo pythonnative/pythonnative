@@ -37,7 +37,7 @@ def TrailRow(name: str) -> pn.Node:
 @pn.component
 def TrailList() -> pn.Node:
     return pn.Column(
-        *[TrailRow(name) for name in TRAILS],
+        [TrailRow(name).with_key(name) for name in TRAILS],
         style=pn.style(gap=10, padding=16),
     )
 
@@ -158,7 +158,7 @@ def ColorScreen() -> pn.Node:
         nav.pop_to(EventScreen(color=name))
 
     return pn.Column(
-        *[pn.Button(name, on_press=partial(choose, name)) for name in COLORS],
+        [pn.Button(name, key=name, on_press=partial(choose, name)) for name in COLORS],
         style=pn.style(gap=12, padding=20),
     )
 
@@ -356,6 +356,7 @@ def Page(title: str) -> pn.Node:
             pn.Icon("menu", color=color),
             on_press=nav.open_drawer,
             hit_slop=12,
+            accessible=True,
             accessibility_label="Open menu",
             style=pn.style(align_self="flex_start"),
         ),
@@ -671,6 +672,6 @@ To color a single screen or bar differently, use `header_style`, `header_tint_co
 ## Next steps
 
 - See sign-in, multi-step, and delete flows in the [Navigation example](../examples/navigation.md).
-- Share data between screens without passing it along with [State](state.md).
+- Share data between screens without passing it along: [Managing state](state.md).
 - Test a whole flow, back button included, in [Testing](testing.md).
 - Look up every option and method in the [Navigation reference](../api/navigation.md).

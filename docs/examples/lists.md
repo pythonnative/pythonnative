@@ -114,6 +114,7 @@ def App() -> pn.Node:
                 pn.Icon("trash", size=20, color=colors.text_secondary),
                 on_press=lambda: remove(item),
                 hit_slop=12,
+                accessible=True,
                 accessibility_label=f"Delete {item}",
             ),
             exiting=FadeOut(),
@@ -204,7 +205,7 @@ def App() -> pn.Node:
             pn.Button("Done", on_press=lambda: set_selected(chosen)) if selected else None,
             style=pn.style(height=36, align_items="center"),
         ),
-        *[row(album).with_key(album) for album in ALBUMS],
+        [row(album).with_key(album) for album in ALBUMS],
         style=pn.style(flex=1, gap=8, padding=16, background_color=colors.background),
     )
 ```
@@ -226,16 +227,16 @@ from pythonnative.testing import render
 
 
 def test_filters_by_any_word() -> None:
-    result = render(App())
-    result.change_text(result.get_by_placeholder_text("Search"), "gr he")
-    assert result.get_by_text("Gray heron")
-    assert result.query_by_text("Great tit") is None
+    screen = render(App())
+    screen.change_text(screen.get_by_placeholder_text("Search"), "gr he")
+    assert screen.get_by_text("Gray heron")
+    assert screen.query_by_text("Great tit") is None
 
 
 def test_says_when_nothing_matches() -> None:
-    result = render(App())
-    result.change_text(result.get_by_placeholder_text("Search"), "penguin")
-    assert result.get_by_text('No birds match "penguin"')
+    screen = render(App())
+    screen.change_text(screen.get_by_placeholder_text("Search"), "penguin")
+    assert screen.get_by_text('No birds match "penguin"')
 ```
 
 A test of the undo bar needs the [`pn_clock`](../guides/testing.md) fixture. `pn_clock.advance(4)` runs out the four

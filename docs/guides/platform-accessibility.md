@@ -48,7 +48,7 @@ def Player() -> pn.Node:
 ```
 
 Label what the control does, not what it looks like: "Next track" rather than
-"Arrow". Leave out the word "button", since the screen reader adds that from the
+"Arrow." Leave out the word "button," since the screen reader adds that from the
 role. When the action changes, as it does for play and pause, change the label.
 
 A [`Button`][pythonnative.Button] with a title needs none of this. For a
@@ -66,7 +66,7 @@ control you build from a [`Pressable`][pythonnative.Pressable] or a
     yet. A `Button` works with both, so give any important action one.
 
 Add an `accessibility_hint` only when the result of an action isn't obvious from
-its label, such as "Opens the camera". iOS reads it after a pause, and Android
+its label, such as "Opens the camera." iOS reads it after a pause, and Android
 adds it to the end of the label.
 
 ## Describe a control's state
@@ -297,9 +297,9 @@ def MuteButton() -> pn.Node:
 
 
 def test_the_label_follows_the_state() -> None:
-    result = render(MuteButton())
-    result.press(result.get_by_role("button", name="Mute"))
-    assert result.get_by_role("button", name="Unmute")
+    screen = render(MuteButton())
+    screen.press(screen.get_by_role("button", name="Mute"))
+    assert screen.get_by_role("button", name="Unmute")
 ```
 
 Then turn on VoiceOver or TalkBack on a real device and use the app with your

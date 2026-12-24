@@ -538,8 +538,9 @@ def App() -> pn.Node:
         border_color="#12202C",
     )
     return pn.View(
-        *[
+        [
             pn.View(
+                key=color,
                 style=[
                     card,
                     pn.style(
@@ -608,6 +609,7 @@ pn.Pressable(
     pn.Icon("x", size=20),
     on_press=dismiss,
     hit_slop=12,
+    accessible=True,
     accessibility_label="Close",
 )
 ```

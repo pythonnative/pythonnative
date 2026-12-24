@@ -108,7 +108,7 @@ def Lane(name: str, away: bool) -> pn.Node:
 def Race() -> pn.Node:
     away, set_away = pn.use_state(False)
     return pn.Column(
-        *[Lane(name, away) for name in LANES],
+        [Lane(name, away).with_key(name) for name in LANES],
         pn.Button("Go back" if away else "Go", on_press=lambda: set_away(not away)),
         style=pn.style(padding_horizontal=32, padding_vertical=16, gap=10),
     )
@@ -282,10 +282,11 @@ def Sunset() -> pn.Node:
     return pn.View(
         pn.View(style=[pn.style(position="absolute", top=36, left=116), disc, sun]),
         pn.ScrollView(
-            *[
+            [
                 pn.View(
                     pn.Text(f"{hour} pm", style=pn.style(color="#64748B")),
                     pn.Text(plan, style=pn.style(font_size=18, bold=True, color="#0F172A")),
+                    key=plan,
                     style=card,
                 )
                 for hour, plan in enumerate(PLANS, start=5)
@@ -408,7 +409,7 @@ def Tiles() -> pn.Node:
             style=pn.style(gap=12),
         ),
         pn.View(
-            *[
+            [
                 pn.Pressable(
                     pn.Text(str(tile), style=NUMBER),
                     key=str(tile),
@@ -623,7 +624,7 @@ method calls. `pn lint` reports anything outside it, and
 
 A worklet can't call ordinary Python functions directly. It hands them to
 [`run_on_python`](worklets.md#call-python-from-a-worklet), which calls them on
-Python's own thread.
+the application thread.
 
 [](){ #release-builds }
 
@@ -684,13 +685,13 @@ def Toast() -> pn.Node:
 
 
 def test_toast_fades_in(pn_clock: FakeClock) -> None:
-    result = render(Toast())
-    toast = result.get_by_test_id("toast")
-    assert result.presented_style(toast)["opacity"] < 1
+    screen = render(Toast())
+    toast = screen.get_by_test_id("toast")
+    assert screen.presented_style(toast)["opacity"] < 1
 
     pn_clock.advance(0.5)
-    result.settle()
-    assert result.presented_style(toast)["opacity"] == 1
+    screen.settle()
+    assert screen.presented_style(toast)["opacity"] == 1
 ```
 
 `presented_frame` does the same for a view's position and size, including

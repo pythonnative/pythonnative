@@ -201,6 +201,6 @@ skips the icon and signing checks, and the result can't go to a store.
 
 ## Next steps
 
-- [Error boundaries](error-boundaries.md): decide what users see when something breaks.
+- [Handling errors](error-boundaries.md): decide what users see when something breaks.
 - [Configuration](configuration.md): every key in `pythonnative.toml`.
 - [Troubleshooting](../meta/troubleshooting.md#release-builds): errors from release builds.

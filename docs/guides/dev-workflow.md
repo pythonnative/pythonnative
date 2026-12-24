@@ -38,8 +38,9 @@ While `pn start` runs, press a key in its terminal:
 | ++question++ | List the keys |
 | ++q++ | Quit |
 
-The keys aren't available on Windows, or when the input isn't a terminal. The commands `pn go ios`,
-`pn go android`, `pn run ios`, and `pn run android` do the same from another terminal.
+The keys aren't available when the input isn't a terminal. Run `pn go ios`, `pn go android`,
+`pn run ios`, or `pn run android` from another terminal instead. Windows doesn't have the keys either,
+and of those commands, only `pn go android` works there.
 
 On a phone, scan the QR code with the camera. The phone needs a client installed first and has to
 be on the same network as your computer; see

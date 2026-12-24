@@ -171,9 +171,9 @@ def Length() -> pn.Node:
 
 
 def test_shows_the_length() -> None:
-    result = render(Length())
-    result.fire(result.get_by_type("Video"), "on_ready", VideoInfo(12, 1920, 1080))
-    assert result.get_by_text("12 seconds")
+    screen = render(Length())
+    screen.fire(screen.get_by_type("Video"), "on_ready", VideoInfo(12, 1920, 1080))
+    assert screen.get_by_text("12 seconds")
 ```
 
 ## Next steps

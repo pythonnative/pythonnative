@@ -228,7 +228,7 @@ Two consequences are worth knowing:
   [`StrictMode`][pythonnative.StrictMode] helps you check by rendering everything twice in
   development.
 
-[Managing state](../guides/state.md) covers when to use a transition.
+[Async and data](../guides/async.md#keep-typing-responsive) covers when to use a transition.
 
 ## Fragments, portals, and context
 
@@ -246,4 +246,4 @@ These elements shape the tree without creating a view of their own:
 - [Layout engine](layout.md): what happens to a commit once it leaves the reconciler.
 - [Lists](../guides/lists.md): how `FlatList` applies keys to data that's too long to mount at
   once.
-- [Function components and hooks](hooks.md): the hooks whose state this page keeps talking about.
+- [Hooks](hooks.md): the hooks whose state this page keeps talking about.

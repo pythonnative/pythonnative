@@ -47,8 +47,11 @@ Don't list `pythonnative` itself. It's always included, and listing it is an err
 
 `pn deps` looks for a build of each package, and of everything it needs, for every kind of device:
 
-```console
-$ pn deps ios
+```bash
+pn deps ios
+```
+
+```text
 Resolving 2 requirement(s) for Python 3.13 across 3 target(s)...
 
 iOS device (arm64, iOS 13.0+)
@@ -74,7 +77,7 @@ Each line starts with one of three marks:
   difference matters to you.
 - `[x]` means there's no build at all:
 
-```console
+```text
 iOS device (arm64, iOS 13.0+)
   [x] ERROR: Could not find a version that satisfies the requirement pandas (from versions: none)
       ERROR: No matching distribution found for pandas

@@ -174,7 +174,8 @@ If something's missing, `pn doctor` checks your Android and iOS tools and says w
 ## Run the tests
 
 The project includes a test that taps the button and reads the screen, with no browser or
-device involved:
+device involved. `pn preview` is using your terminal, so open a second one in the project's folder,
+activate the environment there too, and run:
 
 ```bash
 pip install pytest

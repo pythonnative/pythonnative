@@ -346,6 +346,11 @@ def UnitsPicker() -> pn.Node:
 The first render gets the initial value, and the saved one arrives just after. The value has to be
 something JSON can hold.
 
+Each component that calls the hook has a copy of its own, even with the same key, so a change in one
+doesn't reach another that's already on the screen. If several screens use a setting, call the hook once
+near the top of the app and share the value with a [context](../concepts/hooks.md#read-a-shared-value-use_context-and-use_store),
+or keep the setting in a store and save that.
+
 !!! warning "Key the component when the storage key varies"
     With a storage key like `f"draft.{chat_id}"`, render the component with a key as well:
     `Draft(chat_id).with_key(chat_id)`. If the same component switches to another storage key after an
@@ -355,6 +360,10 @@ To save a store, load it once when the app starts and write it after each change
 [`AsyncStorage`][pythonnative.AsyncStorage], the key-value storage beneath `use_persisted_state`:
 
 ```python
+from collections.abc import Callable
+from dataclasses import asdict
+
+
 async def restore() -> None:
     saved = await pn.AsyncStorage.get_json("inbox")
     if saved is not None:
@@ -395,7 +404,7 @@ A module-level store keeps its value from one test to the next, so set it at the
 
 ## Next steps
 
-- [Async and data fetching](async.md): load server data without copying it into state.
+- [Async and data](async.md): load server data without copying it into state.
 - [Lifecycle](../concepts/lifecycle.md): when state is kept, and how to reset it with a key.
 - [Forms](../examples/forms.md): state, validation, and focus in a complete screen.
 - [Testing](testing.md): render components and press their buttons in a test.

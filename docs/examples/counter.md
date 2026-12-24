@@ -1,7 +1,7 @@
 # Counter
 
 Every framework's docs have a counter. This one is good enough to ship: a stepper that knows its limits, repeats
-while you hold it, moves its number, and works with a screen reader.
+while you hold it, moves its number, and has labels for a screen reader.
 
 ```python live="counter-stepper" height="150" alt="A row labeled Guests with minus and plus buttons around the number 2"
 from collections.abc import Callable
@@ -24,6 +24,7 @@ def Stepper(
             on_press=lambda: on_change(value + step),
             disabled=blocked,
             hit_slop=8,
+            accessible=True,
             accessibility_label=f"{name} {label.lower()}",
             style=pn.style(padding=10, border_radius=20, background_color="#267C8C99"),
         )
@@ -53,7 +54,9 @@ it, reset it, or refuse a change. A few details do the rest of the work:
 - **The number has a fixed width**, so the buttons don't shift when 9 becomes 10.
 - **A button that can't do anything is disabled**, not hidden, so the row never jumps.
 - **`hit_slop` widens the target** beyond what's drawn, because a 40-point circle is easy to miss with a thumb.
-- **Each button has a label.** A screen reader says "More guests" where it would otherwise have nothing to say.
+- **Each button is `accessible` and has a label.** A screen reader says "More guests" where it would otherwise have
+  nothing to say. On Android, TalkBack's double tap doesn't run a `Pressable` yet; see
+  [Accessibility](../guides/platform-accessibility.md).
 
 ## Repeat while the button is held
 
@@ -85,6 +88,7 @@ def App() -> pn.Node:
             pn.Text(label, style=pn.style(font_size=28, color="#FFFFFF")),
             on_press_in=lambda: set_step(direction),
             on_press_out=lambda: set_step(0),
+            accessible=True,
             accessibility_label="Increase" if direction > 0 else "Decrease",
             style=pn.style(
                 width=64,
@@ -168,11 +172,11 @@ from pythonnative.testing import render
 
 
 def test_stops_at_the_limit() -> None:
-    result = render(App())
+    screen = render(App())
     for _ in range(6):
-        result.press(result.get_by_label("More guests"))
-    assert result.get_by_text("8")
-    assert result.get_by_label("More guests").props["disabled"]
+        screen.press(screen.get_by_label("More guests"))
+    assert screen.get_by_text("8")
+    assert screen.get_by_label("More guests").props["disabled"]
 ```
 
 ## Next steps

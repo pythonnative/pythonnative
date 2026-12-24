@@ -1,3 +1,8 @@
+---
+search:
+  boost: 1
+---
+
 # Mental model
 
 You write functions that say what the screen should look like for the data you have.
@@ -7,7 +12,8 @@ native views to match. This page is about that idea and the few that follow from
 ## The screen is a function of state
 
 This lamp has one piece of state: whether it's on. The component doesn't say how to turn a dark
-room into a bright one. It says what the room looks like in each case.
+room into a bright one. It says what the room looks like in each case. To try an example from these
+pages in your own project, paste it into `app/main.py` and rename its last component to `App`.
 
 ```python live="mental-model-lamp" height="260" alt="A dark blue room with a moon icon and a button labeled Turn on"
 import pythonnative as pn
@@ -130,7 +136,7 @@ why layout matches your phone there, while fonts and controls look different.
 
 ```mermaid
 flowchart LR
-    A["Your components<br/>(Python thread)"] -->|what changed| B["Renderer core<br/>(validation and layout)"]
+    A["Your components<br/>(application thread)"] -->|what changed| B["Renderer core<br/>(validation and layout)"]
     B -->|view updates| C["Native views<br/>(UI thread)"]
     C -->|taps, text, scrolling| A
 ```
@@ -143,7 +149,7 @@ Because these are separate threads, you'll notice two things:
   [Async and data](../guides/async.md).
 - **Something that follows a finger can't wait for Python on every frame.** Mark the handler
   with [`@pn.worklet`][pythonnative.worklet], and the core runs it on the UI thread. See
-  [Motion](../guides/motion.md).
+  [Worklets](../guides/worklets.md).
 
 ## It's still Python
 
@@ -156,4 +162,4 @@ goes through `pythonnative`, you can open that file and read it.
 - [Components](components.md): props, children, conditional rendering, and keys.
 - [Hooks](hooks.md): state, effects, and writing hooks of your own.
 - [Managing state](../guides/state.md): where a value should live once several screens need it.
-- [Architecture](architecture.md): the renderer in detail, if you're curious how it works.
+- [Coming from React Native](coming-from-react-native.md): what's the same, and what isn't.

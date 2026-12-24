@@ -41,7 +41,7 @@ def App() -> pn.Node:
     return pn.Column(
         pn.Button("Remove" if shown else "Add", on_press=lambda: set_shown(not shown)),
         Lamp(log) if shown else None,
-        [pn.Text(line, key=str(index)) for index, line in enumerate(lines)],
+        pn.Text("\n".join(lines)),
         style=pn.style(padding=24, gap=10),
     )
 ```
@@ -226,7 +226,7 @@ def save_when_leaving() -> None:
         pn.run_async(save_draft(text))
 
 
-pn.use_effect(save_when_leaving, [state])
+pn.use_effect(save_when_leaving, [state, text])
 ```
 
 !!! note "Focus effects and the background"
@@ -256,7 +256,7 @@ New projects start with it. In a release build it does nothing.
 ## Next steps
 
 - [Hooks](hooks.md): the hooks these examples use, and the rules for calling them.
-- [Async and data fetching](../guides/async.md): which tasks are canceled when, and how to outlive a
+- [Async and data](../guides/async.md): which tasks are canceled when, and how to outlive a
   component on purpose.
 - [Navigation](../guides/navigation.md): how screens are pushed, covered, and removed.
 - [Reconciliation](reconciliation.md): how PythonNative decides that two elements are the same

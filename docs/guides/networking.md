@@ -88,6 +88,10 @@ On a phone, requests fail often: an elevator, a train, a captive portal. Four th
 each deserves a different message:
 
 ```python
+import http.client
+import json
+
+
 async def load_trips() -> str:
     try:
         trips = await call("/trips")
@@ -223,7 +227,7 @@ def Scores(match_id: int) -> pn.Node:
                 set_lines(lambda current: (*current[-49:], line))
 
     pn.use_focus_effect(follow, [match_id])
-    return pn.Column(*[pn.Text(line, key=str(i)) for i, line in enumerate(lines)])
+    return pn.Text("\n".join(lines))
 ```
 
 [`use_focus_effect`][pythonnative.use_focus_effect] connects while the screen is visible and
@@ -290,7 +294,7 @@ covers work that has to happen later.
 
 ## Next steps
 
-- [Async and data fetching](async.md): loading states, saving, and sharing results between screens.
+- [Async and data](async.md): loading states, saving, and sharing results between screens.
 - [Handling errors](error-boundaries.md): what happens to an error you don't catch.
 - [Field Notes](../examples/fieldnotes.md): a complete app that syncs over a WebSocket and uploads
   attachments.

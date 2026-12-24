@@ -22,7 +22,8 @@ flowchart TB
   message, a commit.
 - **The renderer core works out how to get there.** It checks the commit, computes every
   frame with the Yoga layout engine, drops containers that only affect layout, and queues the
-  resulting list of view changes. It also runs [animations and worklets](../guides/motion.md).
+  resulting list of view changes. It also runs
+  [animations](../guides/motion.md) and [worklets](../guides/worklets.md).
 - **The platform owns the views.** Swift and Kotlin create the widgets, set their properties
   and frames, draw text, scroll, and report what the user does.
 
@@ -108,7 +109,7 @@ wait is everything that needs Python: handlers, state changes, and new screens.
 That's also the reason blocking calls hurt. All of your components, handlers, effects, and
 coroutines share one asyncio loop on the application thread, so a `time.sleep(2)` in a handler
 delays every other callback by two seconds. Use `async` functions for I/O, and move CPU-heavy
-work off the thread. [Async and data fetching](../guides/async.md) shows both.
+work off the thread. [Async and data](../guides/async.md) shows both.
 
 The threads and what each may wait for are listed in
 [The native bridge](bridge.md#threads-and-the-deadlock-rule).

@@ -217,7 +217,7 @@ def Sample(justify: JustifyContent) -> pn.Node:
 @pn.component
 def App() -> pn.Node:
     return pn.Column(
-        *[Sample(value) for value in get_args(JustifyContent)[:6]],
+        [Sample(value).with_key(value) for value in get_args(JustifyContent)[:6]],
         style=pn.style(gap=10, padding=20),
     )
 ```
@@ -305,7 +305,7 @@ def Chip(label: str) -> pn.Node:
 @pn.component
 def App() -> pn.Node:
     return pn.Row(
-        *[Chip(tag) for tag in TAGS],
+        [Chip(tag).with_key(tag) for tag in TAGS],
         style=pn.style(flex_wrap="wrap", gap=8, padding=20),
     )
 ```
@@ -452,7 +452,10 @@ def App() -> pn.Node:
     card = pn.style(width=200, height=110, border_radius=16)
     row = pn.style(height=56, border_radius=12, background_color=theme.colors.border)
     carousel = pn.ScrollView(
-        *[pn.View(style=[card, pn.style(background_color=color)]) for color in COLORS],
+        [
+            pn.View(key=color, style=[card, pn.style(background_color=color)])
+            for color in COLORS
+        ],
         horizontal=True,
         shows_scroll_indicator=False,
         snap_to_interval=212,
@@ -493,8 +496,9 @@ def App() -> pn.Node:
     gap = 12
     card_width = (window.width - 40 - gap * (columns - 1)) / columns
     return pn.Row(
-        *[
+        [
             pn.View(
+                key=color,
                 style=pn.style(
                     width=card_width,
                     aspect_ratio=1.4,
@@ -547,7 +551,7 @@ def App() -> pn.Node:
     theme = pn.use_theme()
     text = pn.style(font_size=17, color=theme.colors.text)
 
-    def line(name: str, price: float, *styles: pn.Style) -> pn.Node:
+    def line(name: str, price: float, *styles: pn.Style) -> pn.Element:
         return pn.Row(
             pn.Text(name, style=[text, *styles]),
             pn.Text(f"${price:.2f}", style=[text, *styles]),
@@ -556,7 +560,7 @@ def App() -> pn.Node:
 
     return pn.Column(
         pn.ScrollView(
-            *[line(name, price) for name, price in LINES],
+            [line(name, price).with_key(name) for name, price in LINES],
             style=pn.style(flex=1),
             content_container_style=pn.style(padding=20, gap=16),
         ),
@@ -603,6 +607,7 @@ pn.View(
     screen_content,
     pn.Pressable(
         pn.Icon("plus", color="#12202C"),
+        accessible=True,
         accessibility_label="New note",
         style=pn.style(
             position="absolute",

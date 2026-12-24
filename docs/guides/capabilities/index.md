@@ -33,7 +33,7 @@ def App() -> pn.Node:
 ```
 
 After changing `use`, run `pn run ios` or `pn run android` again, because native code can't arrive through
-Fast Refresh. The browser preview and [PythonNative Go](../dev-workflow.md) need no rebuild.
+Fast Refresh. The browser preview and [PythonNative Go](../devtools.md#pythonnative-go) need no rebuild.
 
 ## Pick a capability
 
@@ -100,6 +100,9 @@ In tests a capability answers with its quiet "nothing happened" value: `None` fo
 fingerprint, an empty list for a picker. To make something happen, register a fake with the methods you need:
 
 ```python
+from collections.abc import Iterator
+
+import pytest
 from app.main import App
 
 from pythonnative.native_modules.registry import (
@@ -115,12 +118,18 @@ class TwoPhotos:
         return [PickedFile(f"/tmp/{n}.jpg", f"{n}.jpg", "image/jpeg", 1) for n in (1, 2)]
 
 
-def test_counts_the_photos() -> None:
+@pytest.fixture
+def two_photos() -> Iterator[None]:
     register_python_module("Pickers", TwoPhotos())
-    result = render(App())
-    result.press(result.get_by_text("0 photos chosen"))
-    assert wait_for(lambda: result.get_by_text("2 photos chosen"))
+    yield
     unregister_python_module("Pickers")
+
+
+@pytest.mark.usefixtures("two_photos")
+def test_counts_the_photos() -> None:
+    screen = render(App())
+    screen.press(screen.get_by_text("0 photos chosen"))
+    assert wait_for(lambda: screen.get_by_text("2 photos chosen"))
 ```
 
 The page for each capability ends with a test for its example. [Testing](../testing.md) explains the tools they

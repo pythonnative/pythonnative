@@ -193,9 +193,9 @@ PRO = Product("pro", "Pro", "Unlimited plants", Decimal("4.99"), "USD", "$4.99",
 def test_buying_pro() -> None:
     fake_store.reset()
     fake_store.set_products([PRO])
-    result = render(App())
-    result.press(wait_for(lambda: result.get_by_text("Buy for $4.99")))
-    assert wait_for(lambda: result.get_by_text("Thank you!"))
+    screen = render(App())
+    screen.press(wait_for(lambda: screen.get_by_text("Buy for $4.99")))
+    assert wait_for(lambda: screen.get_by_text("Thank you!"))
     assert len(fake_store.finished) == 1
 
 
@@ -203,9 +203,9 @@ def test_canceling() -> None:
     fake_store.reset()
     fake_store.set_products([PRO])
     fake_store.set_outcome("cancelled")
-    result = render(App())
-    result.press(wait_for(lambda: result.get_by_text("Buy for $4.99")))
-    assert result.query_by_text("Thank you!") is None
+    screen = render(App())
+    screen.press(wait_for(lambda: screen.get_by_text("Buy for $4.99")))
+    assert screen.query_by_text("Thank you!") is None
 ```
 
 `set_outcome` also takes a `NativeModuleError` to raise, `set_available(False)` closes the store, and

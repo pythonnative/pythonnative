@@ -189,12 +189,12 @@ hardware.
 
 **On Android**, find the job's number and run it:
 
-```sh
+```bash
 adb shell dumpsys jobscheduler | grep com.example.app   # The number follows "JOB #u0a123/".
 adb shell cmd jobscheduler run -f com.example.app 42
 ```
 
-A forced run is ignored until the task's first period is up, and logs "Delaying execution". To check
+A forced run is ignored until the task's first period is up, and logs "Delaying execution." To check
 that the task works with the app closed, press Home and run `adb shell am kill com.example.app`
 first. Don't use `am force-stop`, which blocks every job until someone opens the app.
 

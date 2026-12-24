@@ -304,53 +304,8 @@ and render an empty `View` for those.
 
 ## Swipe a row for actions
 
-Wrap the row in a [`Swipeable`][pythonnative.Swipeable] and give it something to reveal:
-
-```python live="lists-swipe" height="210" alt="Three messages with a hint to swipe one to the left"
-from collections.abc import Callable
-
-import pythonnative as pn
-
-
-@pn.component
-def MessageRow(text: str, on_delete: Callable[[], None]) -> pn.Node:
-    colors = pn.use_theme().colors
-    return pn.Swipeable(
-        pn.View(
-            pn.Text(text, style=pn.style(font_size=17, color=colors.text)),
-            style=pn.style(height=64, padding_horizontal=20, justify_content="center"),
-        ),
-        right_actions=pn.Pressable(
-            pn.Text("Delete", style=pn.style(color="#FFFFFF", bold=True)),
-            on_press=on_delete,
-            style=pn.style(
-                flex=1,
-                align_items="center",
-                justify_content="center",
-                background_color="#D92D20",
-            ),
-        ),
-        right_width=96,
-    )
-
-
-@pn.component
-def App() -> pn.Node:
-    messages, set_messages = pn.use_state(
-        ["Swipe me left", "Dinner at 7?", "On my way"]
-    )
-
-    def delete(text: str) -> None:
-        set_messages([message for message in messages if message != text])
-
-    return pn.FlatList(
-        data=messages,
-        render_item=lambda text, index: MessageRow(text, lambda: delete(text)),
-        key_extractor=lambda text, index: text,
-        item_height=64,
-        style=pn.style(flex=1),
-    )
-```
+Wrap the row in a [`Swipeable`][pythonnative.Swipeable] and give it something to reveal.
+[Gestures](gestures.md#swipeable) has a complete example, and every option.
 
 Swiping is quick for people who know about it and invisible to those who don't. Offer the same action
 somewhere else too, such as on the row's detail screen.
@@ -513,6 +468,6 @@ To find out which rows are on screen, for example to mark messages as read, use
 ## Next steps
 
 - Add search, undo for deletes, and multiple selection with the [Lists example](../examples/lists.md).
-- Load and cache the data behind the list with [Async and data fetching](async.md).
+- Load and cache the data behind the list with [Async and data](async.md).
 - Open a detail screen from a row with [Navigation](navigation.md).
 - Tune how rows arrive and leave with [Motion](motion.md#list-items).

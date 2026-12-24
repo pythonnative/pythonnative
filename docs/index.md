@@ -108,7 +108,7 @@ Read more in [Motion](guides/motion.md) and [Gestures](guides/gestures.md).
     Save a file and the browser, a simulator, and your phone update in place,
     keeping component state.
 
-    [The dev loop](guides/dev-workflow.md)
+    [Development workflow](guides/dev-workflow.md)
 
 -   **Device features you opt into**
 

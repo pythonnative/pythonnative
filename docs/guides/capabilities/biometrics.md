@@ -166,14 +166,14 @@ def enrolled() -> Iterator[None]:
 
 
 def test_a_match_unlocks(enrolled: None) -> None:
-    result = render(App())
-    assert wait_for(lambda: result.get_by_text("Dear diary..."))
+    screen = render(App())
+    assert wait_for(lambda: screen.get_by_text("Dear diary..."))
 
 
 def test_the_pin_unlocks() -> None:
-    result = render(App())
-    result.change_text(result.get_by_placeholder_text("PIN"), "2468")
-    assert result.get_by_text("Dear diary...")
+    screen = render(App())
+    screen.change_text(screen.get_by_placeholder_text("PIN"), "2468")
+    assert screen.get_by_text("Dear diary...")
 ```
 
 ## Next steps

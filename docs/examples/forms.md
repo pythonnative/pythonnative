@@ -212,12 +212,12 @@ def test_email_rules() -> None:
 
 
 def test_complains_only_after_leaving_the_field() -> None:
-    result = render(App())
-    email = result.get_by_label("Email")
-    result.change_text(email, "ada")
-    assert result.query_by_text("Enter an email like ada@example.com") is None
-    result.fire(email, "on_blur")
-    assert result.get_by_text("Enter an email like ada@example.com")
+    screen = render(App())
+    email = screen.get_by_label("Email")
+    screen.change_text(email, "ada")
+    assert screen.query_by_text("Enter an email like ada@example.com") is None
+    screen.fire(email, "on_blur")
+    assert screen.get_by_text("Enter an email like ada@example.com")
 ```
 
 ## Use a validation library

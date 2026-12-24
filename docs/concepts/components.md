@@ -30,7 +30,7 @@ element, a list of them, or `None` for nothing. Use it as every component's retu
 string isn't a node, so wrap text in `pn.Text`.
 
 Calling a component doesn't run its body. `Greeting("Ada")` returns an
-[`Element`][pythonnative.Element], a note that says "a `Greeting` goes here, with this name".
+[`Element`][pythonnative.Element], a note that says "a `Greeting` goes here, with this name."
 PythonNative runs the function when it draws the screen, and again when the component's state
 or props change.
 
@@ -97,7 +97,8 @@ Treat props as read-only. If a component needs a value it can change, that's
 
 ## Accept children
 
-To wrap whatever the caller puts inside, take `*children`:
+To wrap whatever the caller puts inside, take `*children`. This card also reads its colors from
+`pn.use_theme()`, so it follows light and dark mode:
 
 ```python live="components-card" height="300" alt="Two cards, one for a flight with a button and one for the weather"
 import pythonnative as pn

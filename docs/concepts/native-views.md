@@ -158,10 +158,10 @@ def Counter() -> pn.Node:
 
 
 def test_a_tap_changes_one_view() -> None:
-    result = render(Counter())
-    result.backend.ops.clear()
-    result.press(result.get_by_text("Add one"))
-    assert len(result.backend.ops) == 1
+    screen = render(Counter())
+    screen.backend.ops.clear()
+    screen.press(screen.get_by_text("Add one"))
+    assert len(screen.backend.ops) == 1
 ```
 
 The Swift and Kotlin managers aren't involved in Python tests. They have their own XCTest and JUnit
