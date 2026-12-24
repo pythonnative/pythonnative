@@ -1,0 +1,101 @@
+# PythonNative
+
+> Build native Android and iOS apps in Python.
+
+Each page below is also published as Markdown: add `index.md` to its URL.
+
+## Home
+
+- [Home](https://pythonnative.com/): Build native Android and iOS apps in Python. Function components and hooks, real UIKit and Android widgets, and one shared C++ renderer core.
+
+## Learn
+
+- [Get started](https://pythonnative.com/getting-started/): Install PythonNative, create an app, and run it in your browser with live reload. Then open the same app on a phone.
+- [Build your first app](https://pythonnative.com/tutorial/): In this tutorial you'll build a habit tracker: a list of habits you check off, a progress card, and a second screen for adding more.
+- [Mental model](https://pythonnative.com/concepts/mental-model/): You write functions that say what the screen should look like for the data you have.
+- [Components](https://pythonnative.com/concepts/components/): A component is a function that returns a piece of your app's interface.
+- [Hooks](https://pythonnative.com/concepts/hooks/): A component is a function, and its local variables are gone when it returns.
+- [Managing state](https://pythonnative.com/guides/state/): State is anything the app has to remember: the text in a field, the items in a cart, who's signed in.
+- [Lifecycle](https://pythonnative.com/concepts/lifecycle/): A component appears, updates any number of times, and goes away.
+- [Coming from React Native](https://pythonnative.com/concepts/coming-from-react-native/): If you know React Native, you already know how to build with PythonNative.
+- [Architecture](https://pythonnative.com/concepts/architecture/): A running PythonNative app has three parts: your Python code, a C++ library called the renderer core, and the platform's own views.
+- [Reconciliation](https://pythonnative.com/concepts/reconciliation/): When state changes, PythonNative calls your component again and gets a new description of the screen.
+- [Layout engine](https://pythonnative.com/concepts/layout/): Every frame in a PythonNative app is computed by Yoga 3.2.1, a flexbox engine written in C++.
+- [Native views](https://pythonnative.com/concepts/native-views/): A Text is a UILabel on iOS and a TextView on Android.
+- [The native bridge](https://pythonnative.com/concepts/bridge/): The bridge is everything that passes between Python, the renderer core, and the platform.
+
+## Guides
+
+- [Guides](https://pythonnative.com/guides/): Each guide takes one job and shows how to do it, from the simplest case to the details. If you're new, build your first app first.
+- [Layout](https://pythonnative.com/guides/layout/): Layout in PythonNative is flexbox: a container lines its children up in a column or a row, and each child says how much of the leftover space it takes.
+- [Styling](https://pythonnative.com/guides/styling/): Every component that draws something takes a style: a dictionary of named, typed values for colors, text, borders, shadows, and size.
+- [Lists](https://pythonnative.com/guides/lists/): FlatList shows a scrolling collection of any length.
+- [Navigation](https://pythonnative.com/guides/navigation/): An app moves between screens in one of three ways: a stack you go deeper into and back out of, tabs along the bottom, or a drawer that slides in from the side.
+- [Images, fonts, and icons](https://pythonnative.com/guides/assets/): Put the files your app ships with in app/assets/, and refer to them by their path in that folder.
+- [Motion](https://pythonnative.com/guides/motion/): Move, fade, spring, and rearrange views at the display's full frame rate, even while Python is busy.
+- [Worklets](https://pythonnative.com/guides/worklets/): A worklet is a Python function that the renderer core compiles and runs on the UI thread, the thread that draws.
+- [Gestures](https://pythonnative.com/guides/gestures/): Recognize taps, drags, pinches, and flicks on any view, and move things under the finger without waiting for Python.
+- [Accessibility](https://pythonnative.com/guides/platform-accessibility/): Make your app work with VoiceOver, TalkBack, large text, and reduced motion, and write the few lines that have to differ between iOS and Android.
+- [Async and data](https://pythonnative.com/guides/async/): PythonNative runs your app on a standard asyncio event loop, so you can await anywhere: in an event handler, in an effect, or in a component itself.
+- [Networking](https://pythonnative.com/guides/networking/): pn.fetch makes HTTP requests, and pn.WebSocket keeps a connection open. Both are included, and requests to the internet need no permission.
+- [Handling errors](https://pythonnative.com/guides/error-boundaries/): Some errors you expect: the network drops, a form is incomplete. Others are bugs.
+- [Development workflow](https://pythonnative.com/guides/dev-workflow/): Run pn start once and leave it running. Open your app in a browser tab, a simulator, an emulator, or a phone, or in all of them at the same time.
+- [Browser preview](https://pythonnative.com/guides/browser-preview/): pn preview runs your app in a browser tab, in a phone frame, and updates it when you save. It needs no simulator, no Xcode, and no Android SDK.
+- [Fast Refresh](https://pythonnative.com/guides/hot-reload/): Save a file, and your running app shows the change in a fraction of a second, still on the same screen, with the same text in its fields.
+- [Go and DevTools](https://pythonnative.com/guides/devtools/): PythonNative Go runs your project on a phone, simulator, or emulator without compiling it.
+- [Debugging](https://pythonnative.com/guides/debugging/): Set a breakpoint in your editor, and your app stops there, on a phone as well as in the browser preview.
+- [Testing](https://pythonnative.com/guides/testing/): Render your components in ordinary pytest tests, press what a user would press, and check what's on the screen.
+- [Linting](https://pythonnative.com/guides/linting/): pn lint finds mistakes with hooks and worklets that Python and mypy can't see: a hook that doesn't run on every render, an effect that will use stale values, or animation code that can't run on...
+- [PyPI packages](https://pythonnative.com/guides/pypi-packages/): Your app can use packages from PyPI. Pure Python ones, such as httpx and humanize, install on iOS and Android as they do on your computer.
+- [Native modules](https://pythonnative.com/guides/native-modules/): A native module lets Python call an iOS or Android API that isn't a view: the clipboard, the battery, the speech engine.
+- [Native plugins](https://pythonnative.com/guides/native-plugins/): A native plugin is a folder of Swift and Kotlin with a manifest, pn_plugin.json, that tells the build what to do with it.
+- [Custom native components](https://pythonnative.com/guides/custom-native-components/): Wrap a UIKit or Android view and use it like any other component.
+- [Native contracts](https://pythonnative.com/guides/native-contracts/): A native contract describes a component's props or a module's methods in a form that Python, Swift, and Kotlin all read.
+- [Configuration](https://pythonnative.com/guides/configuration/): pythonnative.toml, at the root of your project, holds everything about your app that isn't Python code: its name and ID, icon, permissions, packages, and signing.
+- [Permissions](https://pythonnative.com/guides/permissions/): Before your app can use the camera, the user's location, or other private data, the user has to agree.
+- [Android](https://pythonnative.com/guides/android/): Set up your computer to build your app for Android, run it on an emulator or a phone, and read its logs.
+- [iOS](https://pythonnative.com/guides/ios/): Set up your Mac to build your app for iOS, run it in the Simulator or on an iPhone, and read its logs.
+- [Building for release](https://pythonnative.com/guides/building-for-release/): pn build makes the files you send to the App Store and Google Play, and pn submit uploads them.
+
+## Capabilities
+
+- [Capabilities](https://pythonnative.com/guides/capabilities/): A capability is a piece of the device your app opts into: the camera, maps, push, in-app purchases.
+- [Camera](https://pythonnative.com/guides/capabilities/camera/): Take a photo with the system's camera screen, or put a live preview in your own layout and take pictures, record video, and scan barcodes from it.
+- [Video](https://pythonnative.com/guides/capabilities/video/): Play a video from the web, from your app's assets, or from a file on the device.
+- [Audio](https://pythonnative.com/guides/capabilities/audio/): Play sounds and music with Sound, and record the microphone with Recorder.
+- [Pickers](https://pythonnative.com/guides/capabilities/pickers/): Let someone choose photos, videos, or documents with the system's own picker.
+- [Location](https://pythonnative.com/guides/capabilities/location/): Find out where the device is, once or continuously, while your app is open.
+- [Maps](https://pythonnative.com/guides/capabilities/maps/): Show a native map with markers and lines: MapKit on iOS, and Google Maps on Android.
+- [Sensors](https://pythonnative.com/guides/capabilities/sensors/): Read the accelerometer, gyroscope, magnetometer, and barometer as streams of values, in the same units on every platform.
+- [Notifications](https://pythonnative.com/guides/capabilities/notifications/): Schedule a notification for later, and open the right screen when someone taps it. These are local notifications, which your app schedules on the device itself.
+- [Push](https://pythonnative.com/guides/capabilities/push/): Receive notifications and data that your server sends, through Apple's push service (APNs) on iOS and Firebase Cloud Messaging (FCM) on Android.
+- [Background tasks](https://pythonnative.com/guides/capabilities/background/): Run some of your Python periodically while the app isn't open, so that it has fresh content, or has sent what was waiting, by the time someone comes back.
+- [Biometrics](https://pythonnative.com/guides/capabilities/biometrics/): Ask for Face ID, Touch ID, or a fingerprint before showing something private.
+- [Purchases](https://pythonnative.com/guides/capabilities/purchases/): Sell upgrades, consumables, and subscriptions through the App Store and Google Play.
+
+## Examples
+
+- [Examples](https://pythonnative.com/examples/): Each of these pages takes something most apps need and does it properly.
+- [Hello world](https://pythonnative.com/examples/hello-world/): The smallest PythonNative app is one function in one file.
+- [Counter](https://pythonnative.com/examples/counter/): Every framework's docs have a counter.
+- [Forms](https://pythonnative.com/examples/forms/): A form people don't hate has to decide when to complain, what to do while it's sending, and how to say no.
+- [Lists](https://pythonnative.com/examples/lists/): Three things nearly every list needs sooner or later: search, a delete people can take back, and selecting several rows at once.
+- [Navigation](https://pythonnative.com/examples/navigation/): Three flows that most apps have, each with a decision about navigation that's easy to get wrong: signing in, asking a few questions in a row, and deleting the thing you're looking at.
+- [Collapsing header](https://pythonnative.com/examples/collapsing-header/): A header that slides away as you scroll down and comes back as soon as you scroll up, like the toolbar in a browser. Scroll the list, then change direction:
+- [Field Notes, a complete app](https://pythonnative.com/examples/fieldnotes/): Field Notes is a field journal you could keep. Entries have photos, voice notes, and video.
+
+## Playground
+
+- [Playground](https://pythonnative.com/playground/): Write PythonNative code in your browser and run it live, with no install. Python and the renderer core both run in the page.
+
+## Help
+
+- [Troubleshooting](https://pythonnative.com/meta/troubleshooting/): Find the message or symptom you're seeing. Your browser's search works well on this page, because the headings and code blocks quote errors word for word.
+- [FAQ](https://pythonnative.com/meta/faq/): Short answers about what PythonNative is, what it can do, and what it can't do yet. For an error message, see Troubleshooting.
+- [Contributing](https://pythonnative.com/meta/contributing/): How to set up the repository, make a change, and get it merged. This is the same guide as CONTRIBUTING.md in the repository.
+- [Documentation style guide](https://pythonnative.com/meta/style-guide/): How to write PythonNative's docs and docstrings, and how to check your work. The contributing guide covers everything else.
+- [Changelog](https://pythonnative.com/meta/changelog/): Every release, with its features and fixes. Upgrade with pip install -U pythonnative, and read the breaking changes first: before 1.0, a minor release can have some.
+
+## API reference
+
+- [Overview](https://pythonnative.com/api/pythonnative/): Every public name, by module.
