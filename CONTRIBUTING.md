@@ -116,6 +116,7 @@ uv run pytest -q                # run tests
 uv run ruff check .             # lint
 uv run black src examples tests # format
 uv run --group docs mkdocs serve # preview the docs site locally
+uv run --group docs python scripts/check-docs.py # type-check the examples in docs and docstrings
 
 # native mounting layers (macOS with Xcode for the Swift package; JDK 17 for Gradle)
 (cd src/pythonnative/native/ios && xcodebuild test -project Tests/NativeTests.xcodeproj -scheme NativeTests -destination 'platform=iOS Simulator,name=iPhone 15 Pro')
@@ -365,7 +366,7 @@ Co-authored-by: Name <email>
 - PR title: Conventional Commits format (CI-enforced by `pr-lint.yml`).
 - Tests: added/updated; `uv run pytest` passes.
 - Lint/format: `uv run ruff check .` and `uv run black --check src examples tests` pass.
-- Docs: update `README.md` and the affected pages under `docs/` if behavior changes; `uv run --group docs mkdocs build --strict` must pass.
+- Docs: update `README.md` and the affected pages under `docs/` if behavior changes; `uv run --group docs mkdocs build --strict` and `uv run --group docs python scripts/check-docs.py` must pass. After changing a live example, retake its pictures with `scripts/capture-docs.py`; see the [Documentation style guide](https://pythonnative.com/meta/style-guide/#make-an-example-live).
 - Templates: update `src/pythonnative/templates/` if generator output changes.
 - Generated contracts and example schemas are regenerated and reviewed when changed; vendored dependencies retain their licenses and provenance.
 - No local build outputs, caches, credentials, or machine-specific files are committed.
@@ -495,7 +496,7 @@ When you add a new public symbol you must also:
 - **Packages** (`packages.yml`): resolves the PyPI compatibility matrix in `tests/packages/matrix.toml` against the live indexes with `scripts/package-matrix.py --check`, weekly and on changes to the resolver or manifest, and uploads the rendered Markdown table for `docs/guides/pypi-packages.md`.
 - **PR Lint** (`pr-lint.yml`): validates the PR title against Conventional Commits format (protects squash merges) and checks individual commit messages via commitlint (protects rebase merges). Recommended: add the **PR title** job as a required status check in branch-protection settings.
 - **Release** (`release.yml`): runs on merge to `main`; computes version, generates changelog, tags, creates GitHub Release, and (when `DRAFT_RELEASE` is `"false"`) publishes to PyPI.
-- **Docs** (`docs.yml`): builds the MkDocs site in strict mode on every push and pull request, and deploys to GitHub Pages on push to `main`.
+- **Docs** (`docs.yml`): builds the MkDocs site in strict mode, type-checks the Python in the docs and docstrings with `scripts/check-docs.py`, and runs every live example in a browser with `scripts/capture-docs.py --check`, on every push and pull request. Deploys to GitHub Pages on push to `main`.
 
 ## Security and provenance
 

@@ -432,7 +432,7 @@ ItemAnimation = Any
 
 
 def _item_animations(entering: Any, exiting: Any, layout: Any) -> Optional[Dict[str, Any]]:
-    """The ``VirtualList`` props for native row animations (RFC 0009)."""
+    """The ``VirtualList`` props for native row animations."""
     from ..motion.layout import Keyframes
 
     out = {}

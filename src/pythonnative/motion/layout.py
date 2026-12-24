@@ -1,4 +1,4 @@
-"""Layout animations: views entering, exiting, and moving (RFC 0009).
+"""Layout animations: views entering, exiting, and moving.
 
 Every view-like component takes ``entering=``, ``exiting=``, and
 ``layout=``:

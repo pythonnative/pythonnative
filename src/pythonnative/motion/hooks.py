@@ -1,4 +1,4 @@
-"""Hooks that connect components to the motion runtime (RFC 0009)."""
+"""Hooks that connect components to the motion runtime."""
 
 from __future__ import annotations
 

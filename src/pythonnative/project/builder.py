@@ -593,7 +593,7 @@ class Builder:
         )
 
     def _precompile_worklets(self, roots: Sequence[Tuple[Path, str]]) -> None:
-        """Compile every worklet before a release build drops the sources (RFC 0009).
+        """Compile every worklet before a release build drops the sources.
 
         Raises:
             BuildError: When a worklet uses Python the UI thread can't run.

@@ -286,3 +286,6 @@ html .md-footer-meta.md-typeset a:hover { color: var(--md-default-fg-color); }
 .pn-names td:first-child { white-space: nowrap; width: 13rem; }
 .md-typeset .pn-names table:not([class]) th { display: none; }
 .md-typeset td:first-child code { white-space: nowrap; word-break: normal; }
+.md-typeset .pn-names .md-typeset__table, .md-typeset .pn-names table:not([class]) { display: block; }
+.md-typeset .pn-names table:not([class]) > tbody, .md-typeset .pn-names .md-typeset__table > table > tbody { display: table; width: 100%; }
+.md-typeset :not(pre) > code { -webkit-box-decoration-break: clone; box-decoration-break: clone; }

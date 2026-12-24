@@ -3,7 +3,7 @@
 Every debug build is a *dev client*: PythonNative Go (the prebuilt,
 project-independent client) and a project's own ``pn run`` build alike.
 It connects to the dev server over WebSocket and speaks version 2 of the
-dev session protocol (RFC 0006):
+dev session protocol:
 
 - **Handshake.** ``hello`` describes the client's runtime (framework and
   Python versions, bridge protocol, contract fingerprint, plugins,

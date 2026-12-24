@@ -286,7 +286,7 @@ class DrawerNavigator(_KeepAliveNavigator):
     The drawer is drawn by PythonNative on every platform and styled by the
     theme. It follows the finger: swipe from the left edge to pull it open,
     and drag it (or tap the dimmed screen) to close it. The drag and the
-    spring run as worklets on the UI thread (RFC 0009). The handle returned
+    spring run as worklets on the UI thread. The handle returned
     by [`use_navigation`][pythonnative.use_navigation] inside a drawer
     screen is a [`DrawerNavigation`][pythonnative.navigation.DrawerNavigation]
     with ``open_drawer()``, ``close_drawer()``, and ``toggle_drawer()``.

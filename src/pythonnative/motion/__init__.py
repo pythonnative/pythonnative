@@ -1,4 +1,4 @@
-"""Animations and worklets that run on the UI thread (RFC 0009).
+"""Animations and worklets that run on the UI thread.
 
 Interaction logic that has to keep up with a finger runs on the UI thread,
 inside the renderer core, as a **worklet**: an ordinary Python function in

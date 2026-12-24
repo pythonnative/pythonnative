@@ -91,24 +91,27 @@ nav:
       - Native views: concepts/native-views.md
       - The native bridge: concepts/bridge.md
   - Guides:
+    - guides/index.md
     - Building UI:
+      - Layout: guides/layout.md
       - Styling: guides/styling.md
       - Lists: guides/lists.md
       - Navigation: guides/navigation.md
       - Images, fonts, and icons: guides/assets.md
-      - Gestures: guides/gestures.md
       - Motion: guides/motion.md
-      - Platform and accessibility: guides/platform-accessibility.md
+      - Worklets: guides/worklets.md
+      - Gestures: guides/gestures.md
+      - Accessibility: guides/platform-accessibility.md
     - Data:
-      - Async and data fetching: guides/async.md
+      - Async and data: guides/async.md
       - Networking: guides/networking.md
+      - Error boundaries: guides/error-boundaries.md
     - Developing:
       - Development workflow: guides/dev-workflow.md
       - Browser preview: guides/browser-preview.md
       - Fast Refresh: guides/hot-reload.md
       - Go and DevTools: guides/devtools.md
       - Debugging: guides/debugging.md
-      - Error boundaries: guides/error-boundaries.md
       - Testing: guides/testing.md
       - Linting: guides/linting.md
     - Native code and packages:
@@ -273,6 +276,10 @@ plugins:
           options:
             docstring_style: google
             docstring_section_style: table
+            docstring_options:
+              returns_multiple_items: false
+              returns_named_value: false
+            overloads_only: true
             members_order: source
             merge_init_into_class: true
             separate_signature: true

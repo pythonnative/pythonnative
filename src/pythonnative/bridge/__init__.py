@@ -60,7 +60,7 @@ class Transport(Protocol):
         """Queue a view command; its result arrives as a ``command`` message."""
 
     def motion(self, surface: int, request_json: str) -> str:
-        """Queue a motion request behind pending mounts (RFC 0009)."""
+        """Queue a motion request behind pending mounts."""
 
     def shared_read(self, ident: int) -> str:
         """The latest value the UI thread published for a shared value, as JSON."""

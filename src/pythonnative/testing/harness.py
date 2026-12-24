@@ -226,7 +226,7 @@ class RenderResult(Queries):
         self.settle()
 
     def presented_style(self, target: Target) -> Dict[str, Any]:
-        """``target``'s style as the platform shows it: committed props with motion's writes on top (RFC 0009)."""
+        """``target``'s style as the platform shows it: committed props with motion's writes on top."""
         tag = target.tag if isinstance(target, FakeView) else int(target)
         return self.backend.presented_style(tag)
 

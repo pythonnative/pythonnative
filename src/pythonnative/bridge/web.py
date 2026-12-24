@@ -1,7 +1,7 @@
 """WebSocket transport for the browser preview.
 
 The page runs the renderer core as WebAssembly, the same C++ core the iOS
-and Android apps link (RFC 0007), and mounts its transactions into DOM
+and Android apps link, and mounts its transactions into DOM
 widgets. This transport is Python's side of it: every call a device
 transport makes into the core (``load_contracts``, ``commit``, ``layout``,
 ``command``, ``animate``, ``measure``) becomes a request over the dev
@@ -137,7 +137,7 @@ class WebTransport:
         return self._text(self._request(message), _failure(f"command {name!r}"))
 
     def motion(self, surface: int, request_json: str) -> str:
-        """Queue a motion request behind pending mounts (RFC 0009)."""
+        """Queue a motion request behind pending mounts."""
         return self._text(self._request(["motion", None, int(surface), request_json]), _failure("motion"))
 
     def shared_read(self, ident: int) -> str:

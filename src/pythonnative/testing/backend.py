@@ -1,7 +1,7 @@
 """Headless backend: the shipping renderer core plus an inspectable tree.
 
 [`FakeBackend`][pythonnative.testing.FakeBackend] is the bridge backend
-committing to the host build of the renderer core (RFC 0007), so every
+committing to the host build of the renderer core, so every
 test validates, lays out, animates, and recognizes gestures with the code
 the apps link. Beside that it keeps the logical tree of
 [`FakeView`][pythonnative.testing.FakeView] objects the reconciler built,

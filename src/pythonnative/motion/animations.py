@@ -1,4 +1,4 @@
-"""Animation descriptors, easing curves, and the helpers worklets share with Python (RFC 0009).
+"""Animation descriptors, easing curves, and the helpers worklets share with Python.
 
 ``with_timing``, ``with_spring``, ``with_decay``, ``with_delay``,
 ``with_sequence``, and ``with_repeat`` return frozen descriptors. Assign

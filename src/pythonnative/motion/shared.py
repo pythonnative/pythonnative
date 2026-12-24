@@ -1,4 +1,4 @@
-"""Shared values: state both the Python thread and the UI thread read and write (RFC 0009)."""
+"""Shared values: state both the Python thread and the UI thread read and write."""
 
 from __future__ import annotations
 

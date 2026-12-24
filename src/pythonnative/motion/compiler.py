@@ -1,4 +1,4 @@
-"""Compile worklets: Python functions the renderer core runs on the UI thread (RFC 0009).
+"""Compile worklets: Python functions the renderer core runs on the UI thread.
 
 A worklet is ordinary, type-checked Python written in a subset the core can
 verify and bound. This module parses its source with ``ast``, checks it

@@ -1,4 +1,4 @@
-"""The ``@worklet`` marker, compiled programs, and capture encoding (RFC 0009).
+"""The ``@worklet`` marker, compiled programs, and capture encoding.
 
 A worklet is compiled once per code object, from its source in development
 or from the table ``pn build`` precompiles for release builds, which ship

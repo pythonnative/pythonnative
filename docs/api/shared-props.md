@@ -19,7 +19,7 @@ editor completes them and a type checker verifies them on every call.
 ## Event payloads { #typed-event-payloads }
 
 Callbacks such as `on_layout` and `on_scroll` receive these frozen dataclasses.
-An `on_scroll` [worklet](../guides/motion.md) reads the same fields by name.
+An `on_scroll` [worklet](../guides/worklets.md) reads the same fields by name.
 
 ::: pythonnative.components.events
     options:

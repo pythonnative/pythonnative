@@ -1,4 +1,4 @@
-"""``Swipeable``: a row that slides aside to reveal actions (RFC 0009).
+"""``Swipeable``: a row that slides aside to reveal actions.
 
 The drag, the open-or-close decision, and the spring run as worklets on the
 UI thread; Python hears about the result through ``run_on_python``.

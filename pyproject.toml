@@ -56,7 +56,8 @@ dev = [
   "websockets>=15",
 ]
 docs = [
-  "mkdocs>=1.5",
+  # 2.0 drops plugins and hooks, which the site is built with.
+  "mkdocs>=1.5,<2",
   "mkdocs-material[imaging]>=9.5",
   "mkdocstrings[python]>=0.24",
   "mkdocs-autorefs>=1.0",

@@ -148,7 +148,7 @@ def main() -> int:
             context.route(f"{CDN}*/**", from_disk)
         for name, code, query, size in jobs:
             print(name)
-            for scheme in ("light", "dark"):
+            for scheme in ("light",) if options.check else ("light", "dark"):
                 page = context.new_page()
                 try:
                     png = capture(page, base, code, f"{query}&scheme={scheme}", size, options.settle)

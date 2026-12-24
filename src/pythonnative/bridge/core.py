@@ -209,7 +209,7 @@ class MountOp(_Record):
 
 
 class MotionWrite(_Record):
-    """One record of the core's motion writes (RFC 0009).
+    """One record of the core's motion writes.
 
     ``kind`` is ``"prop"`` (``tag``, ``prop``, ``value``), ``"frame"``
     (``tag``, ``frame``), or ``"remove"`` (``tags``: an exit finished,
@@ -565,7 +565,7 @@ class RendererCore:
         )
 
     def motion(self, surface: int, request: str) -> str:
-        """Queue a motion request behind pending mounts (RFC 0009)."""
+        """Queue a motion request behind pending mounts."""
         return self._take(self._motion(self._handle, surface, self._bytes(request))) or ""
 
     def shared_read(self, ident: int) -> str:

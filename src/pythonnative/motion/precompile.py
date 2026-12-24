@@ -1,4 +1,4 @@
-"""Compile every worklet in a staged tree before release builds drop the sources (RFC 0009).
+"""Compile every worklet in a staged tree before release builds drop the sources.
 
 Release builds ship sourceless bytecode, so a worklet can't be compiled
 from its source on the device. Staging runs

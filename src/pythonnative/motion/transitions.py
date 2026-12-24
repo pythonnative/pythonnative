@@ -1,4 +1,4 @@
-"""Shared-element transitions between stack screens (RFC 0009).
+"""Shared-element transitions between stack screens.
 
 Give a view on the screen you push from and a view on the screen you push
 to the same ``shared_tag``. During the push (and the pop back), the

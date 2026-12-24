@@ -1,4 +1,4 @@
-"""The view backend that commits to the renderer core (RFC 0007).
+"""The view backend that commits to the renderer core.
 
 Each commit is built as wire operations once, serialized once, and handed
 to the core, which validates it, applies it to its shadow tree, lays it
@@ -329,7 +329,7 @@ class BridgeBackend:
         return None
 
     def _track_motion(self, ops: Sequence[Mutation]) -> None:
-        """Send queued motion requests, and count which views use each worklet handler (RFC 0009)."""
+        """Send queued motion requests, and count which views use each worklet handler."""
         from ..motion.runtime import runtime as motion
         from ..mutations import UNSET, CreateOp, DestroyOp, UpdateOp
 

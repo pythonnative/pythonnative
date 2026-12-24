@@ -1,4 +1,4 @@
-"""Python's side of the motion runtime: installs, requests, and messages (RFC 0009).
+"""Python's side of the motion runtime: installs, requests, and messages.
 
 Programs, shared values, and bindings live in the renderer core's motion
 runtime on the UI thread. This module tracks what each transport's core

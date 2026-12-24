@@ -42,8 +42,9 @@ RUNTIME = Path(__file__).parent / "playground"
 PYODIDE_PYTHON = (3, 13)
 SKIPPED = {"__pycache__", "cli", "devserver", "native", "project", "templates"}
 
+# The lookbehind leaves the style guide's example of the syntax alone.
 LIVE = re.compile(
-    r"^(?P<indent>[ ]*)```python live=\"(?P<name>[\w-]+)\"(?P<options>[^\n]*)\n(?P<code>.*?)^(?P=indent)```[ ]*$",
+    r"^(?<!````markdown\n)(?P<indent>[ ]*)```python live=\"(?P<name>[\w-]+)\"(?P<options>[^\n]*)\n(?P<code>.*?)^(?P=indent)```[ ]*$",
     re.MULTILINE | re.DOTALL,
 )
 GALLERY = re.compile(r"^```gallery\n(?P<names>.*?)^```$", re.MULTILINE | re.DOTALL)

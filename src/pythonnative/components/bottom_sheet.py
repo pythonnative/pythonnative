@@ -1,4 +1,4 @@
-"""``BottomSheet``: a sheet with detents that follows the finger (RFC 0009).
+"""``BottomSheet``: a sheet with detents that follows the finger.
 
 Built only from the public Motion API: the drag, the snap decision, and the
 spring all run as worklets on the UI thread, so the sheet keeps up with the

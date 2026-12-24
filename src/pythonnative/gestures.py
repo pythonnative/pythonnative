@@ -44,7 +44,7 @@ tag-based event channel. Recognition itself is native:
   (``PythonNativeKit``), so gestures cooperate with scroll views and
   system gestures.
 - **Android, the browser preview, and headless tests** feed raw pointer
-  streams to the renderer core's gesture engine (RFC 0007), which
+  streams to the renderer core's gesture engine, which
   recognizes and arbitrates them on the UI thread with the same rules.
 
 Composition
@@ -679,7 +679,7 @@ def serialize_gestures(
     is left out of every relationship: nothing waits for it and it
     races nobody.
 
-    Callbacks marked ``@worklet`` run on the UI thread (RFC 0009): with
+    Callbacks marked ``@worklet`` run on the UI thread: with
     ``bind_worklet``, each one becomes a handler binding under the spec's
     ``"worklets"`` (keyed by gesture state), the Python router skips that
     state, and ``"python": false`` tells the core not to send the event to

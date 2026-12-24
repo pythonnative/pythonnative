@@ -1,4 +1,4 @@
-"""The worklet instruction set the renderer core runs (RFC 0009).
+"""The worklet instruction set the renderer core runs.
 
 These numbers mirror ``native/core/src/motion_vm.h``. A program is a JSON
 document: constants, a capture count, flat ``[op, arg, op, arg, ...]``
