@@ -69,6 +69,10 @@ TILE_ICONS = {
 _sources: dict[str, tuple[str, str, str]] = {}
 
 
+# Attributes on `<code>` mean a fence, so this leaves those alone.
+SHORT_CODE = re.compile(r"(?<!<pre>)<code>(?=[^<]*[ -])([^<\n]{1,24})</code>")
+
+
 def on_config(config: Any) -> Any:
     """Give templates the package version and the home page's app."""
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
@@ -107,8 +111,13 @@ def on_page_markdown(markdown: str, page: Any, config: Any, files: Any) -> str:
 
 
 def on_page_content(html: str, page: Any, config: Any, files: Any) -> str:
-    """Turn the anchors written as ``[](){ #name }`` from empty links into plain anchors."""
-    return html.replace('<a href="" id=', "<a id=")
+    """Tidy the converted page.
+
+    The anchors written as ``[](){ #name }`` become plain anchors instead of empty links,
+    and short inline code such as ``pn deps --lock`` stays on one line.
+    """
+    html = html.replace('<a href="" id=', "<a id=")
+    return SHORT_CODE.sub(r'<code class="pn-short">\1</code>', html)
 
 
 def on_post_build(config: Any) -> None:

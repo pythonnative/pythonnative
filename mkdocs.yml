@@ -119,7 +119,7 @@ nav:
       - Native modules: guides/native-modules.md
       - Native plugins: guides/native-plugins.md
       - Custom native components: guides/custom-native-components.md
-      - Generated contracts: guides/native-contracts.md
+      - Native contracts: guides/native-contracts.md
     - Building and shipping:
       - Configuration: guides/configuration.md
       - Permissions: guides/permissions.md
