@@ -110,6 +110,8 @@ def check_prose(path: Path) -> list[str]:
 
 def check_types(snippets: list[Snippet]) -> list[str]:
     """Type-check the snippets in one mypy run, and lint the complete ones."""
+    if not snippets:
+        return []
     problems = []
     with tempfile.TemporaryDirectory() as folder:
         names: dict[str, tuple[Snippet, int]] = {}
@@ -166,9 +168,13 @@ def check_types(snippets: list[Snippet]) -> list[str]:
 def main() -> int:
     """Check the requested files, or everything; returns the exit status."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("paths", nargs="*", type=Path, help="files to check (default: the docs, README, and package)")
+    parser.add_argument("paths", nargs="*", type=Path, help="files or folders (default: the docs, README, and package)")
     options = parser.parse_args()
-    paths = [path.resolve() for path in options.paths] or [
+    paths = [
+        found
+        for path in options.paths
+        for found in (sorted(path.resolve().rglob("*.[mp][dy]")) if path.is_dir() else [path.resolve()])
+    ] or [
         *(path for path in sorted((ROOT / "docs").rglob("*.md"))),
         *(ROOT / name for name in ("README.md", "CONTRIBUTING.md")),
         *sorted((ROOT / "src" / "pythonnative").rglob("*.py")),

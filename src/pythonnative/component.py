@@ -13,9 +13,6 @@ The decorator preserves the function's signature for type checkers via
 ``typing.ParamSpec``, so ``Greeting(nme="x")`` is a static error
 and editors autocomplete props from the function definition.
 
-Children
---------
-
 Children are positional. A component that accepts children declares a
 ``*children: pn.Node`` parameter, exactly like the built-in containers:
 
@@ -31,16 +28,13 @@ Positional arguments to a component *without* ``*children`` bind to its
 positional parameters, so ``Greeting("World")`` works for
 ``def Greeting(name: str)``.
 
-Keys
-----
-
 ``key`` identifies an element, not a prop, so a component's signature
 can't declare it. Key a component's element with
 [`Element.with_key`][pythonnative.element.Element.with_key], which type-checks
 at every call site:
 
 ```python
-pn.Column(*(Row(item).with_key(item.id) for item in items))
+pn.Column([Row(item).with_key(item.id) for item in items])
 ```
 
 Passing ``key=`` to a user component raises ``TypeError``; built-in

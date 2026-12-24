@@ -24,15 +24,17 @@ def Draggable() -> pn.Node:
 
     moved = pn.use_animated_style(lambda: {"transform": [{"translate_x": x.value}, {"translate_y": y.value}]})
     return pn.View(
-        pn.Text("Drag me"),
-        style=[{"padding": 24}, moved],
+        pn.View(pn.Text("Drag me"), style=[{"padding": 24}, moved]),
         gestures=[gestures.Pan(on_change=drag, on_end=release)],
     )
 ```
 
+The gesture is on an outer view that stays where it is, because the
+translation is measured in the coordinates of the gesture's own view.
+
 Callbacks marked ``@pn.worklet`` run on the UI thread, inside the
-renderer core, so the card follows the finger even while Python is busy
-(RFC 0009). Other callbacks run on the Python thread.
+renderer core, so the card follows the finger even while Python is busy.
+Other callbacks run on the Python thread.
 
 Each gesture descriptor is a frozen dataclass holding numeric
 configuration plus user callbacks. The reconciler serializes the
@@ -46,9 +48,6 @@ tag-based event channel. Recognition itself is native:
 - **Android, the browser preview, and headless tests** feed raw pointer
   streams to the renderer core's gesture engine, which
   recognizes and arbitrates them on the UI thread with the same rules.
-
-Composition
------------
 
 Gestures in a plain ``gestures=[...]`` list all recognize
 *simultaneously* (a press ripple plus a pan plus a pinch can all run at

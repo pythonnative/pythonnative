@@ -24,7 +24,10 @@ def Card() -> pn.Node:
         x.value = pn.with_spring(0, velocity=event.velocity_x)
 
     moved = pn.use_animated_style(lambda: {"transform": [{"translate_x": x.value}]})
-    return pn.View(style=[card, moved], gestures=[gestures.Pan(on_change=drag, on_end=release)])
+    return pn.View(
+        pn.View(style=[card, moved]),
+        gestures=[gestures.Pan(on_change=drag, on_end=release)],
+    )
 ```
 
 The everyday names are exported from ``pythonnative`` itself; this module
