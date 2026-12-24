@@ -210,7 +210,14 @@ html .md-footer-meta.md-typeset a:hover { color: var(--md-default-fg-color); }
 .md-content__button { color: var(--md-default-fg-color--lighter); }
 .md-typeset hr { border-color: var(--pn-line); }
 .md-typeset strong { color: var(--md-default-fg-color); font-weight: 600; }
-.md-typeset kbd { font-size: 0.68rem; }
+.md-typeset .keys kbd {
+  font-size: 0.68rem;
+  color: var(--md-default-fg-color);
+  background: var(--pn-raised);
+  border: 1px solid var(--pn-line-strong);
+  border-radius: 0.2rem;
+  box-shadow: 0 1px 0 var(--pn-line-strong);
+}
 .md-typeset :is(a, button, summary, input, select, textarea):focus-visible { outline: 2px solid var(--pn-link); outline-offset: 2px; }
 
 /* -- code, tables, callouts --------------------------------------------------- */

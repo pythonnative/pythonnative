@@ -412,9 +412,23 @@ async function mountPlayground(root) {
 document.querySelector(".md-search")?.setAttribute("aria-label", "Search");
 document.querySelector(".md-progress")?.setAttribute("aria-label", "Loading the page");
 
+// A wide table scrolls in its own box, so the keyboard has to be able to reach the box.
+const reachable = new ResizeObserver((entries) => {
+  for (const { target } of entries) {
+    if (target.scrollWidth > target.clientWidth) target.tabIndex = 0;
+    else target.removeAttribute("tabindex");
+  }
+});
+
+function describe() {
+  reachable.disconnect();
+  for (const box of document.querySelectorAll(".md-typeset__scrollwrap")) reachable.observe(box);
+}
+
 // -- page lifecycle -------------------------------------------------------------------
 
 function mount() {
+  setTimeout(describe, 300);
   if (active && !active.screen.isConnected) active.stop();
   for (const [selector, setup] of [[".pn-live", mountExample], [".pn-showcase", mountShowcase], [".pn-playground", mountPlayground]]) {
     for (const node of document.querySelectorAll(selector)) {

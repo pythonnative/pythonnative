@@ -120,9 +120,10 @@ def on_page_content(html: str, page: Any, config: Any, files: Any) -> str:
     """Tidy the converted page.
 
     The anchors written as ``[](){ #name }`` become plain anchors instead of empty links,
-    and short inline code such as ``pn deps --lock`` stays on one line.
+    a table's blank corner becomes an ordinary cell, and short inline code such as
+    ``pn deps --lock`` stays on one line.
     """
-    html = html.replace('<a href="" id=', "<a id=")
+    html = html.replace('<a href="" id=', "<a id=").replace("<th></th>", "<td></td>")
     return SHORT_CODE.sub(r'<code class="pn-short">\1</code>', html)
 
 
@@ -131,6 +132,13 @@ def on_post_build(config: Any) -> None:
     site = Path(config.site_dir)
     build_runtime(site / "playground" / "runtime")
     _publish_sources(site, config)
+    for section, first in {"api": "pythonnative", "concepts": "mental-model", "meta": "faq"}.items():
+        (site / section / "index.html").write_text(
+            f'<!doctype html><title>Redirecting</title><link rel="canonical" href="{first}/">'
+            f'<meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url={first}/">'
+            f'<a href="{first}/">Continue</a>\n',
+            encoding="utf-8",
+        )
 
 
 def build_runtime(target: Path) -> None:
