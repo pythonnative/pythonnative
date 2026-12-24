@@ -105,7 +105,7 @@ nav:
     - Data:
       - Async and data: guides/async.md
       - Networking: guides/networking.md
-      - Error boundaries: guides/error-boundaries.md
+      - Handling errors: guides/error-boundaries.md
     - Developing:
       - Development workflow: guides/dev-workflow.md
       - Browser preview: guides/browser-preview.md

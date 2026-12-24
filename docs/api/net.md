@@ -1,7 +1,7 @@
 # Network
 
 An async HTTP client and a WebSocket client, with nothing to install. For HTTP/2,
-or features these don't have, add `httpx` or `aiohttp` to your requirements.
+or features these don't have, add `httpx` to your requirements.
 
 ## HTTP
 

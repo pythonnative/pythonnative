@@ -6,7 +6,7 @@ A small, dependency-free coroutine wrapper around
 
 It covers what a mobile app reaches for: JSON APIs, multipart uploads
 (``files=``) with progress, and streamed downloads (``stream=True``). For
-HTTP/2 or connection pooling, integrate ``httpx`` or ``aiohttp`` directly.
+HTTP/2 or connection pooling, use ``httpx``.
 WebSockets are in [`pythonnative.websocket`][pythonnative.websocket].
 
 Example:
@@ -231,8 +231,8 @@ async def fetch(
             already supplied).
         params: Optional mapping of query-string parameters appended
             to ``url`` (urlencoded).
-        timeout: Seconds to wait for the response (excluding the
-            time spent on DNS / connect).
+        timeout: Seconds that connecting, and each wait for more data, may
+            take. It isn't a limit on the whole request.
         files: Files to send as a ``multipart/form-data`` body, by field name.
             Each value is a ``Path``, raw ``bytes``, or a
             ``(filename, Path | bytes, content_type)`` tuple. ``body``, when a
@@ -247,7 +247,7 @@ async def fetch(
         A [`Response`][pythonnative.net.Response].
 
     Raises:
-        TimeoutError: If the request doesn't complete within
+        TimeoutError: If connecting or waiting for data takes longer than
             ``timeout`` seconds.
         OSError: For network errors (DNS failure, connection refused,
             etc.), re-raised from ``urllib``.

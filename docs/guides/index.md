@@ -24,7 +24,7 @@ assume you know what a component and a hook are.
 - [Managing state](state.md): local state, context, stores, and saved values
 - [Async and data](async.md): load, change, and refresh data
 - [Networking](networking.md): requests, uploads, streams, and WebSockets
-- [Error boundaries](error-boundaries.md): recover when something fails
+- [Handling errors](error-boundaries.md): recover, and find out what went wrong
 
 ## Work faster
 
