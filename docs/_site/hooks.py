@@ -44,7 +44,8 @@ SKIPPED = {"__pycache__", "cli", "devserver", "native", "project", "templates"}
 
 # The lookbehind leaves the style guide's example of the syntax alone.
 LIVE = re.compile(
-    r"^(?<!````markdown\n)(?P<indent>[ ]*)```python live=\"(?P<name>[\w-]+)\"(?P<options>[^\n]*)\n(?P<code>.*?)^(?P=indent)```[ ]*$",
+    r"^(?<!````markdown\n)(?P<indent>[ ]*)```python live=\"(?P<name>[\w-]+)\"(?P<options>[^\n]*)\n"
+    r"(?P<code>.*?)^(?P=indent)```[ ]*$",
     re.MULTILINE | re.DOTALL,
 )
 GALLERY = re.compile(r"^```gallery\n(?P<names>.*?)^```$", re.MULTILINE | re.DOTALL)
@@ -153,7 +154,10 @@ def on_post_build(config: Any) -> None:
         )
 
 
-FILLER = "a an and are as at be can do does for from get how i if in into is it my of on or that the to what when where with"
+FILLER = (
+    "a an and are as at be can do does for from get how i if in into is it "
+    "my of on or that the to what when where with"
+)
 
 
 def _ignore_filler_words(site: Path) -> None:
@@ -183,7 +187,9 @@ def build_runtime(target: Path) -> None:
         shutil.copy(RUNTIME / name, target / name)
     page = (PACKAGE / "devserver" / "static" / "index.html").read_text(encoding="utf-8")
     for old, new in {
-        "</head>": '  <meta name="robots" content="noindex" />\n  <link rel="stylesheet" href="./embed.css" />\n</head>',
+        "</head>": (
+            '  <meta name="robots" content="noindex" />\n  <link rel="stylesheet" href="./embed.css" />\n</head>'
+        ),
         'src="/static/shell.js"': 'src="./boot.js"',
         '"/static/': '"./static/',
         '"/devtools"': '"#"',
@@ -384,7 +390,8 @@ def _publish_sources(site: Path, config: Any) -> None:
         if listed:
             lines += [f"## {section or listed[0].title}", ""]
             lines += [_publish_source(site, config, page) for page in listed] + [""]
-    lines += ["## API reference", "", f"- [Overview]({config.site_url}api/pythonnative/): Every public name, by module."]
+    overview = f"- [Overview]({config.site_url}api/pythonnative/): Every public name, by module."
+    lines += ["## API reference", "", overview]
     (site / "llms.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
