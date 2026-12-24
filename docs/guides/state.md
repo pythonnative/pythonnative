@@ -100,42 +100,53 @@ a function (`set_tasks(lambda current: [*current, task])`) so it starts from the
 When two components need the same value, keep it in their closest shared parent. Pass the value down
 as one prop and a function that changes it as another:
 
-```python live="state-lift" height="200" alt="A stepper reading 3 people above a card that says each person pays 28 dollars"
+```python live="state-lift" height="260" alt="A slider for the text size above a paragraph from a book at that size"
 from collections.abc import Callable
 
 import pythonnative as pn
 
+OPENING = (
+    "The Mole had been working very hard all the morning, "
+    "spring-cleaning his little home."
+)
+
 
 @pn.component
-def Stepper(value: int, on_change: Callable[[int], None]) -> pn.Node:
+def SizePicker(size: float, on_change: Callable[[float], None]) -> pn.Node:
+    colors = pn.use_theme().colors
     return pn.Row(
-        pn.Button("-", on_press=lambda: on_change(value - 1), disabled=value == 1),
-        pn.Text(f"{value} people", style=pn.style(font_size=20, bold=True)),
-        pn.Button("+", on_press=lambda: on_change(value + 1)),
-        style=pn.style(gap=16, align_items="center", justify_content="center"),
+        pn.Icon("a-large-small", size=28, color=colors.text),
+        pn.Slider(
+            value=size,
+            min_value=14,
+            max_value=28,
+            step=1,
+            on_change=on_change,
+            style=pn.style(flex=1),
+        ),
+        style=pn.style(gap=16, align_items="center"),
     )
 
 
 @pn.component
-def Share(total: int, people: int) -> pn.Node:
-    each = f"Each pays ${total / people:.2f}"
-    return pn.View(
-        pn.Text(each, style=pn.style(font_size=18, color="#12202C")),
-        style=pn.style(padding=20, border_radius=14, background_color="#F6CE53"),
+def Page(size: float) -> pn.Node:
+    text = pn.style(
+        font_size=size, line_height=size * 1.4, color=pn.use_theme().colors.text
     )
+    return pn.Text(OPENING, style=text)
 
 
 @pn.component
-def SplitBill() -> pn.Node:
-    people, set_people = pn.use_state(3)
+def Reader() -> pn.Node:
+    size, set_size = pn.use_state(20.0)
     return pn.Column(
-        Stepper(people, on_change=set_people),
-        Share(total=84, people=people),
+        SizePicker(size, on_change=set_size),
+        Page(size),
         style=pn.style(padding=24, gap=20),
     )
 ```
 
-`Stepper` has no state of its own, so it can't disagree with the bill, and you can use it anywhere.
+`SizePicker` has no state of its own, so it can't disagree with the page, and you can use it anywhere.
 PythonNative's own inputs work the same way: `TextInput(value=..., on_change=...)`.
 
 ## Collect related changes in a reducer
