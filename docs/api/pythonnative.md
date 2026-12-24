@@ -1,126 +1,161 @@
-# Package overview
+# API reference
 
-PythonNative re-exports a small public surface from
-`pythonnative/__init__.py`. Most user code only ever touches the names
-in this overview. Opt-in device features live in
-[capability](../guides/capabilities/index.md) subpackages, and deeper
-internals (`reconciler`, `native_views`, `hosts`) are documented for
-contributors and integrators.
-
-## Entry point
-
-Your app module defines a top-level component named `App`:
+Everything PythonNative exports, with a line on each name. Import the package
+once and reach it all from there:
 
 ```python
 import pythonnative as pn
-
-
-@pn.component
-def HomeScreen() -> pn.Node:
-    return pn.Text("Hello from PythonNative")
-
-
-Root = pn.StackNavigator(HomeScreen)
-
-
-@pn.component
-def App() -> pn.Node:
-    return pn.NavigationContainer(Root)
 ```
 
-The bundled Android `ScreenFragment` and iOS `ViewController` load
-your app by **module path** (`"app.main"`) and look up the
-module's top-level `App` attribute. There is no registration step
-or imperative bootstrap call. If you need to expose a
-differently-named root component, configure the templates to load
-an explicit dotted path like `"app.main.RootScreen"` instead.
+[Capabilities](#capabilities) such as the camera are separate modules that you
+turn on in `pythonnative.toml`. The [internals](#internals) are documented for
+contributors and tool authors, and can change in any release.
 
-::: pythonnative
-    options:
-      show_root_heading: false
-      show_root_toc_entry: false
-      members: false
+[](){ #pythonnative }
 
-## Top-level exports
+## Components
 
-These are all the names in `pythonnative.__all__`:
+Browse the [component gallery](components.md) for pictures and examples.
 
-| Area | Page | Names |
-|---|---|---|
-| Component model | [Component](component.md), [Element](element.md) | [`component`][pythonnative.component.component], [`Component`][pythonnative.Component], [`memo`][pythonnative.memo], [`Element`][pythonnative.Element], [`Node`][pythonnative.element.Node] |
-| Element factories | [Components](components.md), [Component properties](component-properties.md) | [`ActivityIndicator`][pythonnative.ActivityIndicator], [`BlurView`][pythonnative.BlurView], [`Button`][pythonnative.Button], [`Checkbox`][pythonnative.Checkbox], [`Column`][pythonnative.Column], [`DatePicker`][pythonnative.DatePicker], [`ErrorBoundary`][pythonnative.ErrorBoundary], [`FlatList`][pythonnative.FlatList], [`Fragment`][pythonnative.Fragment], `Icon`, `Image`, `ImageBackground`, [`KeyboardAvoidingView`][pythonnative.KeyboardAvoidingView], [`LinearGradient`][pythonnative.LinearGradient], [`Modal`][pythonnative.Modal], [`Picker`][pythonnative.Picker], [`Portal`][pythonnative.Portal], [`Pressable`][pythonnative.Pressable], [`ProgressBar`][pythonnative.ProgressBar], [`RefreshControl`][pythonnative.RefreshControl], [`Row`][pythonnative.Row], [`SafeAreaView`][pythonnative.SafeAreaView], [`ScrollView`][pythonnative.ScrollView], [`SectionList`][pythonnative.SectionList], [`SegmentedControl`][pythonnative.SegmentedControl], [`Slider`][pythonnative.Slider], [`Spacer`][pythonnative.Spacer], [`StatusBar`][pythonnative.StatusBar], [`Suspense`][pythonnative.Suspense], `Svg`, [`Switch`][pythonnative.Switch], [`Text`][pythonnative.Text], [`TextInput`][pythonnative.TextInput], [`View`][pythonnative.View], [`WebView`][pythonnative.WebView] |
-| Component helpers | [Components](components.md) | `ImageSource`, [`ListController`][pythonnative.ListController], `ListData`, `Section`, `ViewableItem`, [`PressState`][pythonnative.PressState], [`Ripple`][pythonnative.Ripple], `IconName` |
-| Shared props | [Components](components.md#shared-props) | [`AccessibilityProps`][pythonnative.AccessibilityProps], [`CommonProps`][pythonnative.CommonProps], [`MotionProps`][pythonnative.MotionProps], [`ViewProps`][pythonnative.ViewProps] |
-| Typed event payloads | [Components](components.md#typed-event-payloads) | [`ContentSizeEvent`][pythonnative.ContentSizeEvent], [`ImageLoadEvent`][pythonnative.ImageLoadEvent], [`KeyPressEvent`][pythonnative.KeyPressEvent], [`LayoutEvent`][pythonnative.LayoutEvent], [`ScrollEvent`][pythonnative.ScrollEvent], [`SelectionEvent`][pythonnative.SelectionEvent], [`WebNavigationEvent`][pythonnative.WebNavigationEvent] |
-| Imperative handles | [Handles](handles.md) | [`ScrollOffset`][pythonnative.ScrollOffset], [`ScrollViewHandle`][pythonnative.ScrollViewHandle], [`TextInputHandle`][pythonnative.TextInputHandle], [`ViewHandle`][pythonnative.ViewHandle], [`WebViewHandle`][pythonnative.WebViewHandle] |
-| Hooks | [Hooks](hooks.md) | [`ColorScheme`][pythonnative.hooks.ColorScheme], [`Context`][pythonnative.Context], [`Deps`][pythonnative.Deps], [`MutationCall`][pythonnative.MutationCall], [`MutationState`][pythonnative.MutationState], [`QueryResult`][pythonnative.QueryResult], [`Ref`][pythonnative.Ref], [`batch_updates`][pythonnative.batch_updates], [`create_context`][pythonnative.create_context], [`use_back_handler`][pythonnative.use_back_handler], [`use_callback`][pythonnative.use_callback], [`use_color_scheme`][pythonnative.use_color_scheme], [`use_context`][pythonnative.use_context], [`use_deferred_value`][pythonnative.use_deferred_value], [`use_effect`][pythonnative.use_effect], [`use_imperative_handle`][pythonnative.use_imperative_handle], [`use_keyboard_height`][pythonnative.use_keyboard_height], [`use_layout_effect`][pythonnative.use_layout_effect], [`use_memo`][pythonnative.use_memo], [`use_mutation`][pythonnative.use_mutation], [`use_persisted_state`][pythonnative.use_persisted_state], [`use_query`][pythonnative.use_query], [`use_reducer`][pythonnative.use_reducer], [`use_ref`][pythonnative.use_ref], [`use_resource`][pythonnative.use_resource], [`use_safe_area_insets`][pythonnative.use_safe_area_insets], [`use_state`][pythonnative.use_state], [`use_subscription`][pythonnative.use_subscription], [`use_transition`][pythonnative.use_transition], [`use_window_dimensions`][pythonnative.use_window_dimensions] |
-| Suspense | [Suspense](suspense.md) | [`Resource`][pythonnative.Resource], [`lazy`][pythonnative.lazy], [`start_resource`][pythonnative.start_resource] |
-| Navigation | [Navigation](navigation.md) | [`DrawerNavigator`][pythonnative.DrawerNavigator], `Group`, [`Navigation`][pythonnative.Navigation], [`NavigationContainer`][pythonnative.NavigationContainer], [`NavigationRef`][pythonnative.NavigationRef], `NavigationState`, `Navigator`, `Route`, `Screen`, [`ScreenOptions`][pythonnative.ScreenOptions], [`StackNavigator`][pythonnative.StackNavigator], [`TabBarStyle`][pythonnative.TabBarStyle], [`TabNavigator`][pythonnative.TabNavigator], [`use_focus_effect`][pythonnative.use_focus_effect], [`use_is_focused`][pythonnative.use_is_focused], [`use_navigation`][pythonnative.use_navigation], [`use_route`][pythonnative.use_route], [`use_screen_options`][pythonnative.use_screen_options] |
-| Styling | [Style](style.md) | [`ABSOLUTE_FILL`][pythonnative.style.ABSOLUTE_FILL], [`AccessibilityAction`][pythonnative.AccessibilityAction], [`AccessibilityState`][pythonnative.AccessibilityState], [`AccessibilityValue`][pythonnative.AccessibilityValue], [`Color`][pythonnative.Color], [`DynamicColor`][pythonnative.DynamicColor], [`EdgeInsets`][pythonnative.EdgeInsets], [`ShadowOffset`][pythonnative.ShadowOffset], [`Style`][pythonnative.style.Style], [`StyleProp`][pythonnative.style.StyleProp], [`StyleSheet`][pythonnative.StyleSheet], [`style`][pythonnative.style.style] |
-| Theming | [Theme](theme.md) | [`Colors`][pythonnative.Colors], [`DARK_THEME`][pythonnative.DARK_THEME], [`LIGHT_THEME`][pythonnative.LIGHT_THEME], [`Radii`][pythonnative.Radii], [`Spacing`][pythonnative.Spacing], [`Theme`][pythonnative.Theme], [`ThemeProvider`][pythonnative.ThemeProvider], [`Typography`][pythonnative.Typography], [`use_styles`][pythonnative.use_styles], [`use_theme`][pythonnative.use_theme] |
-| Appearance | [Appearance](appearance.md) | `appearance` |
-| Assets and graphics | [Assets](assets.md), [Graphics](graphics.md) | `Asset`, `asset`, `icons`, `svg` |
-| Motion | [Motion](motion.md) | [`worklet`][pythonnative.worklet], [`SharedValue`][pythonnative.SharedValue], [`AnimatedStyle`][pythonnative.AnimatedStyle], [`FrameInfo`][pythonnative.FrameInfo], [`use_shared_value`][pythonnative.use_shared_value], [`use_derived_value`][pythonnative.use_derived_value], [`use_animated_style`][pythonnative.use_animated_style], [`use_animated_reaction`][pythonnative.use_animated_reaction], [`use_frame_callback`][pythonnative.use_frame_callback], [`with_timing`][pythonnative.with_timing], [`with_spring`][pythonnative.with_spring], [`with_decay`][pythonnative.with_decay], [`with_delay`][pythonnative.with_delay], [`with_sequence`][pythonnative.with_sequence], [`with_repeat`][pythonnative.with_repeat], [`Easing`][pythonnative.Easing], [`Spring`][pythonnative.Spring], [`interpolate`][pythonnative.interpolate], [`interpolate_color`][pythonnative.interpolate_color], [`clamp`][pythonnative.clamp], [`snap_point`][pythonnative.snap_point], [`run_on_python`][pythonnative.run_on_python] |
-| Components built on Motion | [Components](components.md#components-built-on-motion) | [`BottomSheet`][pythonnative.BottomSheet], [`BottomSheetHandle`][pythonnative.BottomSheetHandle], [`Swipeable`][pythonnative.Swipeable], [`SwipeableHandle`][pythonnative.SwipeableHandle] |
-| Gestures | [Gestures](gestures.md) | `GestureSpec`, [`SwipeDirection`][pythonnative.SwipeDirection], `gestures` |
-| System dialogs | [Alerts](alerts.md) | [`Alert`][pythonnative.Alert] |
-| Device and environment | [Native modules](native_modules.md) | [`AccessibilityEvent`][pythonnative.AccessibilityEvent], [`AccessibilityInfo`][pythonnative.AccessibilityInfo], [`Device`][pythonnative.Device], [`DeviceInfo`][pythonnative.DeviceInfo], [`Dimensions`][pythonnative.Dimensions], [`DimensionsEvent`][pythonnative.DimensionsEvent], [`Keyboard`][pythonnative.Keyboard], [`KeyboardEvent`][pythonnative.KeyboardEvent], [`Locale`][pythonnative.Locale], [`Localization`][pythonnative.Localization], [`PixelRatio`][pythonnative.PixelRatio], [`WindowDimensions`][pythonnative.WindowDimensions], [`use_locales`][pythonnative.use_locales], [`use_reduce_motion`][pythonnative.use_reduce_motion], [`use_screen_reader_enabled`][pythonnative.use_screen_reader_enabled] |
-| System services | [Native modules](native_modules.md), [Images](images.md) | [`AppState`][pythonnative.AppState], [`Battery`][pythonnative.Battery], [`Clipboard`][pythonnative.Clipboard], [`FileSystem`][pythonnative.FileSystem], [`Haptics`][pythonnative.Haptics], [`ImageSize`][pythonnative.ImageSize], [`Images`][pythonnative.Images], [`Linking`][pythonnative.Linking], [`NetInfo`][pythonnative.NetInfo], [`Permissions`][pythonnative.Permissions], [`SecureStore`][pythonnative.SecureStore], [`Share`][pythonnative.Share], [`use_app_state`][pythonnative.use_app_state], [`use_net_info`][pythonnative.use_net_info] |
-| App state and persistence | [Store](store.md), [Storage](storage.md) | [`AsyncStorage`][pythonnative.AsyncStorage], [`Store`][pythonnative.Store], [`use_store`][pythonnative.use_store] |
-| Networking | [Network](net.md) | [`HTTPError`][pythonnative.HTTPError], [`Response`][pythonnative.Response], [`WebSocket`][pythonnative.WebSocket], [`WebSocketClosed`][pythonnative.WebSocketClosed], [`WebSocketError`][pythonnative.WebSocketError], [`fetch`][pythonnative.fetch] |
-| Async runtime | [Async runtime](runtime.md) | [`run_async`][pythonnative.run_async], [`run_blocking`][pythonnative.run_blocking] |
-| Failure handling | [Diagnostics](diagnostics.md), [Error boundaries](../guides/error-boundaries.md) | [`HookOrderError`][pythonnative.HookOrderError], [`set_error_fallback`][pythonnative.set_error_fallback], [`set_error_handler`][pythonnative.set_error_handler] |
-| Platform | [Platform](platform.md) | [`Platform`][pythonnative.Platform] |
-| Native extension SDK | [SDK](sdk.md) | [`Props`][pythonnative.Props], [`define_component`][pythonnative.define_component], `sdk` |
+```api
+View Column Row ScrollView SafeAreaView KeyboardAvoidingView Spacer
+Text TextInput Button Pressable Switch Checkbox Slider SegmentedControl Picker DatePicker
+FlatList SectionList RefreshControl Swipeable
+Icon Svg Image ImageBackground LinearGradient BlurView WebView
+ActivityIndicator ProgressBar Modal BottomSheet Portal StatusBar
+Fragment Suspense ErrorBoundary StrictMode
+```
 
-## Everything else
+### Defining components
 
-These modules aren't re-exported at the top level, so import them by name.
+```api
+component Component memo lazy Element Node set_error_fallback
+```
 
-### Capabilities
+### Props, events, and handles
 
-Opt-in device features, each a subpackage you enable with `[plugins].use`. See
-[Capabilities](../guides/capabilities/index.md).
+```api
+CommonProps ViewProps AccessibilityProps MotionProps PressState Ripple
+AccessibilityAction AccessibilityState AccessibilityValue
+LayoutEvent ScrollEvent SelectionEvent KeyPressEvent ContentSizeEvent ImageLoadEvent WebNavigationEvent
+ViewHandle TextInputHandle ScrollViewHandle WebViewHandle BottomSheetHandle SwipeableHandle ScrollOffset
+```
 
-| Import | Page | Key symbols |
-|---|---|---|
-| `pythonnative.audio` | [Audio](audio.md) | `Sound`, `Recorder` |
-| `pythonnative.background` | [Background](background.md) | `task`, `schedule` |
-| `pythonnative.biometrics` | [Biometrics](biometrics.md) | `Biometrics` |
-| `pythonnative.camera` | [Camera](camera.md) | `Camera`, `CameraView` |
-| `pythonnative.location` | [Location](location.md) | `Location`, `Position` |
-| `pythonnative.maps` | [Maps](maps.md) | `MapView`, `Marker`, `Polyline`, `Region` |
-| `pythonnative.notifications` | [Notifications](notifications.md) | `Notifications` |
-| `pythonnative.pickers` | [Pickers](pickers.md) | `pick_images`, `pick_videos`, `pick_documents` |
-| `pythonnative.purchases` | [Purchases](purchases.md) | `Purchases` |
-| `pythonnative.push` | [Push](push.md) | `Push` |
-| `pythonnative.sensors` | [Sensors](sensors.md) | `Accelerometer`, `Barometer`, `Gyroscope`, `Magnetometer` |
-| `pythonnative.video` | [Video](video.md) | `Video`, `VideoHandle` |
+### List and image data
 
-### Other modules
+```api
+ListData ListController Section ViewableItem ImageSource IconName Asset asset icons svg
+```
 
-| Area | Page | Key symbols |
-|---|---|---|
-| Style helpers and aliases | [Style](style.md) | [`resolve_style`][pythonnative.style.resolve_style], [`Dimension`][pythonnative.style.Dimension], `FlexDirection`, `JustifyContent`, `AlignItems`, and the other aliases |
-| Gesture descriptors | [Gestures](gestures.md) | [`Tap`][pythonnative.gestures.Tap], [`LongPress`][pythonnative.gestures.LongPress], [`Pan`][pythonnative.gestures.Pan], [`Swipe`][pythonnative.gestures.Swipe], [`Fling`][pythonnative.gestures.Fling], [`Pinch`][pythonnative.gestures.Pinch], [`Rotation`][pythonnative.gestures.Rotation], [`GestureEvent`][pythonnative.gestures.GestureEvent] |
-| Layout animations, shared elements, and worklet errors | [Motion](motion.md) | [`FadeIn`][pythonnative.motion.FadeIn], [`FadeOut`][pythonnative.motion.FadeOut], [`SlideIn`][pythonnative.motion.SlideIn], [`SlideOut`][pythonnative.motion.SlideOut], [`ZoomIn`][pythonnative.motion.ZoomIn], [`ZoomOut`][pythonnative.motion.ZoomOut], [`LinearTransition`][pythonnative.motion.LinearTransition], [`FadingTransition`][pythonnative.motion.FadingTransition], [`Keyframes`][pythonnative.motion.Keyframes], [`LayoutAnimationConfig`][pythonnative.motion.LayoutAnimationConfig], [`SharedTransition`][pythonnative.motion.SharedTransition], [`WorkletError`][pythonnative.motion.WorkletError] (all in `pythonnative.motion`) |
-| Extension SDK | [SDK](sdk.md) | [`element_factory`][pythonnative.sdk.element_factory], `UNSET`, `UnsetType`, `plugin_module`, `plugin_component` |
-| Deep links | [Navigation](navigation.md) | [`LinkTable`][pythonnative.navigation.LinkTable] |
-| Testing | [Testing](testing.md) | [`render`][pythonnative.testing.render], [`render_hook`][pythonnative.testing.render_hook], [`within`][pythonnative.testing.within], [`wait_for`][pythonnative.testing.wait_for], [`fake_clock`][pythonnative.testing.fake_clock], [`FakeBackend`][pythonnative.testing.FakeBackend], [`FakeHost`][pythonnative.testing.FakeHost] |
-| Screen host | [Hosts](hosts.md) | [`ScreenHost`][pythonnative.hosts.base.ScreenHost] |
-| Reconciler | [Reconciler](reconciler.md) | [`Reconciler`][pythonnative.reconciler.Reconciler] |
-| Native views | [Native views](native_views.md) | [`get_backend`][pythonnative.native_views.get_backend], [`set_backend`][pythonnative.native_views.set_backend], [`BridgeBackend`][pythonnative.native_views.bridge_backend.BridgeBackend] |
-| Mutation ops | [Mutation ops](mutations.md) | [`CreateOp`][pythonnative.mutations.CreateOp], [`UpdateOp`][pythonnative.mutations.UpdateOp], [`InsertOp`][pythonnative.mutations.InsertOp], [`DestroyOp`][pythonnative.mutations.DestroyOp] |
-| Event routing | [Events](events.md) | [`EventRegistry`][pythonnative.events.EventRegistry], [`dispatch_event`][pythonnative.events.dispatch_event], [`extract_events`][pythonnative.events.extract_events] |
-| Platform metrics | [Platform metrics](platform_metrics.md) | [`SafeAreaInsets`][pythonnative.platform_metrics.SafeAreaInsets], [`subscribe`][pythonnative.platform_metrics.subscribe] |
-| Dev server | [Dev server](devserver.md) | [`DevServer`][pythonnative.devserver.DevServer], [`DevClient`][pythonnative.devclient.DevClient], [`WebTransport`][pythonnative.bridge.web.WebTransport] |
-| Hot reload | [Hot reload](hot_reload.md) | [`apply_reload`][pythonnative.hot_reload.apply_reload], [`ModuleReloader`][pythonnative.hot_reload.ModuleReloader] |
-| Diagnostics | [Diagnostics](diagnostics.md) | [`warn`][pythonnative.diagnostics.warn], [`is_dev`][pythonnative.diagnostics.is_dev], [`report_error`][pythonnative.diagnostics.report_error] |
-| Utilities | [Utilities](utils.md) | `IS_ANDROID`, `IS_IOS`, `IS_WEB` |
-| CLI | [CLI (`pn`)](cli.md) | `pn init`, `pn run`, `pn build`, `pn submit`, and more in the [CLI reference](cli.md) |
+## Hooks and state
 
-## Property reference
+```api
+use_state use_reducer use_persisted_state use_store Store
+use_effect use_layout_effect use_subscription use_back_handler
+use_ref use_imperative_handle Ref
+create_context use_context Context
+use_memo use_callback use_transition use_deferred_value start_transition batch_updates
+use_window_dimensions use_safe_area_insets use_keyboard_height use_color_scheme
+Deps ColorScheme HookOrderError
+```
 
-All visual and layout properties pass through the `style` dict (or a
-list of dicts). The full per-component property catalogue lives in
-[Component properties](component-properties.md).
+## Async and network
+
+```api
+use_resource use_query use_mutation QueryResult MutationState MutationCall
+Resource start_resource run_async run_blocking
+fetch Response HTTPError WebSocket WebSocketClosed WebSocketError
+```
+
+## Navigation
+
+```api
+NavigationContainer StackNavigator TabNavigator DrawerNavigator Navigator
+Screen Group ScreenOptions TabBarStyle
+use_navigation use_route use_screen_options use_focus_effect use_is_focused
+Navigation NavigationRef NavigationState Route
+```
+
+## Style and theme
+
+```api
+style Style StyleProp StyleSheet Color DynamicColor EdgeInsets ShadowOffset ABSOLUTE_FILL
+Theme ThemeProvider use_theme use_styles Colors Typography Spacing Radii LIGHT_THEME DARK_THEME appearance
+```
+
+## Motion and gestures
+
+```api
+worklet use_shared_value use_animated_style use_derived_value use_animated_reaction use_frame_callback
+with_timing with_spring with_decay with_delay with_sequence with_repeat
+Easing Spring interpolate interpolate_color clamp snap_point run_on_python
+SharedValue AnimatedStyle FrameInfo motion
+gestures GestureSpec SwipeDirection
+```
+
+## Device and system
+
+```api
+Alert AppState Battery Clipboard Device Dimensions FileSystem Haptics Images Keyboard Linking
+Localization NetInfo Permissions PixelRatio Platform SecureStore AsyncStorage Share AccessibilityInfo
+use_app_state use_net_info use_locales use_reduce_motion use_screen_reader_enabled
+AccessibilityEvent DeviceInfo DimensionsEvent ImageSize KeyboardEvent Locale WindowDimensions
+```
+
+## Errors
+
+```api
+set_error_handler
+```
+
+## Extending PythonNative
+
+```api
+define_component Props sdk
+```
+
+## Capabilities
+
+Each is a module you import by name after adding it to `[plugins]` in
+`pythonnative.toml`. The [Capabilities](../guides/capabilities/index.md) section
+explains how.
+
+| Module | What's in it |
+| --- | --- |
+| [`pythonnative.audio`](audio.md) | `Sound`, `Recorder` |
+| [`pythonnative.background`](background.md) | `task`, `schedule` |
+| [`pythonnative.biometrics`](biometrics.md) | `Biometrics` |
+| [`pythonnative.camera`](camera.md) | `Camera`, `CameraView` |
+| [`pythonnative.location`](location.md) | `Location`, `Position` |
+| [`pythonnative.maps`](maps.md) | `MapView`, `Marker`, `Polyline`, `Region` |
+| [`pythonnative.notifications`](notifications.md) | `Notifications` |
+| [`pythonnative.pickers`](pickers.md) | `pick_images`, `pick_videos`, `pick_documents` |
+| [`pythonnative.purchases`](purchases.md) | `Purchases` |
+| [`pythonnative.push`](push.md) | `Push` |
+| [`pythonnative.sensors`](sensors.md) | `Accelerometer`, `Barometer`, `Gyroscope`, `Magnetometer` |
+| [`pythonnative.video`](video.md) | `Video`, `VideoHandle` |
+
+## Tools
+
+| Module or command | What it's for |
+| --- | --- |
+| [`pn`](cli.md) | Create, run, check, and build apps |
+| [`pythonnative.testing`](testing.md) | Render components in tests and act on them |
+| [`pythonnative.lint`](lint.md) | The checks behind `pn lint` |
+| [`pythonnative.diagnostics`](diagnostics.md) | Development mode, warnings, and error reporting |
+
+## Internals
+
+| Module | What it does |
+| --- | --- |
+| [`pythonnative.reconciler`](reconciler.md) | Compares element trees, renders components, and schedules updates |
+| [`pythonnative.native_views`](native_views.md) | Sends each commit to the renderer core |
+| [`pythonnative.mutations`](mutations.md) | The operations in a commit |
+| [`pythonnative.events`](events.md) | Routes native events to your callbacks |
+| [`pythonnative.bridge`](bridge.md) | Carries messages between Python and native code |
+| [`pythonnative.hosts`](hosts.md) | Runs an app inside a native screen |
+| [`pythonnative.platform_metrics`](platform_metrics.md) | Publishes window size, insets, and keyboard height |
+| [`pythonnative.hot_reload`](hot_reload.md) | Reloads changed modules for Fast Refresh |
+| [`pythonnative.devserver`](devserver.md) | The server behind `pn start` |
+| [`pythonnative.devtools`](devtools.md) | The app's side of DevTools |
+| [`pythonnative.utils`](utils.md) | Platform checks |

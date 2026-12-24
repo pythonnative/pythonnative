@@ -1,18 +1,19 @@
 /* Live examples, the playground, and the phone on the home page. */
 
-.pn-live {
-  display: grid;
-  gap: 1rem;
-  align-items: start;
-  margin: 1.2rem 0 1.6rem;
-}
-@media screen and (min-width: 48em) {
-  .pn-live { grid-template-columns: minmax(0, 1fr) 320px; }
-}
+/* The window sits on a stage above its code, or beside it where there's room for both. */
+.pn-live { container-type: inline-size; margin: 1.2rem 0 1.6rem; }
+.pn-live__box { display: grid; border: 1px solid var(--pn-line); border-radius: var(--pn-radius); overflow: hidden; }
 .pn-live__code { min-width: 0; }
 .md-typeset .pn-live__code .highlight { margin: 0; }
-.pn-live__device { width: 320px; max-width: 100%; justify-self: center; }
-.md-typeset .pn-live__device > p { margin: 0; }
+.md-typeset .pn-live__code pre { margin: 0; border: 0; border-radius: 0; }
+.md-typeset .pn-live__code pre > code { border-radius: 0; }
+.pn-live__device { order: -1; min-width: 0; padding: 1.2rem 1rem 0.9rem; background: var(--pn-stage); border-bottom: 1px solid var(--pn-line); }
+.pn-live__device > * { width: 320px; max-width: 100%; margin-inline: auto; }
+@container (min-width: 900px) {
+  .pn-live__box { grid-template-columns: minmax(0, 1fr) 372px; }
+  .pn-live__device { order: 0; border: 0; border-inline-start: 1px solid var(--pn-line); }
+}
+.md-typeset .pn-live__device > p { margin-block: 0; }
 
 /* The app's window. The outline is the mascot's ink line. */
 .pn-screen, .pn-live__device > p {
@@ -57,9 +58,9 @@
 .pn-button--run:hover { background: #ffdc6b; border-color: var(--pn-ink); }
 [data-state] .pn-button--run { display: none; }
 
-.pn-live__bar { display: flex; gap: 0.4rem; margin-top: 0.7rem; }
+.pn-live__bar { display: flex; gap: 0.4rem; margin-top: 0.8rem; }
 .pn-live:not(.pn-is-edited) .pn-live__bar > :first-child:not(:focus) { display: none; }
-.md-typeset .pn-live__status { margin: 0.5rem 0 0; font-size: 0.64rem; line-height: 1.5; color: var(--pn-muted); min-height: 0; }
+.md-typeset .pn-live__status { margin-block: 0.5rem 0; font-size: 0.64rem; line-height: 1.5; color: var(--pn-muted); min-height: 0; }
 .md-typeset .pn-live__status:empty { display: none; }
 [data-state="busy"] .pn-live__status::before,
 [data-state="live"] .pn-live__status::before,
@@ -136,3 +137,18 @@
 .pn-playground__bar select:first-child { flex: 1 1 8rem; }
 .pn-playground__screen, [data-md-color-scheme="slate"] .pn-playground__screen { height: calc(100vh - 15rem); min-height: 30rem; border-radius: 0; background: none; box-shadow: none; }
 .pn-playground > [data-example] { display: none; }
+
+/* -- the component gallery ------------------------------------------------------ */
+
+.pn-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.5rem), 1fr)); gap: 0.8rem; margin: 1rem 0 2rem; }
+.md-typeset a.pn-tile { display: flex; flex-direction: column; border: 1px solid var(--pn-line); border-radius: var(--pn-radius); overflow: hidden; color: inherit; background: var(--pn-raised); }
+.md-typeset .pn-gallery a.pn-tile:hover { border-color: var(--pn-link); box-shadow: var(--md-shadow-z1); }
+.pn-tile__stage { display: flex; justify-content: center; height: 6.6rem; padding: 0.7rem 0.7rem 0; background: var(--pn-stage); overflow: hidden; }
+.pn-tile__stage--empty { align-items: center; padding: 0.7rem; color: var(--pn-muted); }
+.pn-tile__stage--empty svg { width: 2rem; height: 2rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.md-typeset .pn-tile__stage img { width: 100%; height: auto; align-self: flex-start; border-radius: 8px 8px 0 0; background: #fff; box-shadow: 0 0 0 1px var(--pn-line-strong); }
+[data-md-color-scheme="slate"] .pn-tile__stage img { background: #000; }
+.pn-tile__name { font-family: var(--pn-display); font-weight: 600; font-size: 0.82rem; padding: 0.6rem 0.8rem 0; color: var(--md-default-fg-color); }
+.pn-tile__text { font-size: 0.68rem; line-height: 1.5; padding: 0.1rem 0.8rem 0.7rem; color: var(--pn-muted); }
+.md-typeset .pn-gallery > p { display: contents; }
+.md-typeset .pn-gallery a.pn-tile { text-decoration: none; }

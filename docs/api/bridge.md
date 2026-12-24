@@ -1,5 +1,10 @@
 # Bridge
 
+!!! note "Internal"
+
+    Apps don't need this module, and it can change in any release. It's documented
+    for contributors and for tools that build on PythonNative.
+
 The Python half of the [native bridge](../concepts/bridge.md): the
 `ctypes` binding to the renderer core, JSON codec, per-platform
 transports, protocol handshake, and the single callback the core and the

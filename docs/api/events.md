@@ -1,5 +1,10 @@
 # Events
 
+!!! note "Internal"
+
+    Apps don't need this module, and it can change in any release. It's documented
+    for contributors and for tools that build on PythonNative.
+
 Event callbacks live in a process-wide registry keyed by a view's
 integer tag and the event name. The
 [`Reconciler`][pythonnative.reconciler.Reconciler] writes to it during a
@@ -16,7 +21,7 @@ commit; platform handlers read from it when a native widget fires.
 
 - The dataclasses those callbacks receive (`LayoutEvent`,
   `ScrollEvent`, `KeyPressEvent`, ...) are documented under
-  [Typed event payloads](components.md#typed-event-payloads).
+  [Typed event payloads](shared-props.md#typed-event-payloads).
 - See what carries the remaining, non-callable props in
   [Mutation ops](mutations.md).
 - See how component managers wire a platform listener once, at

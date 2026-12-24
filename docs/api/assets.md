@@ -1,40 +1,32 @@
 # Assets
 
-Files under `app/assets/` are bundled into the iOS app, the Android APK,
-and the browser preview, and are addressed from Python by relative path:
+Files in `app/assets/` ship with your app. Name one with
+[`pn.asset`][pythonnative.asset], then pass it to a component or read it:
 
 ```python
 import pythonnative as pn
 
-logo = pn.asset("images/logo.png")   # Asset("images/logo.png")
-pn.Image(source=logo, style=pn.style(width=120, height=40))
+logo = pn.Image(pn.asset("images/logo.png"), style=pn.style(width=120, height=40))
 config = pn.asset("data/config.json").read_text()
 ```
-
-The [Assets guide](../guides/assets.md) covers density variants, fonts,
-icons, and how the folder is bundled and synced.
 
 ::: pythonnative.assets
     options:
       show_root_heading: false
       show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
 
 ## Fonts
 
-Bundled `.ttf` and `.otf` files are parsed at build time so `font_family`
-can refer to them by family name.
+PythonNative reads the family name out of each bundled `.ttf` and `.otf` file, so
+`font_family` can use it.
 
 ::: pythonnative.assets.fonts
     options:
       show_root_heading: false
       show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
 
-## Next steps
+## See also
 
-- Measure and prefetch images with [`Images`](images.md).
-- Draw bundled vectors with [`Svg`][pythonnative.components.Svg] and
-  [`Icon`][pythonnative.Icon]: see [Graphics](graphics.md).
+- [Images, fonts, and icons](../guides/assets.md): sizes for dense screens, custom
+  fonts, and icons
+- [Images](images.md): prefetch and measure pictures

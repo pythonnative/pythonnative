@@ -1,14 +1,19 @@
 # Handles
 
-Typed imperative handles published on `ref.current` when a
-[`Ref`][pythonnative.Ref] from [`use_ref`][pythonnative.use_ref] is
-passed to a built-in element. The reconciler picks the handle class by
-element type after commit and clears `ref.current` back to `None` on
-unmount. Methods that act on the view are plain calls; methods that need
-an answer from the native view are `async`. Composite components
-(`FlatList`, `SectionList`) publish a
-[`ListController`][pythonnative.ListController] instead, through
-[`use_imperative_handle`][pythonnative.use_imperative_handle].
+What a `ref` gives you once a built-in component is on screen: a way to focus it,
+scroll it, or measure it. Create the ref with
+[`use_ref`][pythonnative.use_ref] and pass it as `ref=`. Its `current` is `None`
+until the component mounts and after it unmounts.
+
+| Component | Handle |
+| --- | --- |
+| [`TextInput`](components/text-input.md) | [`TextInputHandle`][pythonnative.TextInputHandle] |
+| [`ScrollView`](components/scroll-view.md) | [`ScrollViewHandle`][pythonnative.ScrollViewHandle] |
+| [`WebView`](components/web-view.md) | [`WebViewHandle`][pythonnative.WebViewHandle] |
+| [`FlatList`](components/flat-list.md), [`SectionList`](components/section-list.md) | [`ListController`][pythonnative.ListController] |
+| [`BottomSheet`](components/bottom-sheet.md) | [`BottomSheetHandle`][pythonnative.BottomSheetHandle] |
+| [`Swipeable`](components/swipeable.md) | [`SwipeableHandle`][pythonnative.SwipeableHandle] |
+| Everything else | [`ViewHandle`][pythonnative.ViewHandle] |
 
 ```python
 import pythonnative as pn
@@ -18,7 +23,7 @@ import pythonnative as pn
 def Search() -> pn.Node:
     field = pn.use_ref()
 
-    def focus_field():
+    def focus_field() -> None:
         if field.current is not None:
             field.current.focus()
 
@@ -33,13 +38,7 @@ def Search() -> pn.Node:
       members_order: source
       filters: ["!^_"]
 
-## Next steps
+## See also
 
-- Read the usage patterns in
-  [Refs and handles](../concepts/hooks.md#refs-and-handles).
-- Scroll a list imperatively with
-  [`ListController`][pythonnative.ListController]; see the
-  [Lists guide](../guides/lists.md#imperative-scrolling).
-- Call a custom component's own commands through
-  [`ViewHandle.command`][pythonnative.handles.ViewHandle.command]; see
-  [Custom native components](../guides/custom-native-components.md#commands).
+- [Hooks](../concepts/hooks.md): refs, and handles for your own components
+- [Lists](../guides/lists.md): scroll a list from code

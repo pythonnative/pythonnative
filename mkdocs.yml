@@ -76,12 +76,14 @@ nav:
   - Home: index.md
   - Learn:
     - Get started: getting-started.md
+    - Build your first app: tutorial.md
     - Core ideas:
       - Mental model: concepts/mental-model.md
       - Components: concepts/components.md
       - Hooks: concepts/hooks.md
       - Managing state: guides/state.md
       - Lifecycle: concepts/lifecycle.md
+      - Coming from React Native: concepts/coming-from-react-native.md
     - Under the hood:
       - Architecture: concepts/architecture.md
       - Reconciliation: concepts/reconciliation.md
@@ -150,34 +152,73 @@ nav:
     - Field Notes, a complete app: examples/fieldnotes.md
   - Playground: playground.md
   - API reference:
-    - api/pythonnative.md
-    - Components and elements:
-      - Components: api/components.md
-      - Component properties: api/component-properties.md
+    - Overview: api/pythonnative.md
+    - Building blocks:
+      - Component gallery: api/components.md
+      - Style properties: api/component-properties.md
+      - Shared props and events: api/shared-props.md
       - Handles: api/handles.md
-      - component and memo: api/component.md
-      - Element: api/element.md
+      - Defining components: api/component.md
+      - Elements: api/element.md
+    - Components:
+      - View, Column, and Row: api/components/view.md
+      - ScrollView: api/components/scroll-view.md
+      - SafeAreaView: api/components/safe-area-view.md
+      - KeyboardAvoidingView: api/components/keyboard-avoiding-view.md
+      - Spacer: api/components/spacer.md
+      - Text: api/components/text.md
+      - TextInput: api/components/text-input.md
+      - Button: api/components/button.md
+      - Pressable: api/components/pressable.md
+      - Switch: api/components/switch.md
+      - Checkbox: api/components/checkbox.md
+      - Slider: api/components/slider.md
+      - SegmentedControl: api/components/segmented-control.md
+      - Picker: api/components/picker.md
+      - DatePicker: api/components/date-picker.md
+      - FlatList: api/components/flat-list.md
+      - SectionList: api/components/section-list.md
+      - RefreshControl: api/components/refresh-control.md
+      - Swipeable: api/components/swipeable.md
+      - Icon: api/components/icon.md
+      - Svg: api/components/svg.md
+      - Image: api/components/image.md
+      - ImageBackground: api/components/image-background.md
+      - LinearGradient: api/components/linear-gradient.md
+      - BlurView: api/components/blur-view.md
+      - WebView: api/components/web-view.md
+      - ActivityIndicator: api/components/activity-indicator.md
+      - ProgressBar: api/components/progress-bar.md
+      - Modal: api/components/modal.md
+      - BottomSheet: api/components/bottom-sheet.md
+      - Portal: api/components/portal.md
+      - StatusBar: api/components/status-bar.md
+      - Fragment: api/components/fragment.md
+      - Suspense: api/components/suspense.md
+      - ErrorBoundary: api/components/error-boundary.md
+      - StrictMode: api/components/strict-mode.md
     - State and data:
       - Hooks: api/hooks.md
       - Store: api/store.md
-      - Suspense: api/suspense.md
+      - Suspense and resources: api/suspense.md
       - Async runtime: api/runtime.md
       - Network: api/net.md
       - Storage: api/storage.md
-    - Look and feel:
-      - Style: api/style.md
+    - Style and assets:
+      - Style types: api/style.md
       - Theme: api/theme.md
       - Appearance: api/appearance.md
       - Assets: api/assets.md
       - Images: api/images.md
-      - Icons, SVG, and gradients: api/graphics.md
-    - Navigation and interaction:
+      - Icons and SVG: api/graphics.md
+    - Navigation and motion:
       - Navigation: api/navigation.md
-      - Alerts: api/alerts.md
       - Gestures: api/gestures.md
       - Motion: api/motion.md
+    - Device and system:
+      - Device APIs: api/native_modules.md
+      - Alerts: api/alerts.md
       - Platform: api/platform.md
-      - Platform metrics: api/platform_metrics.md
     - Capabilities:
       - Audio: api/audio.md
       - Background: api/background.md
@@ -191,23 +232,22 @@ nav:
       - Push: api/push.md
       - Sensors: api/sensors.md
       - Video: api/video.md
-    - Tooling:
-      - pn command line: api/cli.md
+    - Tools:
+      - Command line: api/cli.md
       - Testing: api/testing.md
       - Lint: api/lint.md
       - Diagnostics: api/diagnostics.md
-      - Hot reload: api/hot_reload.md
-      - Dev server: api/devserver.md
-      - DevTools agent: api/devtools.md
-    - Extending PythonNative:
-      - SDK: api/sdk.md
-      - Native modules: api/native_modules.md
+      - Native SDK: api/sdk.md
     - Internals:
       - Bridge: api/bridge.md
+      - Dev server: api/devserver.md
+      - DevTools agent: api/devtools.md
       - Events: api/events.md
       - Hosts: api/hosts.md
+      - Hot reload: api/hot_reload.md
       - Mutations: api/mutations.md
       - Native views: api/native_views.md
+      - Platform metrics: api/platform_metrics.md
       - Reconciler: api/reconciler.md
       - Utilities: api/utils.md
   - Help:
@@ -244,6 +284,7 @@ plugins:
             show_symbol_type_heading: true
             show_symbol_type_toc: true
             signature_crossrefs: true
+            modernize_annotations: true
             summary: true
             filters: ["!^_"]
   # Cards are drawn on CI. Set CI=true to draw them locally (it needs Cairo).

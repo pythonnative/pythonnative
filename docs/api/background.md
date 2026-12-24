@@ -1,13 +1,17 @@
-# Background
+# Background tasks
 
-[`background.task`][pythonnative.background.task] declares Python that runs while the
-app isn't open, and [`background.schedule`][pythonnative.background.schedule] asks the
-system to run it. Enable it with `use = ["background"]` under `[plugins]`. See the
-[Background guide](../guides/capabilities/background.md).
+Run Python while the app is closed. It's an opt-in [capability](../guides/capabilities/index.md), so turn it on in
+`pythonnative.toml` first:
+
+```toml title="pythonnative.toml"
+[plugins]
+use = ["background"]
+```
+
+The [background tasks guide](../guides/capabilities/background.md) covers permissions, platform
+differences, and complete examples.
 
 ::: pythonnative.background
     options:
       show_root_heading: false
       show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]

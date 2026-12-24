@@ -1,16 +1,11 @@
-# SDK
+# Native SDK
 
-`pythonnative.sdk` is the public extension API for adding new native
-widgets and device modules to PythonNative. It re-exports the
-[`Element`][pythonnative.element.Element] descriptor, the typed style
-primitives, and the native module registry so plugin authors only need
-a single import path. The reference here documents the symbols that are
-*unique* to the SDK module; the re-exports are documented on their
-canonical pages and linked below.
+Declare native components and modules of your own, for an app or a package that you
+publish. [Custom native components](../guides/custom-native-components.md) and
+[Native modules](../guides/native-modules.md) show both sides, Python and native.
 
-The full walkthrough lives in
-[Custom native components](../guides/custom-native-components.md);
-this page is the symbol-level reference.
+Everything a plugin needs comes from `pythonnative.sdk`, so it's the only module to
+import.
 
 ## Re-exports
 
@@ -26,6 +21,8 @@ convenience and are documented on their canonical pages:
 | [`parse_color_int`][pythonnative.native_views.parse_color_int] | [Native views](native_views.md) |
 
 ## Custom-component primitives
+
+[](){ #pythonnative.sdk }
 
 ::: pythonnative.sdk
     options:
@@ -100,13 +97,10 @@ The module pointed at by the entry point should perform whatever
 imports are needed to run its
 [`define_component`][pythonnative.sdk.define_component] calls.
 
-## Next steps
+## See also
 
-- [Custom native components guide](../guides/custom-native-components.md)
-  walks through a complete `Badge` widget across iOS and Android.
-- [Native plugins](../guides/native-plugins.md) covers the manifest,
-  options, lifecycle hooks, and permission providers.
-- [Native views (concept)](../concepts/native-views.md) describes the
-  reconciler boundary the SDK plugs into.
-- [Native views API](native_views.md) documents the runtime backend
-  that commits custom elements alongside the built-ins.
+- [Custom native components](../guides/custom-native-components.md): a complete
+  widget for iOS and Android
+- [Native plugins](../guides/native-plugins.md): options, permissions, and lifecycle
+  hooks
+- [Native views](../concepts/native-views.md): what happens to your component's props

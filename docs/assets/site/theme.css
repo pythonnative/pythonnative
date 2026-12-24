@@ -20,6 +20,7 @@
   --pn-line-strong: #c4d1db;
   --pn-surface: #f5f8fa;
   --pn-raised: #ffffff;
+  --pn-stage: #eef4f8;
   --pn-sky: #d9edf9;
   --pn-muted: #526575;
   --pn-link: #04699a;
@@ -67,6 +68,7 @@
   --pn-line-strong: #3a4e5f;
   --pn-surface: #15212c;
   --pn-raised: #182632;
+  --pn-stage: #1a2833;
   --pn-sky: #16364b;
   --pn-muted: #9db0bf;
   --pn-link: #6fc6ef;
@@ -149,7 +151,7 @@
 .md-nav__link--active, .md-nav__item .md-nav__link--active { color: var(--pn-link); font-weight: 600; }
 
 @media screen and (min-width: 76.25em) {
-  .md-nav--lifted > .md-nav__list > .md-nav__item--active > .md-nav__link { box-shadow: none; background: none; }
+  .md-nav--lifted > .md-nav__list > .md-nav__item--active > .md-nav__link { background: var(--md-default-bg-color); box-shadow: 0 0 0.4rem 0.4rem var(--md-default-bg-color); }
   .md-sidebar--primary .md-nav__item--section { margin: 0 0 1.1rem; }
   .md-sidebar--primary .md-nav__item--section > .md-nav { margin-inline-start: 0; }
   .md-nav__item--section > .md-nav > .md-nav__list > .md-nav__item { padding-inline-start: 0; }
@@ -278,3 +280,9 @@ html .md-footer-meta.md-typeset a:hover { color: var(--md-default-fg-color); }
 @media print {
   .pn-live__device, .pn-live__bar { display: none; }
 }
+
+/* The kind of symbol is a hint beside its name, not part of the heading. */
+.md-typeset :is(h2, h3, h4, h5) .doc-symbol { font-size: 0.62rem; font-weight: 500; vertical-align: 0.15em; margin-inline-end: 0.3rem; padding: 0.1rem 0.35rem; }
+.pn-names td:first-child { white-space: nowrap; width: 13rem; }
+.md-typeset .pn-names table:not([class]) th { display: none; }
+.md-typeset td:first-child code { white-space: nowrap; word-break: normal; }

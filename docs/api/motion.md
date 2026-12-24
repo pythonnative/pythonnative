@@ -1,35 +1,15 @@
 # Motion
 
-Worklets, shared values, animations, layout animations, and
-shared-element transitions (RFC 0009). Interaction logic runs on the
-UI thread inside the renderer core as **worklets**, Python functions in
-a subset the core compiles, verifies, and interprets, so motion keeps
-up with the finger while the Python thread is busy. The
-[Motion guide](../guides/motion.md) explains the model and walks
-through every piece.
+Animations that run on the UI thread, so they stay smooth while Python is busy.
+[Motion](../guides/motion.md) teaches the ideas. This page lists the pieces.
 
-The everyday names are exported from `pythonnative` itself:
-[`worklet`][pythonnative.worklet],
-[`SharedValue`][pythonnative.SharedValue],
-[`AnimatedStyle`][pythonnative.AnimatedStyle],
-[`FrameInfo`][pythonnative.FrameInfo], the hooks, the `with_*`
-animations, [`Easing`](#easing), [`Spring`][pythonnative.Spring], and
-the helpers. The layout animation presets,
-[`Keyframes`][pythonnative.motion.Keyframes],
-[`SharedTransition`][pythonnative.motion.SharedTransition],
-[`LayoutAnimationConfig`][pythonnative.motion.LayoutAnimationConfig],
-and [`WorkletError`][pythonnative.motion.WorkletError] live in
-`pythonnative.motion`:
+The everyday names are on `pythonnative` itself. Layout animations, keyframes, and
+shared transitions come from `pythonnative.motion`:
 
 ```python
 import pythonnative as pn
 from pythonnative.motion import FadeIn, FadeOut, LinearTransition, SharedTransition
 ```
-
-The components built on Motion,
-[`BottomSheet`][pythonnative.BottomSheet] and
-[`Swipeable`][pythonnative.Swipeable], are documented with the other
-[components](components.md#components-built-on-motion).
 
 [](){ #pythonnative.motion }
 
@@ -209,10 +189,7 @@ don't call them.
 
 ## See also
 
-- The [Motion guide](../guides/motion.md) covers the threading model,
-  the worklet language, animatable properties, testing, and migrating
-  from `Animated`.
-- [Gestures](gestures.md) lists the recognizers whose callbacks take
-  worklets.
-- The [collapsing header example](../examples/collapsing-header.md)
-  drives a header from an `on_scroll` worklet.
+- [Motion](../guides/motion.md): animate a value, a style, and a layout
+- [Gestures](gestures.md): drive an animation with a finger
+- [Collapsing header](../examples/collapsing-header.md): a header that follows the
+  scroll position

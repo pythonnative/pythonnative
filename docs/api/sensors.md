@@ -1,16 +1,17 @@
 # Sensors
 
-[`Accelerometer`][pythonnative.sensors.Accelerometer],
-[`Gyroscope`][pythonnative.sensors.Gyroscope],
-[`Magnetometer`][pythonnative.sensors.Magnetometer], and
-[`Barometer`][pythonnative.sensors.Barometer] stream readings as async
-iterators, in the same units and axes on every platform. See the
-[Sensors guide](../guides/capabilities/sensors.md) for setup and platform
-differences.
+Read motion, rotation, compass, and pressure, in the same units on every platform. It's an opt-in [capability](../guides/capabilities/index.md), so turn it on in
+`pythonnative.toml` first:
+
+```toml title="pythonnative.toml"
+[plugins]
+use = ["sensors"]
+```
+
+The [sensors guide](../guides/capabilities/sensors.md) covers permissions, platform
+differences, and complete examples.
 
 ::: pythonnative.sensors
     options:
       show_root_heading: false
       show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]

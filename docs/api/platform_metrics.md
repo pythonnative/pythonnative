@@ -1,5 +1,10 @@
 # Platform metrics
 
+!!! note "Internal"
+
+    Apps don't need this module, and it can change in any release. It's documented
+    for contributors and for tools that build on PythonNative.
+
 A small process-wide store for values only the screen host can observe:
 safe-area insets, viewport size, and keyboard height. The host publishes
 them as the platform reports changes, and the `Dimensions`, `PixelRatio`,

@@ -1,13 +1,17 @@
 # Video
 
-[`Video`][pythonnative.video.Video] plays local and remote video in a native
-player view, and a `ref` on it publishes a
-[`VideoHandle`][pythonnative.video.VideoHandle]. Enable it with `use = ["video"]`
-under `[plugins]`. See the [Video guide](../guides/capabilities/video.md).
+Play video in a native player, and control it from Python. It's an opt-in [capability](../guides/capabilities/index.md), so turn it on in
+`pythonnative.toml` first:
+
+```toml title="pythonnative.toml"
+[plugins]
+use = ["video"]
+```
+
+The [video guide](../guides/capabilities/video.md) covers permissions, platform
+differences, and complete examples.
 
 ::: pythonnative.video
     options:
       show_root_heading: false
       show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]

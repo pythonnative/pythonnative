@@ -1,4 +1,9 @@
-# Dev server and dev client
+# Dev server
+
+!!! note "Internal"
+
+    Apps don't need this module, and it can change in any release. It's documented
+    for contributors and for tools that build on PythonNative.
 
 The development loop is a server process (`pn start`) and any number of
 clients: the browser preview, PythonNative Go, and debug builds on

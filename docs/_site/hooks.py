@@ -11,6 +11,8 @@
 
 from __future__ import annotations
 
+import argparse
+import functools
 import html
 import importlib.util
 import logging
@@ -23,7 +25,12 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+import griffe
 from markupsafe import Markup
+
+import pythonnative
+from pythonnative.cli import pn as pn_cli
+from pythonnative.icons import icon_shapes
 
 log = logging.getLogger("mkdocs.hooks.pythonnative")
 
@@ -39,8 +46,24 @@ LIVE = re.compile(
     r"^(?P<indent>[ ]*)```python live=\"(?P<name>[\w-]+)\"(?P<options>[^\n]*)\n(?P<code>.*?)^(?P=indent)```[ ]*$",
     re.MULTILINE | re.DOTALL,
 )
+GALLERY = re.compile(r"^```gallery\n(?P<names>.*?)^```$", re.MULTILINE | re.DOTALL)
+API = re.compile(r"^```api\n(?P<names>.*?)^```$", re.MULTILINE | re.DOTALL)
+CLI = re.compile(r"^```cli\n(?P<command>.*?)\n```$", re.MULTILINE)
 OPTION = re.compile(r'([\w-]+)="([^"]*)"')
 FENCE = re.compile(r"^[ ]*(`{3,}|~{3,}).*?^[ ]*\1[ ]*$", re.MULTILINE | re.DOTALL)
+
+# Stand-ins for components that draw nothing the playground can show.
+TILE_ICONS = {
+    "fragment": "group",
+    "image": "image",
+    "image-background": "wallpaper",
+    "keyboard-avoiding-view": "keyboard",
+    "refresh-control": "refresh-cw",
+    "safe-area-view": "smartphone",
+    "status-bar": "signal",
+    "strict-mode": "shield-check",
+    "web-view": "globe",
+}
 
 _sources: dict[str, tuple[str, str, str]] = {}
 
@@ -65,7 +88,21 @@ def on_page_markdown(markdown: str, page: Any, config: Any, files: Any) -> str:
     def expand(match: re.Match[str]) -> str:
         return _live_block(match, page, files)
 
-    return LIVE.sub(expand, markdown)
+    markdown = LIVE.sub(expand, markdown)
+    markdown = GALLERY.sub(lambda match: _gallery(match["names"].split(), page, files), markdown)
+    if page.file.src_uri == "api/pythonnative.md":
+        listed = {name for match in API.finditer(markdown) for name in match["names"].split()}
+        for name in sorted(set(pythonnative.__all__) - listed):
+            log.warning("pythonnative.%s isn't listed in docs/api/pythonnative.md", name)
+    if page.file.src_uri == "api/component-properties.md":
+        listed = set(re.findall(r"`(\w+)`", markdown))
+        for name in sorted(set(pythonnative.Style.__annotations__) - listed):
+            log.warning("Style property %s isn't described in %s", name, page.file.src_uri)
+    if page.file.src_uri == "api/cli.md":
+        for name in sorted(set(_commands()) - {match["command"] for match in CLI.finditer(markdown)}):
+            log.warning("pn %s isn't documented in docs/api/cli.md", name)
+    markdown = CLI.sub(lambda match: _command(match["command"]), markdown)
+    return API.sub(lambda match: _api_table(match["names"].split()), markdown)
 
 
 def on_post_build(config: Any) -> None:
@@ -127,6 +164,8 @@ def _live_block(match: re.Match[str], page: Any, files: Any) -> str:
     lines = [
         f'<div class="pn-live" data-name="{name}" data-height="{height}" markdown>',
         "",
+        '<div class="pn-live__box" markdown>',
+        "",
         '<div class="pn-live__code" markdown>',
         "",
         "```python" + (f' title="{options["title"]}"' if "title" in options else ""),
@@ -142,11 +181,107 @@ def _live_block(match: re.Match[str], page: Any, files: Any) -> str:
         "</div>",
         "",
         "</div>",
+        "",
+        "</div>",
     ]
     indent = match["indent"]
     # The fence's own lines already carry the indentation; the wrapper needs it added.
-    body = set(range(5, 5 + len(code.rstrip("\n").split("\n"))))
+    body = set(range(7, 7 + len(code.rstrip("\n").split("\n"))))
     return "\n".join(line if index in body or not line else indent + line for index, line in enumerate(lines))
+
+
+def _gallery(names: list[str], page: Any, files: Any) -> str:
+    """Tiles for component pages: each page's screenshot, title, and first sentence."""
+    folder = posixpath.dirname(page.file.src_uri) or "."
+    tiles = []
+    for name in names:
+        source = (ROOT / "docs" / "api" / "components" / f"{name}.md").read_text(encoding="utf-8")
+        title = source.split("\n", 1)[0].removeprefix("# ")
+        images = []
+        for scheme in ("light", "dark"):
+            screen = f"assets/screens/component-{name}-{scheme}.webp"
+            if files.get_file_from_path(screen) is not None:
+                link = f"{posixpath.relpath(screen, folder)}#only-{scheme}"
+                images.append(f'![]({link}){{ width="320" loading=lazy }}')
+        stage = (
+            " ".join(images)
+            or f'<svg viewBox="0 0 24 24" aria-hidden="true">{_icon(TILE_ICONS.get(name, "image"))}</svg>'
+        )
+        empty = "" if images else " pn-tile__stage--empty"
+        tiles.append(
+            f'<a class="pn-tile" href="{name}/" markdown="span">'
+            f'<span class="pn-tile__stage{empty}">{stage}</span>'
+            f'<span class="pn-tile__name">{title}</span>'
+            f'<span class="pn-tile__text">{_summary(source).split(". ")[0].rstrip(".")}.</span></a>'
+        )
+    return '<div class="pn-gallery" markdown>\n\n' + "\n".join(tiles) + "\n\n</div>"
+
+
+@functools.cache
+def _commands() -> dict[str, Any]:
+    actions = pn_cli._build_parser()._actions
+    return next(action.choices for action in actions if isinstance(action, argparse._SubParsersAction))
+
+
+def _command(name: str) -> str:
+    """A `pn` command's usage and options, from its own argument parser."""
+    parser = _commands()[name]
+    usage, rows = [f"pn {name}"], []
+    for action in parser._actions:
+        if isinstance(action, argparse._HelpAction):
+            continue
+        metavar = action.metavar or action.dest
+        if action.option_strings:
+            takes = "" if action.nargs == 0 else f" {metavar.upper().replace('_', '-')}"
+            label = ", ".join(f"`{option}{takes}`" for option in reversed(action.option_strings))
+            usage += [] if "[options]" in usage else ["[options]"]
+        else:
+            shown = "|".join(action.choices) if action.choices else metavar + ("..." if action.nargs == "*" else "")
+            optional = action.nargs in ("?", "*")
+            usage.append(f"[{shown}]" if optional else f"{{{shown}}}" if action.choices else shown)
+            label = f"`{metavar}`"
+        text = html.escape(action.help or "", quote=False)
+        text = re.sub(r"'(pn [a-z ]+)'", r"`\1`", text) or f"Default: `{action.default}`"
+        text = re.sub(r"(?<![\w`-])(--[a-z][a-z-]*|\^\S+\$)", r"`\1`", text)
+        rows.append(f"| {label} | {text} |")
+    lines = ["```text", " ".join(usage), "```"]
+    if rows:
+        lines += ["", '<div class="pn-names" markdown>', "", "| Argument | |", "| --- | --- |", *rows, "", "</div>"]
+    return "\n".join(lines)
+
+
+@functools.cache
+def _package() -> Any:
+    return griffe.load("pythonnative", search_paths=[str(PACKAGE.parent)], docstring_parser="google")
+
+
+def _api_table(names: list[str]) -> str:
+    """A table linking each public name to its entry, with its docstring's first sentence."""
+    rows = []
+    for name in names:
+        item = _package()[name]
+        item = item.final_target if item.is_alias else item
+        if item.is_module and name in item.members and not item.is_package:
+            item = item[name]  # `component` and `style` share their names with their modules.
+        text = item.docstring.value if item.docstring else ""
+        if not text and item.is_attribute and item.value is not None:
+            text = str(item.value)
+        summary = re.split(r"(?<=[.:]) |\n\n|\n(?=[A-Z])", " ".join(text.split("\n\n")[0].split()))[0]
+        if not summary:
+            log.warning("pythonnative.%s has no docstring to summarize", name)
+        summary = re.sub(r" \((RFC \d+)\)", "", summary.replace("``", "`").replace("|", "\\|")).rstrip(".:")
+        path = item.path if item.path.endswith(f"{name}.{name}") else f"pythonnative.{name}"
+        rows.append(f"| [`{name}`][{path}] | {summary} |")
+    return '<div class="pn-names" markdown>\n\n| Name | |\n| --- | --- |\n' + "\n".join(rows) + "\n\n</div>"
+
+
+def _icon(name: str) -> str:
+    """A bundled icon's shapes as SVG markup."""
+    shapes = []
+    for shape in icon_shapes(name):
+        attributes = " ".join(f'{key}="{value}"' for key, value in shape.items() if key != "kind")
+        shapes.append(f"<{shape['kind']} {attributes}/>")
+    return "".join(shapes)
 
 
 def _summary(markdown: str) -> str:

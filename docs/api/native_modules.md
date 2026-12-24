@@ -1,137 +1,28 @@
-# Native modules
+# Device APIs
 
-Cross-platform wrappers around device APIs that are not part of the
-view tree and that every app gets: file I/O, clipboard, share sheet,
-deep links, permissions, connectivity, secure storage, battery, haptics,
-and the React Native core set of `Keyboard`, `Dimensions`, `PixelRatio`,
-`Device`, `Localization`, and `AccessibilityInfo`. Each module is a Swift
-and a Kotlin class registered by name in the native runtime; the Python
-classes below are facades that call them through
-[`native_module`][pythonnative.native_modules.registry.native_module],
-with a Python implementation registered for the desktop and tests.
+Clipboard, haptics, files, permissions, and the other device features that every
+app has. Import nothing extra: each one is a class on `pythonnative`.
 
-The camera, location, notifications, biometrics, and other hardware
-features aren't here. They're opt-in
-[capabilities](../guides/capabilities/index.md), with their own pages in
-this reference.
+```python
+import pythonnative as pn
 
-Return values are frozen dataclasses
-([`DeviceInfo`][pythonnative.DeviceInfo], [`Locale`][pythonnative.Locale],
-[`KeyboardEvent`][pythonnative.KeyboardEvent], ...).
 
-Readers of OS state are synchronous; anything that shows UI or waits on
-the OS is a coroutine. Failures raise
-[`NativeModuleError`][pythonnative.native_modules.NativeModuleError];
-for example `SecureStore.set_item` and `delete_item` raise when the
-native side reports a failed write or delete. For the call-site
-patterns, the reactive hooks (`use_app_state`, `use_net_info`,
-`use_locales`, `use_screen_reader_enabled`, `use_reduce_motion`), and
-the runtime coroutines are scheduled on, see the
-[Native modules guide](../guides/native-modules.md) and the
-[Async + data guide](../guides/async.md).
+async def copy_invite(code: str) -> None:
+    pn.Clipboard.set_string(code)
+    pn.Haptics.notification("success")
+    await pn.Share.share(message=f"Join with {code}")
+```
 
-## Registry
+Reading a value is an ordinary call. Anything that waits for the system or shows UI
+is a coroutine, so `await` it. A failure on the native side raises
+[`NativeModuleError`][pythonnative.native_modules.NativeModuleError].
 
-::: pythonnative.native_modules.registry
-    options:
-      show_root_heading: false
-      show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
-
-## Desktop implementations
-
-::: pythonnative.native_modules.fallback
-    options:
-      show_root_heading: false
-      show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
+The camera, location, notifications, and other hardware features are
+[capabilities](../guides/capabilities/index.md), which you turn on separately.
 
 ## Accessibility info
 
 ::: pythonnative.native_modules.accessibility_info
-    options:
-      show_root_heading: false
-      show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
-
-## Keyboard
-
-::: pythonnative.native_modules.keyboard
-    options:
-      show_root_heading: false
-      show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
-
-## Dimensions and pixel ratio
-
-::: pythonnative.native_modules.dimensions
-    options:
-      show_root_heading: false
-      show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
-
-## Device
-
-::: pythonnative.native_modules.device
-    options:
-      show_root_heading: false
-      show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
-
-## Localization
-
-::: pythonnative.native_modules.localization
-    options:
-      show_root_heading: false
-      show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
-
-## File system
-
-::: pythonnative.native_modules.file_system
-    options:
-      show_root_heading: false
-      show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
-
-## Clipboard
-
-::: pythonnative.native_modules.clipboard
-    options:
-      show_root_heading: false
-      show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
-
-## Share
-
-::: pythonnative.native_modules.share
-    options:
-      show_root_heading: false
-      show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
-
-## Linking
-
-::: pythonnative.native_modules.linking
-    options:
-      show_root_heading: false
-      show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]
-
-## Permissions
-
-::: pythonnative.native_modules.permissions
     options:
       show_root_heading: false
       show_root_toc_entry: false
@@ -147,9 +38,99 @@ the runtime coroutines are scheduled on, see the
       members_order: source
       filters: ["!^_"]
 
+## Battery
+
+::: pythonnative.native_modules.battery
+    options:
+      show_root_heading: false
+      show_root_toc_entry: false
+      members_order: source
+      filters: ["!^_"]
+
+## Clipboard
+
+::: pythonnative.native_modules.clipboard
+    options:
+      show_root_heading: false
+      show_root_toc_entry: false
+      members_order: source
+      filters: ["!^_"]
+
+## Device
+
+::: pythonnative.native_modules.device
+    options:
+      show_root_heading: false
+      show_root_toc_entry: false
+      members_order: source
+      filters: ["!^_"]
+
+## Dimensions and pixel ratio
+
+::: pythonnative.native_modules.dimensions
+    options:
+      show_root_heading: false
+      show_root_toc_entry: false
+      members_order: source
+      filters: ["!^_"]
+
+## File system
+
+::: pythonnative.native_modules.file_system
+    options:
+      show_root_heading: false
+      show_root_toc_entry: false
+      members_order: source
+      filters: ["!^_"]
+
+## Haptics
+
+::: pythonnative.native_modules.haptics
+    options:
+      show_root_heading: false
+      show_root_toc_entry: false
+      members_order: source
+      filters: ["!^_"]
+
+## Keyboard
+
+::: pythonnative.native_modules.keyboard
+    options:
+      show_root_heading: false
+      show_root_toc_entry: false
+      members_order: source
+      filters: ["!^_"]
+
+## Linking
+
+::: pythonnative.native_modules.linking
+    options:
+      show_root_heading: false
+      show_root_toc_entry: false
+      members_order: source
+      filters: ["!^_"]
+
+## Localization
+
+::: pythonnative.native_modules.localization
+    options:
+      show_root_heading: false
+      show_root_toc_entry: false
+      members_order: source
+      filters: ["!^_"]
+
 ## Network connectivity
 
 ::: pythonnative.native_modules.net_info
+    options:
+      show_root_heading: false
+      show_root_toc_entry: false
+      members_order: source
+      filters: ["!^_"]
+
+## Permissions
+
+::: pythonnative.native_modules.permissions
     options:
       show_root_heading: false
       show_root_toc_entry: false
@@ -165,27 +146,39 @@ the runtime coroutines are scheduled on, see the
       members_order: source
       filters: ["!^_"]
 
-## Battery
+## Share
 
-::: pythonnative.native_modules.battery
+::: pythonnative.native_modules.share
     options:
       show_root_heading: false
       show_root_toc_entry: false
       members_order: source
       filters: ["!^_"]
 
-## Haptics & vibration
+## Writing your own
 
-::: pythonnative.native_modules.haptics
+What these classes are built on. [Native modules](../guides/native-modules.md) shows
+how to add one in Swift and Kotlin.
+
+::: pythonnative.native_modules.registry
     options:
       show_root_heading: false
       show_root_toc_entry: false
       members_order: source
       filters: ["!^_"]
 
-## Next steps
+### Off-device implementations
 
-- See guidance and permission setup in [Native modules guide](../guides/native-modules.md).
-- Enable a device feature: [Capabilities](../guides/capabilities/index.md).
-- Accessibility settings and hooks: [Platform & Accessibility](../guides/platform-accessibility.md#accessibility-settings-accessibilityinfo).
-- Write your own: [Native modules guide](../guides/native-modules.md#writing-your-own-native-module).
+What runs in tests and on a computer, where there's no device to ask.
+
+::: pythonnative.native_modules.fallback
+    options:
+      show_root_heading: false
+      show_root_toc_entry: false
+      members_order: source
+      filters: ["!^_"]
+
+## See also
+
+- [Native modules](../guides/native-modules.md): call your own Swift and Kotlin
+- [Permissions](../guides/permissions.md): ask before you use a protected feature

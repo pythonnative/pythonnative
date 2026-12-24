@@ -1,5 +1,10 @@
 # Native views
 
+!!! note "Internal"
+
+    Apps don't need this module, and it can change in any release. It's documented
+    for contributors and for tools that build on PythonNative.
+
 The boundary between PythonNative's element tree and concrete native
 widgets. Each commit's diff is expressed as a flat list of
 [mutation ops](mutations.md) referencing integer tags, applied through a

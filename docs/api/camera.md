@@ -1,12 +1,17 @@
 # Camera
 
-The `camera` capability shows the system camera screen or a live preview you
-control. See the [Camera guide](../guides/capabilities/camera.md) for setup and
-platform differences.
+Take photos and videos with the system camera, or build your own camera screen. It's an opt-in [capability](../guides/capabilities/index.md), so turn it on in
+`pythonnative.toml` first:
+
+```toml title="pythonnative.toml"
+[plugins]
+use = ["camera"]
+```
+
+The [camera guide](../guides/capabilities/camera.md) covers permissions, platform
+differences, and complete examples.
 
 ::: pythonnative.camera
     options:
       show_root_heading: false
       show_root_toc_entry: false
-      members_order: source
-      filters: ["!^_"]

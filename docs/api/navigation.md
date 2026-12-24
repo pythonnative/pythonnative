@@ -1,20 +1,17 @@
 # Navigation
 
-Typed stack, tab, and drawer navigators. Screens are components whose
-parameters are their route params, listed in module-level
-[`StackNavigator`][pythonnative.StackNavigator],
-[`TabNavigator`][pythonnative.TabNavigator], and
-[`DrawerNavigator`][pythonnative.DrawerNavigator] values with
-[`Screen`][pythonnative.Screen] and [`Group`][pythonnative.Group]. A
-[`NavigationContainer`][pythonnative.NavigationContainer] renders the
-root navigator and derives deep links from each screen's `path`.
-Screens navigate through the [`Navigation`][pythonnative.Navigation]
-handle from [`use_navigation`][pythonnative.use_navigation]
-(`nav.push(ItemScreen(id=42))`) and set their options with
-[`use_screen_options`][pythonnative.use_screen_options]. Code outside
-the tree navigates through a
-[`NavigationRef`][pythonnative.NavigationRef]. Navigator chrome takes
-its colors from the app [`Theme`][pythonnative.Theme].
+Stacks, tabs, and drawers of screens. A screen is a component whose parameters are
+its route's parameters, so moving to one looks like calling it:
+`nav.push(ItemScreen(id=42))`.
+
+| To | Use |
+| --- | --- |
+| Define screens | [`StackNavigator`][pythonnative.StackNavigator], [`TabNavigator`][pythonnative.TabNavigator], [`DrawerNavigator`][pythonnative.DrawerNavigator] |
+| Render them, and accept deep links | [`NavigationContainer`][pythonnative.NavigationContainer] |
+| Move between them | [`use_navigation`][pythonnative.use_navigation] |
+| Set a title or header buttons | [`use_screen_options`][pythonnative.use_screen_options] |
+| React to a screen appearing | [`use_focus_effect`][pythonnative.use_focus_effect] |
+| Navigate from outside a component | [`NavigationRef`][pythonnative.NavigationRef] |
 
 ::: pythonnative.navigation
     options:
@@ -99,8 +96,7 @@ its colors from the app [`Theme`][pythonnative.Theme].
       members_order: source
       filters: ["!^_"]
 
-## Next steps
+## See also
 
-- See worked examples in the [Navigation guide](../guides/navigation.md).
-- Test flows without a device using
-  [`FakeHost`][pythonnative.testing.FakeHost].
+- [Navigation](../guides/navigation.md): build each kind of navigator, step by step
+- [Testing](../guides/testing.md): test a flow without a device
