@@ -22,6 +22,7 @@ import os
 import sys
 import tempfile
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -72,6 +73,10 @@ def examples() -> dict[str, tuple[str, int]]:
     return found
 
 
+# An example's name, code, frame query, and window size.
+Job = tuple[str, str, str, tuple[int, int]]
+
+
 def capture(page: Page, base: str, code: str, query: str, size: tuple[int, int], settle: int) -> bytes:
     """Run ``code`` in the playground runtime and return a screenshot of it.
 
@@ -87,7 +92,9 @@ def capture(page: Page, base: str, code: str, query: str, size: tuple[int, int],
     )
     page.wait_for_function("messages.some((m) => ['running', 'fatal', 'error'].includes(m.type))", timeout=60_000)
     page.wait_for_timeout(settle)
-    errors = page.evaluate("messages.filter((m) => m.type === 'error' || m.type === 'fatal').map((m) => m.text)")
+    errors = page.evaluate(
+        "messages.filter((m) => m.type === 'error' || m.type === 'fatal').map((m) => m.text || m.type)"
+    )
     warnings = page.evaluate("messages.filter((m) => /\\[PN\\] WARN/.test(m.text || '')).map((m) => m.text)")
     if errors or warnings:
         raise RuntimeError("\n".join([*errors, *warnings]))
@@ -111,6 +118,7 @@ def main() -> int:
     parser.add_argument("names", nargs="*", help="examples to capture (default: all, plus the home page's phone)")
     parser.add_argument("--pyodide", type=Path, help="an unpacked pyodide npm package to use instead of the CDN")
     parser.add_argument("--settle", type=int, default=900, help="milliseconds to wait before each picture")
+    parser.add_argument("--workers", type=int, default=4, help="how many browsers to run at once")
     parser.add_argument("--check", action="store_true", help="only run the examples; don't write pictures")
     options = parser.parse_args()
 
@@ -118,7 +126,9 @@ def main() -> int:
     unknown = set(options.names) - set(catalog) - {"habits-phone"}
     if unknown:
         parser.error(f"no live example named {', '.join(sorted(unknown))}")
-    jobs = [(name, code, f"width=320&height={height}", (320, height)) for name, (code, height) in catalog.items()]
+    jobs: list[Job] = [
+        (name, code, f"width=320&height={height}", (320, height)) for name, (code, height) in catalog.items()
+    ]
     habits = (DOCS / "_site" / "apps" / "habits.py").read_text(encoding="utf-8")
     jobs.append(("habits-phone", habits, "device=iphone-15", (455, 914)))
     if options.names:
@@ -134,33 +144,41 @@ def main() -> int:
             headers={"access-control-allow-origin": "*"},
         )
 
-    failed = []
-    with tempfile.TemporaryDirectory() as folder, sync_playwright() as playwright:
+    def run(base: str, share: list[Job]) -> list[str]:
+        """Run some of the examples in a browser of their own; returns the ones that failed."""
+        failed = []
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(executable_path=os.environ.get("CHROME_BIN") or None)
+            context = browser.new_context(device_scale_factor=2)
+            if options.pyodide:
+                context.route(f"{CDN}*/**", from_disk)
+            for name, code, query, size in share:
+                print(name, flush=True)
+                for scheme in ("light",) if options.check else ("light", "dark"):
+                    page = context.new_page()
+                    try:
+                        png = capture(page, base, code, f"{query}&scheme={scheme}", size, options.settle)
+                    except Exception as error:
+                        failed.append(name)
+                        messages = json.dumps(page.evaluate("messages"), indent=1)[-3000:]
+                        print(f"{name} FAILED ({scheme}): {error}\n{messages}", flush=True)
+                        break
+                    finally:
+                        page.close()
+                    if not options.check:
+                        save(f"{name}-{scheme}", png)
+            browser.close()
+        return failed
+
+    with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(options.workers) as pool:
         hooks.build_runtime(Path(folder) / "runtime")
         (Path(folder) / "runtime" / "host.html").write_text(HOST, encoding="utf-8")
         handler = functools.partial(Handler, directory=str(Path(folder) / "runtime"))
         server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         base = f"http://127.0.0.1:{server.server_address[1]}"
-        browser = playwright.chromium.launch(executable_path=os.environ.get("CHROME_BIN") or None)
-        context = browser.new_context(device_scale_factor=2)
-        if options.pyodide:
-            context.route(f"{CDN}*/**", from_disk)
-        for name, code, query, size in jobs:
-            print(name)
-            for scheme in ("light",) if options.check else ("light", "dark"):
-                page = context.new_page()
-                try:
-                    png = capture(page, base, code, f"{query}&scheme={scheme}", size, options.settle)
-                except Exception as error:
-                    failed.append(name)
-                    print(f"  FAILED ({scheme}): {error}\n{json.dumps(page.evaluate('messages'), indent=1)[-3000:]}")
-                    break
-                finally:
-                    page.close()
-                if not options.check:
-                    save(f"{name}-{scheme}", png)
-        browser.close()
+        shares = [jobs[start :: options.workers] for start in range(options.workers)]
+        failed = [name for names in pool.map(functools.partial(run, base), shares) for name in names]
         server.shutdown()
     if failed:
         print(f"{len(failed)} of {len(jobs)} examples failed: {', '.join(failed)}")
