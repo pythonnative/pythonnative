@@ -1701,9 +1701,9 @@ def use_window_dimensions() -> WindowDimensions:
         A [`WindowDimensions`][pythonnative.platform_metrics.WindowDimensions]
         named tuple with ``width`` and ``height`` floats in layout
         units (pt on iOS, dp on Android). Both are ``0.0`` until the
-        screen host has run its first layout pass. Being a tuple, it
-        unpacks (``width, height = pn.use_window_dimensions()``) and
-        compares by value.
+        screen host has run its first layout pass. It also has the
+        user's text size as ``font_scale`` and the pixel density as
+        ``scale``.
 
     Raises:
         RuntimeError: If called outside a ``@component`` function.

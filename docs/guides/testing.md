@@ -319,7 +319,12 @@ def test_columns_share_the_width() -> None:
     assert screen.get_by_test_id("main").frame == (110, 0, 200, 50)
 ```
 
-The screen is 390 by 844 points unless you pass `viewport=(width, height)`. Text isn't measured:
+The screen is 390 by 844 points unless you pass `viewport=(width, height)`.
+[`use_window_dimensions`][pythonnative.use_window_dimensions] doesn't follow it and returns 0. To test
+a layout that depends on the hook, call `pythonnative.platform_metrics.set_window_dimensions(768, 1024)`
+before you render, and `reset_window_dimensions()` afterward.
+
+ Text isn't measured:
 every `Text` is 60 by 16, however long it is. Set explicit sizes in a test that depends on them, and
 check how text wraps in the preview or on a device.
 

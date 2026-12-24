@@ -164,7 +164,8 @@ def Card() -> pn.Node:
 ```
 
 The mark is how a release build finds the functions to compile. The rule checks functions defined in
-the same file.
+the same file. It doesn't look at `on_finish=`, where an unmarked function works in development and
+fails in a release build, so mark that one yourself.
 
 ### PN203: shared values aren't read during render
 

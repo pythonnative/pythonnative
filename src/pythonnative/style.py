@@ -114,9 +114,9 @@ LAYOUT_STYLE_KEYS = frozenset(
 class DynamicColor(TypedDict):
     """A color pair resolved against the current color scheme.
 
-    Every renderer (iOS, Android, and the browser preview) picks
-    ``light`` or ``dark`` when the style is applied and switches when
-    the appearance changes.
+    Every renderer picks ``light`` or ``dark`` when the style is applied.
+    iOS and the browser preview also switch when the appearance changes.
+    Android does so the next time the view's style changes.
     """
 
     light: str
@@ -209,9 +209,9 @@ class AccessibilityAction(TypedDict):
     Passed via ``accessibility_actions=[...]``; the view's
     ``on_accessibility_action`` callback receives the action ``name``.
     The standard names ``"activate"``, ``"increment"``, ``"decrement"``,
-    ``"longpress"``, ``"magicTap"``, and ``"escape"`` map to the
-    platform's built-in actions; any other name is a custom action
-    announced with ``label``.
+    ``"longpress"``, ``"magicTap"``, and ``"escape"`` map to Android's
+    built-in actions. Any other name, and every name on iOS, is a custom
+    action announced with ``label``.
 
     Attributes:
         name: Identifier reported to ``on_accessibility_action``.

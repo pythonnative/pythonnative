@@ -200,9 +200,10 @@ def Suspense(
     Two timing behaviors, matching React:
 
     - **Initial mount**: the fallback shows until the content is ready.
-    - **Updates**: a component that's already on screen and suspends
-      again (its dependencies changed) keeps its previous content
-      visible and re-renders when ready; there's no fallback flash.
+    - **Updates**: a component that suspends again because its own state
+      changed keeps its previous content visible until it's ready. One
+      that suspends because its parent rendered it with new props shows
+      the fallback.
 
     Args:
         *children: Subtree to wrap (the async content).

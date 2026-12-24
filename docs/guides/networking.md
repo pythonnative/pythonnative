@@ -196,7 +196,7 @@ async def download(url: str, name: str) -> Path:
 
 Canceling this one does stop the transfer: the connection closes when the loop ends for any reason.
 To show progress, add up the chunks and compare the sum with `response.headers["Content-Length"]`,
-if the server sends it. `await response.read()` collects the rest in one go, and
+if the server sends it. Header names are matched exactly, including their case. `await response.read()` collects the rest in one go, and
 `await response.close()` gives up on it.
 
 [`FileSystem.path`][pythonnative.native_modules.file_system.FileSystem.path] gives a place in the

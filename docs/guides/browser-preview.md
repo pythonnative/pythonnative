@@ -56,7 +56,7 @@ Expect these to differ:
 - **Text.** The page uses your browser's system font, so lines can break in different places than
   with San Francisco or Roboto.
 - **Controls.** `Switch`, `Slider`, `Picker`, `DatePicker`, and alerts are HTML versions of the
-  native ones.
+  native ones. A `Switch` can sit too low in its row, and one inside a `Pressable` doesn't respond.
 - **Gestures.** You have one pointer, a mouse or trackpad, so pinches and rotations have to be
   tried on a device. iOS also uses its own gesture recognizers.
 - **`WebView`.** It's an `<iframe>`, and many sites refuse to load in one.
