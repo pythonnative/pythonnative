@@ -155,3 +155,8 @@
   .pn-tile__name { padding-inline: 0.6rem; font-size: 0.72rem; line-height: 1.35; }
   .pn-tile__text { padding-inline: 0.6rem; font-size: 0.62rem; }
 }
+
+@media print {
+  .md-typeset .pn-live__bar, .md-typeset .pn-editor__input, .md-typeset .pn-output { display: none; }
+  .md-typeset .pn-editor > code.md-code__content { white-space: pre-wrap !important; overflow: visible !important; width: auto !important; min-width: 0 !important; }
+}

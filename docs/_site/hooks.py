@@ -67,6 +67,7 @@ TILE_ICONS = {
 }
 
 _sources: dict[str, tuple[str, str, str]] = {}
+_sections: list[tuple[str, list[Any]]] = []
 
 
 # Attributes on `<code>` mean a fence, so this leaves those alone.
@@ -79,6 +80,16 @@ def on_config(config: Any) -> Any:
     config.extra["release"] = project["version"]
     config.extra["showcase"] = Markup((Path(__file__).parent / "apps" / "habits.py").read_text(encoding="utf-8"))
     return config
+
+
+def on_nav(nav: Any, config: Any, files: Any) -> Any:
+    """Remember the order of the pages for ``llms.txt``."""
+
+    def pages(item: Any) -> list[Any]:
+        return [page for child in item.children for page in pages(child)] if item.children else [item]
+
+    _sections[:] = [(item.title or "", pages(item)) for item in nav.items]
+    return nav
 
 
 def on_page_markdown(markdown: str, page: Any, config: Any, files: Any) -> str:
@@ -368,11 +379,19 @@ def _publish_sources(site: Path, config: Any) -> None:
         "Each page below is also published as Markdown: add `index.md` to its URL.",
         "",
     ]
-    for uri, (url, description, markdown) in _sources.items():
-        folder = site / posixpath.relpath(url, config.site_url) if url.startswith("http") else site / url
-        if folder.is_dir():
-            (folder / "index.md").write_text(markdown, encoding="utf-8")
-        title = next((line[2:].strip() for line in markdown.splitlines() if line.startswith("# ")), uri)
-        lines.append(f"- [{title}]({url}): {description}" if description else f"- [{title}]({url})")
-    lines += ["", f"- [API reference]({config.site_url}api/pythonnative/): Every public name, by module."]
+    for section, pages in _sections:
+        listed = [page for page in pages if page.file and page.file.src_uri in _sources]
+        if listed:
+            lines += [f"## {section or listed[0].title}", ""]
+            lines += [_publish_source(site, config, page) for page in listed] + [""]
+    lines += ["## API reference", "", f"- [Overview]({config.site_url}api/pythonnative/): Every public name, by module."]
     (site / "llms.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _publish_source(site: Path, config: Any, page: Any) -> str:
+    """Write one page's Markdown, and return its line in ``llms.txt``."""
+    url, description, markdown = _sources[page.file.src_uri]
+    folder = site / posixpath.relpath(url, config.site_url) if url.startswith("http") else site / url
+    if folder.is_dir():
+        (folder / "index.md").write_text(markdown, encoding="utf-8")
+    return f"- [{page.title}]({url}): {description}" if description else f"- [{page.title}]({url})"

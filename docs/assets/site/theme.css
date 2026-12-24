@@ -287,7 +287,9 @@ html .md-footer-meta.md-typeset a:hover { color: var(--md-default-fg-color); }
 .md-typeset .pn-404__links { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; }
 
 @media print {
-  .pn-live__device, .pn-live__bar { display: none; }
+  .md-typeset pre > code { white-space: pre-wrap; overflow: visible; }
+  .md-typeset pre { break-inside: auto; }
+  h2, h3 { break-after: avoid; }
 }
 
 /* The kind of symbol is a hint beside its name, not part of the heading. */

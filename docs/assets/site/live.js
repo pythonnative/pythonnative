@@ -425,6 +425,17 @@ function describe() {
   for (const box of document.querySelectorAll(".md-typeset__scrollwrap")) reachable.observe(box);
 }
 
+// Paper is white, so a page in dark mode prints in light mode.
+let printed = null;
+addEventListener("beforeprint", () => {
+  printed ??= document.body.dataset.mdColorScheme;
+  document.body.dataset.mdColorScheme = "default";
+});
+addEventListener("afterprint", () => {
+  if (printed) document.body.dataset.mdColorScheme = printed;
+  printed = null;
+});
+
 // -- page lifecycle -------------------------------------------------------------------
 
 function mount() {
