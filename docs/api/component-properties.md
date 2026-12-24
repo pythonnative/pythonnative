@@ -95,7 +95,7 @@ covers the parent.
 | --- | --- | --- |
 | `display` | `"flex"` (default), `"none"` | `"none"` hides the view and gives its space back, but keeps its state. |
 | `opacity` | 0 to 1 | Fades the view and its children together. |
-| `overflow` | `"visible"`, `"hidden"`, `"scroll"` | `"hidden"` clips children to the view's bounds. To scroll, use a [`ScrollView`](components/scroll-view.md). |
+| `overflow` | `"visible"`, `"hidden"`, `"scroll"` | `"hidden"` clips children to the view's bounds. On Android, a child that sticks out is also cut off unless its container [asks for it](../guides/layout.md#place-things-on-top-of-each-other). To scroll, use a [`ScrollView`](components/scroll-view.md). |
 | `pointer_events` | `"auto"` (default), `"none"`, `"box_none"`, `"box_only"` | Who receives touches: everyone, no one, only the children, or only the view. |
 
 ## Color and borders

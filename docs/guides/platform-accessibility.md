@@ -61,6 +61,10 @@ control you build from a [`Pressable`][pythonnative.Pressable] or a
 - **`accessibility_label`** says what to read there. iOS doesn't build one from
   the text inside.
 
+!!! warning "Use a `Button` for actions that matter on Android"
+    TalkBack's double tap and a keyboard's Enter key don't run a `Pressable`'s `on_press` on Android
+    yet. A `Button` works with both, so give any important action one.
+
 Add an `accessibility_hint` only when the result of an action isn't obvious from
 its label, such as "Opens the camera". iOS reads it after a pause, and Android
 adds it to the end of the label.
@@ -112,8 +116,9 @@ def Plans() -> pn.Node:
 ```
 
 Roles that iOS and Android both understand include `button`, `link`, `image`,
-`search`, `header`, `checkbox`, and `adjustable`. Built-in controls such as
-`Button` and `Checkbox` already have theirs.
+`search`, `checkbox`, and `adjustable`. Mark titles with `header`, which lets
+people jump between them. Only VoiceOver does that so far. Built-in controls such
+as `Button` and `Checkbox` already have their roles.
 
 An [`AccessibilityState`][pythonnative.AccessibilityState] can hold `disabled`,
 `selected`, `checked`, `busy`, and `expanded`. `Pressable(disabled=True)` sets

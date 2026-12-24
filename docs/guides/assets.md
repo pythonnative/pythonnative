@@ -1,219 +1,300 @@
-# Assets, Fonts, Icons, and Vector Graphics
+# Images, fonts, and icons
 
-Files your app ships with (images, fonts, SVGs, data) live under
-`app/assets/`. PythonNative bundles that folder into the iOS app bundle and
-the Android APK, serves it in the browser preview, and syncs changes to a
-connected device during `pn start`. In code, every asset is addressed by
-its path relative to `app/assets/`:
+Put the files your app ships with in `app/assets/`, and refer to them by their path in that folder.
+Images, fonts, SVGs, and data files all work this way on iOS, on Android, and in the browser
+preview, with nothing to register.
 
 ```python
 import pythonnative as pn
 
-logo = pn.asset("images/logo.png")
-pn.Image(source=logo, style=pn.style(width=120, height=40))
+pn.Image(pn.asset("images/logo.png"), style=pn.style(width=120, height=40))
 ```
 
-Nothing is configured per platform, and no platform tooling (asset
-catalogs, `res/drawable-*` folders) is involved.
+Icons don't need files at all. More than a thousand come with PythonNative, and you can draw your
+own shapes:
 
-## Bundled images
+```python live="assets-icons" height="130" alt="Six icons: a house, a magnifying glass, a filled red heart, a bell, a map pin, and a gear"
+import pythonnative as pn
 
-```text
-app/
-└── assets/
-    └── images/
-        ├── logo.png
-        ├── logo@2x.png
-        └── logo@3x.png
+
+@pn.component
+def App() -> pn.Node:
+    return pn.Row(
+        pn.Icon("house"),
+        pn.Icon("search", stroke_width=1.5),
+        pn.Icon("heart", color="#D92D20", fill="#D92D20"),
+        pn.Icon("bell", color="#E5B32A"),
+        pn.Icon("map-pin", color="#0287C3", size=32),
+        pn.Icon("settings", size=32),
+        style=pn.style(flex=1, gap=18, align_items="center", justify_content="center"),
+    )
 ```
 
-`pn.asset("images/logo.png")` resolves to the density variant closest to
-the screen: an exact `@2x` match on a 2x display, otherwise the next
-denser file (so the image is downsampled rather than upsampled),
-otherwise the densest one available. The logical size of the image is
-always the size of the `1x` file, so layout doesn't change from device to
-device.
+## Show an image
 
-`Image` accepts an `Asset` or a string anywhere it takes a source, and
-gains two related props:
+[`Image`][pythonnative.Image] takes a bundled asset, a URL, or a `data:` URI. Give it a size, or a
+width and an `aspect_ratio`, so the layout doesn't jump when a download finishes.
 
 ```python
 pn.Image(
-    source="https://example.com/photo.jpg",
-    default_source=pn.asset("images/placeholder.png"),  # shown while loading, kept on error
-    blur_radius=6,                                       # blur the decoded image
-    style=pn.style(width=200, height=120),
+    "https://example.com/harbor.jpg",
+    scale_type="cover",
+    default_source=pn.asset("images/placeholder.png"),
+    accessibility_label="Boats in the harbor at dawn",
+    style=pn.style(width="100%", aspect_ratio=16 / 9),
 )
 ```
 
-`default_source` must be a local source (an asset, file path, or
-`data:` URI).
+`default_source` is a bundled image to show during the download, and it stays if the download fails.
+`placeholder_color` does the same with a plain color. `on_error` tells you what went wrong. Downloads
+are kept in memory and on disk, so an image that has been shown before appears at once.
 
-### Reading assets from Python
+`scale_type` decides what happens when the image and its frame have different shapes:
 
-`Asset` also works for data files:
+```python live="assets-scale-types" height="400" alt="The same landscape picture in four square frames: cover, contain, stretch, and center"
+import pythonnative as pn
+from pythonnative.style import ScaleType
 
-```python
-config = json.loads(pn.asset("data/config.json").read_text())
-pn.asset("data/optional.json").exists()  # -> bool
+PICTURE = (
+    "data:image/png;base64,"
+    "iVBORw0KGgoAAAANSUhEUgAAAHgAAAA8AgMAAADQw5Y7AAAADFBMVEX2zlOb06h8xOwCh8MCREKDAAAA"
+    "10lEQVR42u2UPQ7CMAyFny0PFZOPwMgxcgmYOUqOwtwDIUZOgZgqlqrEsWsBI1ApaqRPfu85fzQi+xg/"
+    "hqdDii84JniquCX4DqD2uKTRSJfpdR4tFkmrlZZpnf3fWJbiszWYAE2wAJJgBaiNNlhcgoXh1vppvp0H"
+    "t9befKXvwW2JLg4AuGJjq4vZtB1OBlOjAYBH6y3m56KpEXG4hCeG0VXpJ9dAgCgb95oU4hKfZnY1GmAB"
+    "QnN2JRTgsnKVXurbCKrDJo44bJpppWgPAPZhPdcO/5/cr8EPSaoVMBHpatIAAAAASUVORK5CYII="
+)
+
+
+@pn.component
+def Sample(scale: ScaleType) -> pn.Node:
+    colors = pn.use_theme().colors
+    frame = pn.style(width=132, height=132, background_color=colors.border)
+    return pn.Column(
+        pn.Image(PICTURE, scale_type=scale, style=frame),
+        pn.Text(scale, style=pn.style(color=colors.text_secondary)),
+        style=pn.style(gap=6),
+    )
+
+
+@pn.component
+def App() -> pn.Node:
+    return pn.Row(
+        Sample("cover"),
+        Sample("contain"),
+        Sample("stretch"),
+        Sample("center"),
+        style=pn.style(flex_wrap="wrap", gap=16, padding=20),
+    )
 ```
 
-On iOS and in the browser preview the file is read directly. On Android
-the APK's assets have no filesystem path, so `read_bytes()` goes through
-the native `Assets` module. Prefer parsing once (at module import or in a
-`use_memo`) over reading inside a render.
+`"cover"` fills the frame and crops the overflow, which suits photos. `"contain"`, the default, shows the
+whole image. `"stretch"` distorts it to fit, and `"center"` keeps its own size.
 
-### Measuring and prefetching
+To put content on top of an image, use [`ImageBackground`][pythonnative.ImageBackground], which lays
+out its children like a `View`. `tint_color` recolors a single-color image, and `blur_radius` blurs
+it.
 
-[`Images`][pythonnative.Images] measures or warms an image without
-displaying it:
+!!! note "Round images on Android"
+    A `border_radius` rounds an image on iOS, but Android leaves its corners square. Until that
+    changes, export avatars with transparent corners if they have to be round on both.
+
+### Serve sharp images on every screen
+
+Phones pack two or three pixels into each point. Add denser versions of an image next to the
+original, and PythonNative picks the right one:
+
+```text
+app/assets/images/
+├── logo.png        120 x 40 pixels
+├── logo@2x.png     240 x 80 pixels
+└── logo@3x.png     360 x 120 pixels
+```
+
+Your code still says `logo.png`, and the layout treats the image as 120 by 40 points whichever file
+is used. If a density is missing, a denser file is scaled down.
+
+### Load images ahead of time
+
+[`Images`][pythonnative.Images] works with images that aren't on screen yet:
 
 ```python
-size = await pn.Images.get_size(pn.asset("images/hero.png"))   # ImageSize(width, height)
-await pn.Images.prefetch("https://example.com/photo.jpg")      # -> True
+await pn.Images.prefetch("https://example.com/next-photo.jpg")
+size = await pn.Images.get_size(pn.asset("images/map.png"))
 pn.Images.clear_cache()
 ```
 
-Both coroutines run on the framework loop, so they are natural inside an
-`async def` effect or an `async` event handler.
+Prefetching the next photo in a gallery makes it appear without a wait. `get_size` returns the width
+and height, for when you need the proportions before you lay the image out.
 
-## Fonts
+## Use your own fonts { #fonts }
 
-Drop `.ttf` or `.otf` files anywhere under `app/assets/` and refer to them
-by the family name inside the file:
+Drop `.ttf` or `.otf` files into `app/assets/`, then use the font's family name:
 
 ```text
-app/assets/fonts/Inter-Regular.ttf
-app/assets/fonts/Inter-Bold.ttf
-app/assets/fonts/Inter-Italic.ttf
+app/assets/fonts/
+├── Inter-Regular.ttf
+├── Inter-Bold.ttf
+└── Inter-Italic.ttf
 ```
 
 ```python
-pn.Text("Hello", style=pn.style(font_family="Inter", font_weight="700", italic=True))
+heading = pn.style(font_family="Inter", font_weight="700", font_size=28)
 ```
 
-`pn build` parses each font's name and `OS/2` tables and records the
-family, weight, and italic flag in the asset manifest. At runtime the
-closest registered face for `font_family` + `font_weight` + `italic` is
-used; weights that aren't bundled fall back to the nearest one, and a
-family that isn't bundled falls through to the platform's system fonts
-as before. Rich-text spans (`Text` inside `Text`) accept `font_family`
-too.
-
-`pythonnative.assets.font_faces()` lists what the runtime found, which is
-handy in a debug screen.
-
-## Icons
-
-[`Icon`][pythonnative.Icon] renders one of the bundled
-[Lucide](https://lucide.dev) icons (ISC license, included in the wheel)
-as a vector, so it looks the same on every platform:
+The family name comes from inside the file, and it isn't always the file's name. If a font doesn't
+seem to load, list the names PythonNative found:
 
 ```python
-pn.Icon("heart")                                 # 24 pt, label color
-pn.Icon("settings", size=20, color="#6B7280")
-pn.Icon("star", fill="#F59E0B", color="#F59E0B")  # solid variant
-pn.Icon("menu", stroke_width=1.5)
+from pythonnative.assets import font_faces
+
+for face in font_faces():
+    print(face)
 ```
 
-Names are checked at type-check time (`IconName` is a `Literal` of every
-name) and at call time (`KeyError` for an unknown name). Browse the set at
-[lucide.dev/icons](https://lucide.dev/icons). Tab bars take the same
-names:
+Each weight and each italic is a separate file. Text uses the closest one you've bundled, so with
+only the files above, `font_weight="600"` gives you the bold one. A family you haven't bundled is
+looked up among the system's fonts.
+
+`Text` has no app-wide default font. Put yours in the [theme's](styling.md#themes) typography styles,
+and use those for your text.
+
+## Add icons
+
+[`Icon`][pythonnative.Icon] draws an icon from the [Lucide](https://lucide.dev/icons) set by name.
+Your editor completes the names, and a type checker catches one that doesn't exist. Icons are
+vectors, so they're sharp at any size and identical on every platform.
 
 ```python
-Tabs = pn.TabNavigator(
-    pn.Screen(HomeScreen, tab_bar_icon="house"),
-    pn.Screen(ProfileScreen, tab_bar_icon=pn.asset("images/avatar-tab.png")),
-)
+pn.Icon("bell")
+pn.Icon("bell", size=20, color=theme.colors.primary)
+pn.Icon("star", color="#E5B32A", fill="#E5B32A")
 ```
 
-An asset used as a tab icon is drawn as a template image and tinted with
-the tab bar's colors.
+An icon is 24 points in the default text color unless you say otherwise. `fill` colors the inside,
+and `stroke_width` makes the lines heavier or lighter.
 
-## Vector graphics
+An icon that does something needs a [`Pressable`][pythonnative.Pressable] around it and a label for
+screen readers:
 
-[`Svg`][pythonnative.components.Svg] draws a list of shapes from
-[`pythonnative.svg`](../api/graphics.md#svg-shapes-and-parsing) in a single native view:
+```python live="assets-icon-button" height="150" alt="A bookmark icon in a circle that fills in when you press it"
+import pythonnative as pn
+
+
+@pn.component
+def App() -> pn.Node:
+    saved, set_saved = pn.use_state(False)
+    blue = "#04699A"
+    return pn.View(
+        pn.Pressable(
+            pn.Icon("bookmark", size=28, color=blue, fill=blue if saved else None),
+            on_press=lambda: set_saved(not saved),
+            accessibility_label="Remove bookmark" if saved else "Add bookmark",
+            style=pn.style(padding=18, border_radius=32, background_color="#D9EDF9"),
+        ),
+        style=pn.style(flex=1, align_items="center", justify_content="center"),
+    )
+```
+
+[Tabs](navigation.md#add-tabs) take the same names in `tab_bar_icon`. They also accept an image
+from `pn.asset`, and only use its shape: the tab bar supplies the color.
+
+## Draw with SVG
+
+For a logo, load the `.svg` file:
 
 ```python
 from pythonnative import svg
 
-pn.Svg(
-    svg.Circle(cx=32, cy=32, r=28, fill="#FDE68A", stroke="#B45309", stroke_width=4),
-    svg.Path(d="M20 36 q12 14 24 0", stroke="#B45309", stroke_width=4, fill="none"),
-    view_box="0 0 64 64",
-    style=pn.style(width=96, height=96),
-)
+logo = svg.load(pn.asset("images/logo.svg"), style=pn.style(width=96, height=96))
 ```
 
-Shapes: `Path`, `Circle`, `Ellipse`, `Rect`, `Line`, `Polyline`,
-`Polygon`, and `G` groups. Each accepts `fill`, `fill_opacity`,
-`fill_rule`, `stroke`, `stroke_width`, `stroke_opacity`,
-`stroke_linecap`, `stroke_linejoin`, `stroke_dasharray`, `opacity`, and
-`transform` (the SVG `transform` grammar). `"currentColor"` resolves to
-the `Svg`'s `color` style, or the label color.
+The loader reads shapes, groups, colors, strokes, and transforms, which covers most icons and simple
+illustrations. It skips text, gradients, filters, `<use>`, and CSS classes. Before exporting, convert
+text to outlines and set plain fill colors, or use a PNG for artwork that needs the rest.
 
-Exported `.svg` files load with `svg.load`:
+For a drawing that depends on data, build it from shapes. [`Svg`][pythonnative.Svg] scales the
+coordinates in `view_box` to whatever size the view has:
+
+```python live="assets-svg-ring" height="250" alt="A progress ring at 65 percent with plus and minus buttons"
+import math
+
+import pythonnative as pn
+from pythonnative import svg
+
+LENGTH = 2 * math.pi * 40
+
+
+@pn.component
+def App() -> pn.Node:
+    percent, set_percent = pn.use_state(65)
+    colors = pn.use_theme().colors
+    text = pn.style(font_size=30, bold=True, color=colors.text)
+    ring = pn.Svg(
+        svg.Circle(
+            cx=50, cy=50, r=40, stroke=colors.border, stroke_width=10, fill="none"
+        ),
+        svg.Circle(
+            cx=50,
+            cy=50,
+            r=40,
+            stroke="#E5B32A",
+            stroke_width=10,
+            stroke_dasharray=[LENGTH * percent / 100, LENGTH],
+            fill="none",
+            transform="rotate(-90 50 50)",
+        ),
+        view_box="0 0 100 100",
+        style=pn.ABSOLUTE_FILL,
+    )
+    return pn.Column(
+        pn.View(
+            ring,
+            pn.Text(f"{percent}%", style=text),
+            style=pn.style(
+                width=150, height=150, align_items="center", justify_content="center"
+            ),
+        ),
+        pn.Row(
+            pn.Button("Less", on_press=lambda: set_percent(max(0, percent - 10))),
+            pn.Button("More", on_press=lambda: set_percent(min(100, percent + 10))),
+            style=pn.style(gap=12),
+        ),
+        style=pn.style(align_items="center", gap=12, padding=20),
+    )
+```
+
+The other shapes are `Path`, `Ellipse`, `Rect`, `Line`, `Polyline`, `Polygon`, and `G`, which applies
+its colors and transform to everything inside it. The
+[graphics reference](../api/graphics.md#svg-shapes-and-parsing) lists their arguments.
+
+## Read data files
+
+An asset can be any file. Read one from Python:
 
 ```python
-logo = svg.load(pn.asset("vectors/logo.svg"), style=pn.style(width=96, height=96))
+import json
+
+import pythonnative as pn
+
+CITIES = json.loads(pn.asset("data/cities.json").read_text())
 ```
 
-The parser understands the shape elements above, `<g>`, presentation
-attributes and inline `style="..."`, and the root `viewBox`. Text,
-gradients, filters, `<use>`, and CSS classes are skipped. That covers
-icons and simple illustrations, which is the intended scope.
+Read it once, at the top of a module or in [`use_memo`][pythonnative.use_memo], not on every render.
+`read_bytes()` returns the raw contents, and `exists()` tells you whether the file is there. Assets
+are read-only: to keep something the user creates, use [storage](../api/storage.md).
 
-Native rendering uses Core Graphics on iOS and `Canvas` on Android; the
-browser preview emits an inline `<svg>`.
+## When an asset doesn't show up
 
-## Gradients and blur
+- **It works in the preview but not on a phone.** Check the capitals. `Logo.png` and `logo.png` are
+  the same file on most Macs and two different files on a device.
+- **A path is wrong.** Paths start inside `app/assets/`, with no leading slash and no `..`.
+- **A new file isn't there.** While `pn start` is running, new and changed assets are sent to the
+  app as you save. Otherwise, build and run it again.
 
-[`LinearGradient`][pythonnative.components.LinearGradient] and
-[`BlurView`][pythonnative.components.BlurView] are containers, so children lay out
-inside them exactly like a `View`:
+## Next steps
 
-```python
-pn.LinearGradient(
-    pn.Text("Welcome", style=pn.style(color="#FFFFFF")),
-    colors=["#6366F1", "#EC4899"],
-    start_point=(0, 0),   # unit coordinates: (0, 0) top-left, (1, 1) bottom-right
-    end_point=(1, 1),
-    locations=[0.0, 1.0],
-    style=pn.style(padding=24, border_radius=16),
-)
-
-pn.BlurView(
-    pn.Text("Now playing"),
-    blur_type="dark",   # "light", "dark", "regular", or a system_* material
-    intensity=80,       # 0 to 100
-    style=pn.style(padding=16, border_radius=12),
-)
-```
-
-`BlurView` is a `UIVisualEffectView` on iOS and `backdrop-filter` in the
-browser. Android has no view-scoped backdrop blur, so the view snapshots
-the content beneath it at reduced resolution, blurs the snapshot, and
-tints it. That looks right over static backgrounds and approximates
-animated ones.
-
-## How bundling works
-
-- `pn build` (and `pn run`) copies `app/assets/` into the iOS bundle as a
-  folder reference and into the APK's assets, and writes a
-  `pn_assets.json` manifest next to it: every file, the density variants
-  of each base name, and the parsed font faces. Native lookup is a
-  dictionary hit, not a filesystem probe.
-- On Android, `app/assets/` is excluded from the Python source root so
-  it isn't packaged twice.
-- During `pn start`, the dev client syncs `app/assets/` to the device
-  with the rest of `app/`, recomputes the manifest, and pushes it through
-  the `Assets` module. Images showing a changed asset reload; new fonts
-  register without a restart.
-- The browser preview serves `/assets/<path>`, the manifest, and an
-  `@font-face` sheet generated from the same manifest.
-
-Asset paths are case-sensitive on device. macOS filesystems usually
-aren't, so an image that shows in the browser preview but not on a phone
-is most often a case mismatch between the code and the file name.
+- Round off, tint, and layer images with [Styling](styling.md).
+- Let people take or pick a photo with the [camera and photo library](capabilities/camera.md).
+- Set the app icon and launch screen in [Configuration](configuration.md).
+- Fly an image from one screen to the next with
+  [shared-element transitions](motion.md#shared-element-transitions).

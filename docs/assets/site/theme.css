@@ -287,7 +287,21 @@ html .md-footer-meta.md-typeset a:hover { color: var(--md-default-fg-color); }
 .md-typeset :is(h2, h3, h4, h5) .doc-symbol { font-size: 0.62rem; font-weight: 500; vertical-align: 0.15em; margin-inline-end: 0.3rem; padding: 0.1rem 0.35rem; }
 .pn-names td:first-child { white-space: nowrap; width: 13rem; }
 .md-typeset .pn-names table:not([class]) th { display: none; }
+.md-typeset td code { word-break: normal; }
 .md-typeset td:first-child code { white-space: nowrap; word-break: normal; }
 .md-typeset .pn-names .md-typeset__table, .md-typeset .pn-names table:not([class]) { display: block; }
 .md-typeset .pn-names table:not([class]) > tbody, .md-typeset .pn-names .md-typeset__table > table > tbody { display: table; width: 100%; }
 .md-typeset :not(pre) > code { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+@media screen and (max-width: 44.98em) {
+  /* A name above its description reads better than two narrow columns. */
+  .md-typeset .pn-names table:not([class]) > tbody { display: block; }
+  .md-typeset .pn-names table:not([class]) > thead { display: none; }
+  .md-typeset .pn-names table:not([class]) tr { display: block; padding: 0.5rem 0.8rem; }
+  .md-typeset .pn-names table:not([class]) tr + tr { border-top: 1px solid var(--pn-line); }
+  .md-typeset .pn-names table:not([class]) td { display: block; width: auto; padding: 0; border: 0; }
+}
+
+@media screen and (max-width: 44.984375em) {
+  .md-content__inner > .highlight, .md-content__inner > .tabbed-set, .md-content__inner > .doc-heading ~ .highlight { margin-inline: 0; }
+}
