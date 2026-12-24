@@ -302,12 +302,11 @@ function mountExample(root) {
     root.classList.remove("pn-is-edited");
     output.clear();
     if (runner.running) runner.run(editor.value, true);
-  });
+  }, "pn-button--reset");
   const open = button("Playground", "open", async () => {
     location.assign(`${PLAYGROUND.href}#code=${await encode(editor.value)}`);
   });
-  screen.append(start);
-  device.append(screen, element("div", { className: "pn-live__bar" }, reset, open), status, output.node);
+  device.append(screen, element("div", { className: "pn-live__bar" }, start, reset, open), status, output.node);
   root.runner = runner;
 }
 

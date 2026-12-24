@@ -46,20 +46,16 @@
 .pn-button:hover { border-color: var(--md-default-fg-color); }
 .pn-button svg { width: 0.75rem; height: 0.75rem; fill: currentColor; flex: none; }
 .pn-button--run {
-  position: absolute;
-  right: 0.7rem;
-  bottom: 0.7rem;
   background: var(--pn-yellow);
-  border: 1.5px solid var(--pn-ink);
+  border-color: var(--pn-ink);
   color: var(--pn-ink);
   font-weight: 600;
-  font-size: 0.7rem;
 }
 .pn-button--run:hover { background: #ffdc6b; border-color: var(--pn-ink); }
 [data-state] .pn-button--run { display: none; }
 
 .pn-live__bar { display: flex; gap: 0.4rem; margin-top: 0.8rem; }
-.pn-live:not(.pn-is-edited) .pn-live__bar > :first-child:not(:focus) { display: none; }
+.pn-live:not(.pn-is-edited) .pn-button--reset:not(:focus) { display: none; }
 .md-typeset .pn-live__status { margin-block: 0.5rem 0; font-size: 0.64rem; line-height: 1.5; color: var(--pn-muted); min-height: 0; }
 .md-typeset .pn-live__status:empty { display: none; }
 [data-state="busy"] .pn-live__status::before,

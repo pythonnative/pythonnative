@@ -153,6 +153,8 @@
 @media screen and (min-width: 76.25em) {
   .md-nav--lifted > .md-nav__list > .md-nav__item--active > .md-nav__link { background: var(--md-default-bg-color); box-shadow: 0 0 0.4rem 0.4rem var(--md-default-bg-color); }
   .md-sidebar--primary .md-nav__item--section { margin: 0 0 1.1rem; }
+  /* The sticky titles fade out over 0.8rem. Start the lists below that. */
+  .md-nav--lifted > .md-nav__list > .md-nav__item--active > .md-nav > .md-nav__list, .md-nav--secondary > .md-nav__list { padding-top: 0.5rem; }
   .md-sidebar--primary .md-nav__item--section > .md-nav { margin-inline-start: 0; }
   .md-nav__item--section > .md-nav > .md-nav__list > .md-nav__item { padding-inline-start: 0; }
   .md-sidebar--primary .md-nav__item--section > .md-nav > .md-nav__list { border-inline-start: 1px solid var(--pn-line); }

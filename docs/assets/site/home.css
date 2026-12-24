@@ -25,7 +25,7 @@
 .pn-showcase { position: relative; aspect-ratio: 423 / 668; overflow: hidden; }
 .pn-showcase__poster { display: block; width: 100%; height: auto; }
 .pn-showcase .pn-frame-host { inset: 0 auto auto 0; width: 455px; height: 914px; transform-origin: 0 0; }
-.pn-showcase .pn-button--run { right: 50%; bottom: 1.6rem; transform: translateX(50%); padding: 0.5rem 1rem; font-size: 0.78rem; box-shadow: var(--md-shadow-z2); }
+.pn-showcase .pn-button--run { position: absolute; right: 50%; bottom: 1.6rem; transform: translateX(50%); padding: 0.5rem 1rem; font-size: 0.78rem; box-shadow: var(--md-shadow-z2); }
 .md-typeset .pn-showcase__status, .pn-showcase__status {
   position: absolute; left: 50%; bottom: 1.6rem; transform: translateX(-50%);
   margin: 0; padding: 0.4rem 0.9rem; border-radius: 99px;
