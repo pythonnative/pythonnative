@@ -289,6 +289,8 @@ def _summary(markdown: str) -> str:
     """The first paragraph as plain text, cut at a sentence end near 160 characters."""
     text = FENCE.sub("", markdown)
     for block in re.split(r"\n\s*\n", text):
+        if block.startswith("    "):
+            continue  # the body of an admonition
         block = block.strip()
         if not block or re.match(r"[#<!\-*|:=>\d`\[]", block) and not re.match(r"\[?`|\[[^\]]+\][\[(]|\*\*", block):
             continue

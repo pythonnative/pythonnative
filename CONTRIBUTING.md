@@ -1,4 +1,4 @@
-### Contributing to PythonNative
+# Contributing to PythonNative
 
 Thanks for your interest in contributing. This repository contains the PythonNative library, the `pn` CLI, Android/iOS project templates, example apps, and the documentation site. Contributions should keep the code reliable, cross-platform, and easy to use.
 

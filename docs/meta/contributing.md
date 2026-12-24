@@ -1,7 +1,8 @@
 # Contributing
 
-The canonical contributing guide lives at the repository root in
-[`CONTRIBUTING.md`](https://github.com/pythonnative/pythonnative/blob/main/CONTRIBUTING.md).
-The contents are included below so the docs site stays in sync.
+How to set up the repository, make a change, and get it merged. This is the same
+guide as
+[`CONTRIBUTING.md`](https://github.com/pythonnative/pythonnative/blob/main/CONTRIBUTING.md)
+in the repository.
 
---8<-- "CONTRIBUTING.md"
+--8<-- "CONTRIBUTING.md:5:"
